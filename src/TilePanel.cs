@@ -61,13 +61,19 @@ namespace LoadView
 
         // Zero when there is nothing to show, so OverlayForm can leave the section out altogether
         // rather than drawing an empty frame -- which is what a machine with no readable sensor gets.
-        public int ContentHeight()
+        //
+        // width is the width this section is about to be given, in device pixels, and it is a
+        // parameter rather than this.Width on purpose. A section with nothing to show gets no bounds
+        // at all (see OverlayForm.DoLayout), so the first time it has something, its own Width is
+        // still 0 - and a height measured from that reserved one row per sensor while the paint that
+        // followed drew a single row, leaving ~150 px of dead space under the fan tiles.
+        public int ContentHeight(int width)
         {
             int n = Items == null ? 0 : Items.Length;
             if (n == 0) return 0;
 
             int gap = Gap();
-            int cols = Columns(n);
+            int cols = Columns(n, width);
             int rows = (n + cols - 1) / cols;
             int h = rows * TileScaled() + (rows - 1) * gap;
             if (ShowHeader) h += HeaderH();
@@ -87,11 +93,11 @@ namespace LoadView
         // narrower to gain a column was tried and dropped: at the default 46 px a reading like "2412"
         // or "100" already uses 40 of the 42 px inside a tile, so the squeeze buys a place in the row
         // at the price of "24..." in it.
-        private int Columns(int n)
+        private int Columns(int n, int width)
         {
             if (ColumnsWanted > 0) return Math.Min(ColumnsWanted, n);
             int gap = Gap(), tile = TileScaled();
-            int usable = Width - 2 * SideMargin();
+            int usable = width - 2 * SideMargin();
             if (usable < tile) return 1;
             // Aim for tiles about as wide as they are tall, so they read as squares.
             int fit = (usable + gap) / (tile + gap);
@@ -115,7 +121,7 @@ namespace LoadView
                 y = HeaderH();
             }
 
-            int cols = Columns(n);
+            int cols = Columns(n, Width);
             int usable = Width - 2 * margin;
 
             // Square tiles, not stretched to fill the row: with two sensors on a narrow overlay,

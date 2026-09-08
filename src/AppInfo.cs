@@ -4,11 +4,18 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "3.0.7";
+        public const string Version = "3.0.8";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "3.0.8",
+            "  - Fix: a tile section sometimes started with a large empty gap under it - most often",
+            "    Fans. The section asked how tall it needed to be before it had been given a width,",
+            "    so it reserved a row per sensor and then painted them all in one row",
+            "  - Fan labels can be told apart: \"System Fan #1/#2/#3\" showed as three identical",
+            "    \"Syste...\" tiles and now read \"Sys 1\", \"Sys 2\", \"Sys 3\"",
+            "",
             "3.0.7",
             "  - Fix: a fan tile no longer vanishes for a couple of seconds now and then. One",
             "    poll that failed to read a sensor was treated as that sensor being gone, so the",

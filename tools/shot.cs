@@ -114,7 +114,7 @@ internal static class Shot
             S("disk:d", "G:", SensorKind.Temperature, 37)
         };
         p.Width = W;
-        p.Height = p.ContentHeight();
+        p.Height = p.ContentHeight(W);
         return p;
     }
 
@@ -131,7 +131,7 @@ internal static class Shot
             S("/lpc/f/4", "GPU", SensorKind.Fan, 1420)
         };
         p.Width = W;
-        p.Height = p.ContentHeight();
+        p.Height = p.ContentHeight(W);
         return p;
     }
 

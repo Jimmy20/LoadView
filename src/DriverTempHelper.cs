@@ -341,13 +341,34 @@ namespace LoadView
 
         // Tiles are small, so a sensor called "Temperature #2" on an "NCT6797D" is better shown as
         // something short and recognisable.
+        //
+        // Cutting at 12 characters was not enough: a board offering "System Fan #1", "#2" and "#3"
+        // gave "System Fan #" three times, which the tile then clipped to "Syste..." three times -
+        // three fans no one could tell apart. So the trailing number is kept whatever else goes, the
+        // words that carry no information on a tile sitting under a "FANS (RPM)" heading are dropped,
+        // and the long ones are compressed: "System Fan #1" -> "Sys 1", "CPU Fan" -> "CPU",
+        // "Chassis Fan #2" -> "Case 2", "Temperature #2" -> "Temp 2".
         private static string ShortLabel(string sensorName, string hardwareName)
         {
             string s = string.IsNullOrEmpty(sensorName) ? hardwareName : sensorName;
             if (s == null) s = "";
             s = s.Replace("Temperature", "Temp").Trim();
-            if (s.Length > 12) s = s.Substring(0, 12).Trim();
-            return s.Length == 0 ? "Sensor" : s;
+
+            // The index is the only thing telling otherwise identical sensors apart, so it survives.
+            int i = s.Length;
+            while (i > 0 && char.IsDigit(s[i - 1])) i--;
+            string num = s.Substring(i);
+
+            string body = s.Substring(0, i).Replace("#", " ").Trim();
+            body = body.Replace("System", "Sys").Replace("Chassis", "Case")
+                       .Replace("Auxiliary", "Aux").Trim();
+            // "Fan" is what the whole section is called; keep it only when it is all there is.
+            if (body.Length > 3 && body.EndsWith("Fan", StringComparison.OrdinalIgnoreCase))
+                body = body.Substring(0, body.Length - 3).Trim();
+            if (body.Length > 10) body = body.Substring(0, 10).Trim();
+
+            if (body.Length == 0) return num.Length > 0 ? "Sensor " + num : "Sensor";
+            return num.Length > 0 ? body + " " + num : body;
         }
 
         private static void HardenDllSearch()

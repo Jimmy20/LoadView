@@ -612,7 +612,7 @@ namespace LoadView
                 if (!_settings.GetShow(key)) continue;
                 Control c = PanelFor(key);
                 if (c == null) continue;
-                int h = HeightFor(key, graphH, driveCount);
+                int h = HeightFor(key, w, graphH, driveCount);
                 // A section can ask for no height at all (the tile panel does when it has nothing to
                 // show); treat that exactly like being hidden, or it would leave an empty gap.
                 if (h <= 0) { c.Visible = false; continue; }
@@ -623,7 +623,11 @@ namespace LoadView
             ClientSize = new Size(w, y > 0 ? y - gap : 1);
         }
 
-        private int HeightFor(string key, int graphH, int driveCount)
+        // w is the width the section is about to be laid out at - the very value DoLayout hands to
+        // SetBounds a few lines later. The tile sections need it: their height is a row count, the row
+        // count depends on how many tiles fit across, and their own Width is still 0 the first time a
+        // section that had nothing to show is measured.
+        private int HeightFor(string key, int w, int graphH, int driveCount)
         {
             switch (key)
             {
@@ -639,8 +643,8 @@ namespace LoadView
                 case Settings.SecDrives: return _drives.ContentHeight(driveCount);
                 case Settings.SecIp: return _ip.PreferredHeight();
                 case Settings.SecFooter: return _footer.PreferredHeight();
-                case Settings.SecTemps: return _tempTiles.ContentHeight();   // 0 when nothing is readable
-                case Settings.SecFans: return _fanTiles.ContentHeight();
+                case Settings.SecTemps: return _tempTiles.ContentHeight(w);   // 0 when nothing is readable
+                case Settings.SecFans: return _fanTiles.ContentHeight(w);
             }
             return graphH;
         }
