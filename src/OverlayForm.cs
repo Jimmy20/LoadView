@@ -17,6 +17,8 @@ namespace LoadView
         private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int RegisterWindowMessage(string name);
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
         private static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
         private const uint SWP_NOSIZE = 0x0001;
@@ -62,6 +64,7 @@ namespace LoadView
         private ToolStripMenuItem _topItem;
         private ToolStripMenuItem _reserveItem, _trayReserveItem;
         private ToolStripMenuItem _resetItem, _trayResetItem;
+        private ToolStripMenuItem _meterItem, _trayMeterItem;
         private NotifyIcon _tray;
 
         // Every menu item with the English text it was built from, so a language change can relabel
@@ -71,6 +74,22 @@ namespace LoadView
         // Reserved screen strip (see AppBar). While docked the window is the full height of the strip.
         private readonly AppBar _appBar = new AppBar();
         private bool _fullscreenApp;     // a fullscreen app is up on our monitor: stop asserting topmost
+
+        // Compact readout on the taskbar (see TaskbarMeter), fed from the same samples as the panels.
+        private readonly TaskbarMeter _meter = new TaskbarMeter();
+        private readonly List<MeterCell> _meterCells = new List<MeterCell>();
+        private SensorReading[] _meterSensors = new SensorReading[0];
+        private DateTime _meterSensorsUtc = DateTime.MinValue;
+        private MetricsSnapshot _lastSnapshot;
+
+        // "Hide the overlay window" as applied, which can lag the setting: never while the Settings
+        // dialog (owned by this window) is open, and only on a change, so Show / Hide still works.
+        private bool _overlaySuppressed;
+        private bool _inSettings;
+        private bool _hideOnShown;
+
+        // Broadcast when Explorer (re)creates the taskbar - after it crashed or was restarted.
+        private static readonly int WM_TASKBARCREATED = RegisterWindowMessage("TaskbarCreated");
 
         private bool _dragging;
         private Point _dragMouseStart;
@@ -109,6 +128,11 @@ namespace LoadView
             _timer = new Timer();
             _timer.Interval = 1000;
             _timer.Tick += OnTick;
+
+            // A click on the meter shows or hides the full overlay; a right-click gets the tray menu,
+            // which is the one with Show / Hide in it.
+            _meter.LeftClick += delegate { if (Visible) Visible = false; else ShowToFront(); };
+            _meter.RightClick += ShowMeterMenu;
         }
 
         protected override CreateParams CreateParams
@@ -190,6 +214,7 @@ namespace LoadView
             _lockItem = MenuItem(_menu.Items, "Lock", delegate { ToggleLock(); });
             _topItem = MenuItem(_menu.Items, "Always on top", delegate { ToggleAlwaysOnTop(); });
             _reserveItem = MenuItem(_menu.Items, "Reserve screen space", delegate { ToggleReserve(); });
+            _meterItem = MenuItem(_menu.Items, "Taskbar meter", delegate { ToggleMeter(); });
             MenuItem(_menu.Items, "Refresh WAN now", delegate { _sysinfo.RefreshWanNow(); });
             _resetItem = MenuItem(_menu.Items, "Reset position", delegate { ResetPosition(); });
             MenuItem(_menu.Items, "Settings...", delegate { OpenSettings(); });
@@ -215,6 +240,7 @@ namespace LoadView
             MenuItem(tm.Items, "Show / Hide", delegate { ToggleVisible(); });
             tm.Items.Add(new ToolStripSeparator());
             _trayReserveItem = MenuItem(tm.Items, "Reserve screen space", delegate { ToggleReserve(); });
+            _trayMeterItem = MenuItem(tm.Items, "Taskbar meter", delegate { ToggleMeter(); });
             MenuItem(tm.Items, "Refresh WAN now", delegate { _sysinfo.RefreshWanNow(); });
             _trayResetItem = MenuItem(tm.Items, "Reset position", delegate { ResetPosition(); });
             MenuItem(tm.Items, "Settings...", delegate { OpenSettings(); });
@@ -317,18 +343,25 @@ namespace LoadView
         private void OpenSettings()
         {
             Settings original = _settings.Clone();
-            using (SettingsForm f = new SettingsForm(_settings.Clone(), PreviewSettings, _sampler.Sensors))
+            _inSettings = true;
+            try
             {
-                if (f.ShowDialog(this) == DialogResult.OK)
+                using (SettingsForm f = new SettingsForm(_settings.Clone(), PreviewSettings, _sampler.Sensors,
+                    delegate { return _meter.StatusEnglish; }))
                 {
-                    PreviewSettings(f.Result);
-                    SaveSettings();          // persist only on OK
-                }
-                else
-                {
-                    PreviewSettings(original); // Cancel reverts the live preview
+                    if (f.ShowDialog(this) == DialogResult.OK)
+                    {
+                        PreviewSettings(f.Result);
+                        SaveSettings();          // persist only on OK
+                    }
+                    else
+                    {
+                        PreviewSettings(original); // Cancel reverts the live preview
+                    }
                 }
             }
+            finally { _inSettings = false; }
+            ApplyOverlayVisibility();   // "Hide the overlay window" waits for the dialog to close
         }
 
         private void OpenAbout()
@@ -362,6 +395,51 @@ namespace LoadView
             SaveSettings();
         }
 
+        private void ToggleMeter()
+        {
+            _settings.MeterOn = !_settings.MeterOn;
+            ApplyMeter();
+            UpdateMeter(_lastSnapshot);
+            ApplyOverlayVisibility();
+            SaveSettings();
+        }
+
+        private void ApplyMeter()
+        {
+            _meter.Apply(_settings.MeterOn, _settings.MeterPlace, _settings.MeterTextSize,
+                _settings.MeterItems.Count > 0);
+            if (_meterItem != null) _meterItem.Checked = _settings.MeterOn;
+            if (_trayMeterItem != null) _trayMeterItem.Checked = _settings.MeterOn;
+        }
+
+        private void ShowMeterMenu(Point at)
+        {
+            if (_tray == null || _tray.ContextMenuStrip == null) return;
+            // As for a tray icon: unless LoadView is the foreground app, clicking elsewhere would not
+            // close the menu.
+            if (IsHandleCreated) SetForegroundWindow(Handle);
+            _tray.ContextMenuStrip.Show(at);
+        }
+
+        private bool OverlaySuppressed { get { return _settings.MeterOn && _settings.HideOverlay; } }
+
+        // Hides or brings back the overlay when "Hide the overlay window" (with the meter on) changes.
+        // Only on a change: a click on the meter or Show / Hide can still show it in the meantime.
+        private void ApplyOverlayVisibility()
+        {
+            if (_inSettings) return;   // hiding the dialog's owner from under it is asking for trouble
+            bool want = OverlaySuppressed;
+            if (want == _overlaySuppressed) return;
+            _overlaySuppressed = want;
+            if (want) Visible = false;
+            else
+            {
+                Visible = true;
+                if (_settings.AlwaysOnTop) { TopMost = true; AssertTopmost(); }
+            }
+            ApplyReservation();   // a hidden overlay keeps no strip of the screen for itself
+        }
+
         // From the menu: docks to whichever side of its monitor the overlay is nearer, or undocks.
         // Settings offers the explicit left/right choice.
         private void ToggleReserve()
@@ -384,7 +462,7 @@ namespace LoadView
         private void ApplyReservation()
         {
             if (!IsHandleCreated) return;
-            ReserveSide side = _settings.ReserveFor(CurrentSig());
+            ReserveSide side = _overlaySuppressed ? ReserveSide.Off : _settings.ReserveFor(CurrentSig());
 
             if (side == ReserveSide.Off)
             {
@@ -401,8 +479,9 @@ namespace LoadView
                 // Remember where it floated, so undocking returns it there.
                 if (!_appBar.Active) _settings.SetPos(CurrentSig(), Location.X, Location.Y);
 
-                if (_appBar.Active && _appBar.Side != side) _appBar.Undock();
-                Rectangle r = _appBar.Dock(Handle, side, (int)(_settings.Width * Scale()), Screen.FromHandle(Handle));
+                AppBarEdge edge = AppBar.EdgeFor(side);
+                if (_appBar.Active && _appBar.Edge != edge) _appBar.Undock();
+                Rectangle r = _appBar.Dock(Handle, edge, (int)(_settings.Width * Scale()), Screen.FromHandle(Handle));
                 if (r.IsEmpty) Log.Write("reserve space: the shell refused the appbar registration");
                 else ApplyDockedBounds();
             }
@@ -480,7 +559,9 @@ namespace LoadView
             ApplyVisuals();
             DoLayout();
             ApplyReservation();
+            ApplyOverlayVisibility();
             if (_settings.AlwaysOnTop) AssertTopmost();
+            UpdateMeter(_lastSnapshot);
         }
 
         private void ApplyVisuals()
@@ -501,6 +582,7 @@ namespace LoadView
             _net.Title = Lang.T("NET");
 
             ApplyTheme();
+            ApplyMeter();   // after the theme: the strip takes its colours from it
             Opacity = ClampOpacity(_settings.Opacity);
             TopMost = _settings.AlwaysOnTop;
             Log.Enabled = _settings.DebugLog;
@@ -815,6 +897,7 @@ namespace LoadView
             base.OnLoad(e);
 
             RefreshDrives(false);
+            _overlaySuppressed = OverlaySuppressed;   // before ApplyReservation: a hidden overlay stays undocked
             ApplyVisuals();
             DoLayout();
 
@@ -827,6 +910,41 @@ namespace LoadView
             OnTick(null, null);
             _timer.Start();
             if (_settings.AlwaysOnTop) AssertTopmost();
+
+            // Started with only the taskbar meter wanted. The form still has to be shown once - that is
+            // what runs this Load - so it goes up fully transparent and is hidden as soon as it is.
+            if (_overlaySuppressed)
+            {
+                Opacity = 0;
+                _hideOnShown = true;
+            }
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            if (_hideOnShown)
+            {
+                _hideOnShown = false;
+                Visible = false;
+                Opacity = ClampOpacity(_settings.Opacity);
+            }
+        }
+
+        // Explorer came back after a crash or restart. It has forgotten every appbar, so a reserved
+        // strip has to be registered again (without this the overlay sat in a strip nothing reserved
+        // any more), and the taskbar meter has a new taskbar to go into.
+        private void OnTaskbarCreated()
+        {
+            if (_appBar.Active)
+            {
+                AppBarEdge edge = _appBar.Edge;
+                _appBar.Undock();
+                Rectangle r = _appBar.Dock(Handle, edge, (int)(_settings.Width * Scale()), Screen.FromHandle(Handle));
+                if (!r.IsEmpty) ApplyDockedBounds();
+                UpdateReserveMenu();
+            }
+            _meter.TaskbarCreated();
         }
 
         protected override void OnResize(EventArgs e)
@@ -837,6 +955,12 @@ namespace LoadView
 
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == WM_TASKBARCREATED && WM_TASKBARCREATED != 0)
+            {
+                OnTaskbarCreated();
+                base.WndProc(ref m);
+                return;
+            }
             if (m.Msg == AppBar.CallbackMessage && AppBar.CallbackMessage != 0)
             {
                 int code = m.WParam.ToInt32();
@@ -881,6 +1005,7 @@ namespace LoadView
                 if (!_appBar.Active) RestorePosition();
                 ApplyRegion();
                 ApplyReservation();
+                _meter.Tick();
             }
             else if (m.Msg == WM_SETTINGCHANGE)
             {
@@ -889,7 +1014,10 @@ namespace LoadView
                 try { if (m.LParam != IntPtr.Zero) what = Marshal.PtrToStringAuto(m.LParam); }
                 catch { }
                 if (what == null || what.IndexOf("ImmersiveColorSet", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    _meter.Repaint();   // the taskbar has a light/dark setting of its own
                     OnSystemThemeMaybeChanged();
+                }
             }
         }
 
@@ -898,6 +1026,7 @@ namespace LoadView
             _timer.Stop();
             SaveSettings();
             _appBar.Undock();   // give the strip back, or the desktop stays shrunk
+            _meter.Dispose();   // out of the taskbar, and its strip given back too
             if (_helperEngaged) TempIpc.ClearHeartbeat(); // let the elevated helper exit
             if (_tray != null) _tray.Visible = false;
             base.OnFormClosing(e);
@@ -910,6 +1039,7 @@ namespace LoadView
                 if (_timer != null) _timer.Dispose();
                 if (_tray != null) _tray.Dispose();
                 _appBar.Dispose();
+                _meter.Dispose();
                 if (_sampler != null) _sampler.Dispose();
                 if (_procs != null) _procs.Dispose();
                 if (_sysinfo != null) _sysinfo.Dispose();
@@ -1088,6 +1218,7 @@ namespace LoadView
             }
 
             MetricsSnapshot s = _sampler.Sample();
+            _lastSnapshot = s;
             DateTime now = DateTime.Now;
 
             RefreshTiles();
@@ -1154,7 +1285,92 @@ namespace LoadView
             _footer.DayText = Capitalize(now.ToString("dddd", Lang.DayCulture(_settings.DayLanguage)));
             _footer.Invalidate();
 
+            UpdateMeter(s);
+            _meter.Tick();
             AssertTopmost();
+        }
+
+        // ---------- taskbar meter ----------
+
+        private void UpdateMeter(MetricsSnapshot s)
+        {
+            if (!_settings.MeterOn) return;
+            DateTime utc = DateTime.UtcNow;
+            if ((utc - _meterSensorsUtc).TotalSeconds >= 2)   // sensors only move every ~2-3 s
+            {
+                _meterSensorsUtc = utc;
+                _meterSensors = _sampler.Sensors();
+            }
+            _meterCells.Clear();
+            foreach (string item in _settings.MeterItems) AddMeterCell(item, s);
+            _meter.Show(_meterCells);
+        }
+
+        // A reading that is not available right now (no GPU counter, no CPU temperature without the
+        // driver) is left out rather than shown as a dash, which in two rows would only be noise.
+        private void AddMeterCell(string item, MetricsSnapshot s)
+        {
+            switch (item)
+            {
+                case TaskbarMeter.Cpu:
+                    if (s.CpuValid) Cell("CPU", Pct(s.CpuPercent), "100%", Over(s.CpuPercent, _settings.CpuAlert), Color.Empty);
+                    break;
+                case TaskbarMeter.Mem:
+                    if (s.RamValid) Cell("RAM", Pct(s.RamPercent), "100%", Over(s.RamPercent, _settings.MemAlert), Color.Empty);
+                    break;
+                case TaskbarMeter.Gpu:
+                    if (s.GpuValid) Cell("GPU", Pct(s.GpuPercent), "100%", Over(s.GpuPercent, _settings.GpuAlert), Color.Empty);
+                    break;
+                case TaskbarMeter.Disk:
+                    if (s.DiskValid) Cell(Lang.T("DISK"), Pct(s.DiskPercent), "100%", Over(s.DiskPercent, _settings.DiskAlert), Color.Empty);
+                    break;
+                case TaskbarMeter.CpuTemp: TempCell("CPU", SensorClass.Cpu); break;
+                case TaskbarMeter.GpuTemp: TempCell("GPU", SensorClass.Gpu); break;
+                case TaskbarMeter.Down:
+                    if (s.NetValid) NetCell("↓", s.NetDownBps, _settings.NetDownColor);
+                    break;
+                case TaskbarMeter.Up:
+                    if (s.NetValid) NetCell("↑", s.NetUpBps, _settings.NetUpColor);
+                    break;
+            }
+        }
+
+        private void Cell(string label, string value, string widest, bool alert, Color labelInk)
+        {
+            MeterCell c = new MeterCell();
+            c.Label = label;
+            c.Value = value;
+            c.Widest = widest;
+            c.Alert = alert;
+            c.LabelInk = labelInk;
+            _meterCells.Add(c);
+        }
+
+        private static bool Over(double value, double threshold) { return threshold > 0 && value >= threshold; }
+
+        // The hottest reading of that kind: one CPU reading, but a machine can have two GPUs.
+        private void TempCell(string label, SensorClass cls)
+        {
+            bool found = false;
+            double c = 0;
+            for (int i = 0; i < _meterSensors.Length; i++)
+            {
+                SensorReading r = _meterSensors[i];
+                if (r.Kind != SensorKind.Temperature || r.Class != cls) continue;
+                if (!found || r.Value > c) c = r.Value;
+                found = true;
+            }
+            if (!found) return;
+            bool f = _settings.TempFahrenheit;
+            double shown = f ? c * 9.0 / 5.0 + 32.0 : c;
+            Cell(label, shown.ToString("0", CultureInfo.InvariantCulture) + (f ? "°F" : "°C"),
+                f ? "212°F" : "100°C", Over(c, _settings.HotFor(cls)), Color.Empty);
+        }
+
+        private void NetCell(string arrow, double bytesPerSec, Color ink)
+        {
+            Cell(arrow, RateText(bytesPerSec), _settings.NetUnitBytes ? "999.9 MB/s" : "999.9 Mbps",
+                Over(ToUnit(bytesPerSec), _settings.NetAlert), ink);
         }
 
         // bytes/sec -> graph value in the selected unit (MB/s or Mbps)

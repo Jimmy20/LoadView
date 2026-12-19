@@ -4,11 +4,23 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "3.1.0";
+        public const string Version = "3.2.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "3.2.0",
+            "  - New: Taskbar meter - a compact, XMeters-style readout right on the taskbar, beside",
+            "    the notification icons: CPU, RAM, GPU, CPU temperature, download and upload (disk",
+            "    and GPU temperature optional), two rows, values red past your thresholds.",
+            "    Experimental: Windows 11 has no official way into the taskbar any more; if Windows",
+            "    refuses, the meter is laid over the taskbar instead. Settings also offers the",
+            "    documented alternative, a thin strip reserved above the taskbar",
+            "  - New: Hide the overlay window - keep just the taskbar meter. Click the meter to",
+            "    show or hide the overlay, right-click it for the menu",
+            "  - Fix: after Explorer restarted, Reserve screen space left the overlay sitting in a",
+            "    strip that nothing reserved any more. It now registers the strip again",
+            "",
             "3.1.0",
             "  - New: Reserve screen space. Right-click docks the overlay to the nearer side of its",
             "    monitor and keeps that strip for it, the way the taskbar does: maximized windows",

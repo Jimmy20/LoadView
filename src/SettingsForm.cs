@@ -25,6 +25,8 @@ namespace LoadView
         // Supplies the sensors that are readable right now, so the tile list can show real values
         // instead of bare identifiers. Null in tests, which the list handles.
         private readonly Func<SensorReading[]> _sensors;
+        // Where the taskbar meter ended up, in English (the overlay owns the meter). Null in tests.
+        private readonly Func<string> _meterStatus;
         private bool _suspend;
 
         private ListBox _nav;
@@ -49,6 +51,11 @@ namespace LoadView
             _accurateDriver, _showWanCountry, _showWanFlag, _wideSensors;
         private ComboBox _netUnit, _tempUnit, _theme, _language, _dayLang, _reserveSide;
         private CheckBox _reserveAll;
+        private CheckBox _meterOn, _hideOverlay;
+        private ComboBox _meterPlace;
+        private NumericUpDown _meterSize;
+        private CheckedListBox _meterList;
+        private Label _meterNow;
         private Button _clockColor, _dateColor, _dayColor, _netDownColor, _netUpColor;
         private CheckedListBox _order;
         private TrackBar _opacity;
@@ -83,10 +90,15 @@ namespace LoadView
             : this(working, preview, null) { }
 
         public SettingsForm(Settings working, Action<Settings> preview, Func<SensorReading[]> sensors)
+            : this(working, preview, sensors, null) { }
+
+        public SettingsForm(Settings working, Action<Settings> preview, Func<SensorReading[]> sensors,
+            Func<string> meterStatus)
         {
             _working = working;
             _preview = preview;
             _sensors = sensors;
+            _meterStatus = meterStatus;
 
             Text = Lang.T("LoadView Settings");
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -143,6 +155,7 @@ namespace LoadView
         private void BuildAllPages()
         {
             AddPage("Window", BuildWindow);
+            AddPage("Taskbar", BuildTaskbar);
             AddPage("Sections", BuildSections);
             AddPage("Graphs", BuildGraphs);
             AddPage("Clock & date", BuildClockDate);
@@ -238,6 +251,81 @@ namespace LoadView
                 "One setting for every monitor layout and resolution.");
             Hint("Unticked, each monitor layout and resolution remembers its own choice, just as it "
                 + "remembers its own window position.");
+        }
+
+        private void BuildTaskbar()
+        {
+            GroupHeader("Taskbar meter");
+            Hint("A compact readout on the taskbar, beside the notification icons. Click it to show or "
+                + "hide the overlay; right-click it for the menu.");
+            _meterOn = AddCheck("Show the taskbar meter", _working.MeterOn,
+                "The same switch as Taskbar meter in the right-click menu.");
+            _meterPlace = AddChoice("Where", new string[] { "In the taskbar (experimental)", "Strip above the taskbar" },
+                (int)_working.MeterPlace,
+                "In the taskbar puts it inside the taskbar itself. The strip reserves a thin band above "
+                + "the taskbar, so maximized windows stop above it.");
+            // Says what actually happened, which is not always what was asked for: Windows can refuse
+            // the inside spot, and then the meter is laid over the taskbar instead.
+            _meterNow = Hint("", 1);
+            UpdateMeterNow();
+            Hint("Windows no longer has an official way into the taskbar. LoadView uses one that works on "
+                + "current Windows 10 and 11 but that an update could break; if Windows does not let the "
+                + "meter in, it is laid over the taskbar instead. The strip is the documented way.");
+            _meterSize = AddNum("Text size (pt)", (int)Settings.MinMeterPt, (int)Settings.MaxMeterPt,
+                (int)_working.MeterTextSize, "Size of the meter's text. Too big for two rows, and it uses one.");
+            _hideOverlay = AddCheck("Hide the overlay window", _working.HideOverlay,
+                "Show only the taskbar meter. A click on the meter, or Show / Hide in the tray menu, "
+                + "brings the overlay back.");
+
+            GroupHeader("Readings");
+            Hint("Check what to show.  ▲ ▼ sets the order: two rows, filled column by column.");
+            _meterList = BuildMeterList();
+        }
+
+        private CheckedListBox BuildMeterList()
+        {
+            CheckedListBox box = new CheckedListBox();
+            box.BackColor = FieldBg;
+            box.ForeColor = Ink;
+            box.BorderStyle = BorderStyle.FixedSingle;
+            box.IntegralHeight = false;
+            box.CheckOnClick = true;
+            _panel.Controls.Add(box);   // first, so ItemHeight below is measured in the page's font
+
+            // Ticked ones in their saved order, then the rest in the usual order.
+            List<string> order = new List<string>(_working.MeterItems);
+            foreach (string k in TaskbarMeter.AllItems) if (!order.Contains(k)) order.Add(k);
+            foreach (string k in order)
+            {
+                int idx = box.Items.Add(new MeterItem(k));
+                box.SetItemChecked(idx, _working.MeterItems.Contains(k));
+            }
+            box.ItemCheck += delegate { BeginInvoke(new MethodInvoker(OnChanged)); };
+            box.SetBounds(LabelX, _y, 300, box.Items.Count * box.ItemHeight + 6);   // all of them, no scrolling
+
+            Button up = SmallButton("▲", box.Right + 10, _y);
+            up.Click += delegate { MoveInList(box, -1); };
+            Tip(up, "Move the selected reading up");
+            _panel.Controls.Add(up);
+            Button down = SmallButton("▼", box.Right + 10, _y + 36);
+            down.Click += delegate { MoveInList(box, 1); };
+            Tip(down, "Move the selected reading down");
+            _panel.Controls.Add(down);
+            _y += box.Height + 8;
+            return box;
+        }
+
+        private void UpdateMeterNow()
+        {
+            if (_meterNow == null || _meterStatus == null) return;
+            _meterNow.Text = Lang.F("Now: {0}", Lang.T(_meterStatus()));
+        }
+
+        private sealed class MeterItem
+        {
+            public readonly string Key;
+            public MeterItem(string key) { Key = key; }
+            public override string ToString() { return TaskbarMeter.DisplayName(Key); }
         }
 
         private void BuildSections()
@@ -824,6 +912,7 @@ namespace LoadView
             if (_suspend) return;
             CommitToWorking();
             if (_preview != null) _preview(_working.Clone());
+            UpdateMeterNow();   // the preview has just moved the meter, if anything changed for it
         }
 
         private void SaveAsDefaults()
@@ -962,6 +1051,15 @@ namespace LoadView
             _working.Locked = _lock.Checked;
             _working.ExternalIpEnabled = _extIp.Checked;
             _working.DebugLog = _debugLog.Checked;
+
+            _working.MeterOn = _meterOn.Checked;
+            _working.MeterPlace = _meterPlace.SelectedIndex == 1 ? MeterPlace.Strip : MeterPlace.InTaskbar;
+            _working.MeterTextSize = (float)_meterSize.Value;
+            _working.HideOverlay = _hideOverlay.Checked;
+            List<string> items = new List<string>();
+            for (int i = 0; i < _meterList.Items.Count; i++)
+                if (_meterList.GetItemChecked(i)) items.Add(((MeterItem)_meterList.Items[i]).Key);
+            _working.MeterItems = items;
 
             _working.Language = (UiLanguage)_language.SelectedIndex;
             _working.DayLanguage = (DayLanguage)_dayLang.SelectedIndex;

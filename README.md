@@ -52,7 +52,7 @@ This produces `bin\LoadView.exe`.
 - **Drag** anywhere on the panel to move it; the position is saved **per screen resolution**
   (each display layout remembers its own spot and is restored when you return to it).
 - **Right-click** the panel (or the tray icon) for: *Lock*, *Always on top*, *Reserve screen space*,
-  *Refresh WAN now*, *Reset position*, *Settings…*, *Contact me*, *About*, *Exit*.
+  *Taskbar meter*, *Refresh WAN now*, *Reset position*, *Settings…*, *Contact me*, *About*, *Exit*.
 - **Left-click the tray icon** to bring the overlay to the front (even in background mode).
 
 All settings are stored in `%APPDATA%\LoadView\settings.ini` (delete it to reset to defaults).
@@ -63,30 +63,34 @@ Right-click → **Settings…** opens a dialog with a **category sidebar** on th
 category shows its options on the right. Changes **preview live on the overlay** as you make
 them — **OK** keeps them, **Cancel** reverts. Categories:
 
-- **Layout** — window width, graph height (applies to all graphs), drive-bar height, refresh
-  interval.
+- **Window** — theme, language, width, opacity; *Always on top*; *Lock position*; **Start with
+  Windows**; **Reserve screen space** (side, and whether it applies to every display setup).
+- **Taskbar** — the **taskbar meter**: on/off, where (in the taskbar, or a strip above it), text
+  size, which readings in which order, and *Hide the overlay window*.
 - **Sections** — a checklist that controls both **visibility** (the checkbox) and **order**
-  (the ▲▼ buttons) for every section: clock, each graph, net totals, top CPU, top RAM,
-  drives, IP, date/weekday.
-- **Graphs** — per graph: accent **color**, **max** (0 = auto / 100% default), and a red
-  **alert** threshold (e.g. CPU ≥ 90 turns the whole graph red; 0 = off). The network max is
-  in the selected unit.
+  (the ▲▼ buttons) for every section: clock, temperatures, fans, each graph, net totals, top CPU,
+  top RAM, drives, IP, date/weekday.
+- **Graphs** — graph height; per graph: accent **colour**, **scale** (*Auto* or a fixed top), and
+  a red **alert** threshold (e.g. CPU ≥ 90 turns the whole graph red). The network scale is in the
+  selected unit; the NET graph's download / upload colours are here too.
 - **Clock & date** — show-seconds; size + colour for clock/date/weekday; **bold** toggles for
-  date and weekday.
-- **Drives & lists** — drive-label size + bold; Top CPU/RAM text size; IP text size.
-- **Network** — unit (**MB/s** bytes or **Mbps** bits); **download / upload colours** (default
-  green / red); net-totals text size; **LAN / WAN IP refresh** intervals (seconds); **show WAN
-  country** and **flag** under the public IP (off by default).
-- **Behavior** — opacity; *Always on top*; *Lock position*; show external IP; **Start with
-  Windows**; **write debug log**.
-- **Defaults** — *Save current as defaults* writes your config to `defaults.ini`; *Reset to
-  defaults* restores it. When `settings.ini` is absent the app falls back to `defaults.ini`
-  (then to the built-in defaults), so you can copy `defaults.ini` to other machines.
+  date and weekday; the weekday's language.
+- **Drives & processes** — drive row height, label size + bold; Top CPU/RAM text size.
+- **Network & IP** — unit (**MB/s** bytes or **Mbps** bits); net-totals text size; IP text size;
+  **LAN / WAN IP refresh** intervals (seconds); public IP on/off; **show WAN country** and
+  **flag** under the public IP (off by default).
+- **Temperatures** — which tiles in which order, °C/°F, the optional **sensor driver** for the
+  real CPU temperature, a **"too hot"** threshold per kind of component, tile sizes.
+- **Fans** — which fan tiles, and the separate switch for chipset + fan sensors.
+- **Advanced** — refresh interval; **write debug log**; *Save current as defaults* writes your
+  config to `defaults.ini`, *Reset to defaults* restores it. When `settings.ini` is absent the app
+  falls back to `defaults.ini` (then to the built-in defaults), so you can copy `defaults.ini` to
+  other machines.
 
 Only one instance runs at a time (launching again is a no-op).
 
-The right-click menu order is **Lock · Always on top · Reserve screen space · Refresh WAN now ·
-Reset position · Settings… · Contact me · About · Exit**. *Refresh WAN now* re-fetches your public IP on demand.
+The right-click menu order is **Lock · Always on top · Reserve screen space · Taskbar meter ·
+Refresh WAN now · Reset position · Settings… · Contact me · About · Exit**. *Refresh WAN now* re-fetches your public IP on demand.
 About shows the version and changelog.
 
 ## Start with Windows
@@ -282,7 +286,30 @@ Like the window position, the choice is remembered **per display setup** (monito
 resolution): a laptop on its own screen and the same laptop on a dock can differ. Tick **Use on every
 display setup** for one choice everywhere. While docked the overlay cannot be dragged and *Reset
 position* is disabled; turning it off returns the overlay to where it floated before. The strip is
-handed back when LoadView exits, and a fullscreen game or video on that monitor is not covered.
+handed back when LoadView exits, survives an Explorer restart, and a fullscreen game or video on that
+monitor is not covered.
+
+## Taskbar meter
+
+Right-click → **Taskbar meter** puts a compact, XMeters-style readout on the taskbar, just left of the
+notification icons: two rows filled column by column, by default **CPU / RAM**, **GPU / CPU
+temperature** and **download / upload** (disk activity and GPU temperature can be added). A value
+turns red past the same thresholds the graphs and tiles use. **Click** it to show or hide the overlay;
+**right-click** it for the menu. Tick *Settings → Taskbar → Hide the overlay window* to keep just the
+meter.
+
+*Settings → Taskbar → Where* offers two placements:
+
+- **In the taskbar (experimental)** — inside the taskbar itself, so it moves, auto-hides and steps
+  behind fullscreen apps along with it, and follows the taskbar's light/dark colour. Windows 11 removed
+  the documented way in (desk bands, which XMeters used), so this uses an undocumented one that works on
+  current Windows 10 and 11 but that a Windows update could break. If Windows refuses, LoadView lays the
+  meter **over** the taskbar instead; the Settings page says which one you got.
+- **Strip above the taskbar** — the documented way: a thin band reserved above the taskbar (the same
+  mechanism as *Reserve screen space*), so maximized windows stop above it.
+
+Only the main taskbar gets a meter. On a very crowded taskbar the meter can cover the last buttons;
+untick a reading or two, or use the strip.
 
 ## Language
 

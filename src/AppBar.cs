@@ -7,12 +7,17 @@ namespace LoadView
 {
     internal enum ReserveSide { Off, Left, Right }
 
-    // Reserves a strip at the left or right edge of a monitor, the way the taskbar reserves its own:
-    // the shell shrinks that monitor's work area, so maximised windows stop at the overlay instead of
-    // covering it. This is the Windows "application desktop toolbar" protocol (SHAppBarMessage).
+    // The values are the shell's own ABE_* codes.
+    internal enum AppBarEdge { Left = 0, Top = 1, Right = 2, Bottom = 3 }
+
+    // Reserves a strip at an edge of a monitor, the way the taskbar reserves its own: the shell
+    // shrinks that monitor's work area, so maximised windows stop at the strip instead of covering
+    // it. This is the Windows "application desktop toolbar" protocol (SHAppBarMessage).
     //
-    // Left and right only. The overlay is a tall column; docked at the top or bottom it would reserve
-    // its own height across the whole width, which on a typical monitor leaves almost nothing.
+    // The overlay uses the left and right edges only. It is a tall column; docked at the top or
+    // bottom it would reserve its own height across the whole width, which on a typical monitor
+    // leaves almost nothing. The taskbar meter's strip is the opposite shape - one line of text
+    // across the monitor - and is the user of the top and bottom edges.
     //
     // The idea comes from the LoadViewPlus fork by Ciberdemon; this is a fresh implementation that
     // fits the rest of the app (content-driven layout, per-display memory, DPI).
@@ -39,8 +44,7 @@ namespace LoadView
         private static extern uint RegisterWindowMessage(string lpString);
 
         private const uint ABM_NEW = 0, ABM_REMOVE = 1, ABM_QUERYPOS = 2, ABM_SETPOS = 3;
-        private const uint ABM_ACTIVATE = 6, ABM_WINDOWPOSCHANGED = 9;
-        private const uint ABE_LEFT = 0, ABE_RIGHT = 2;
+        private const uint ABM_GETTASKBARPOS = 5, ABM_ACTIVATE = 6, ABM_WINDOWPOSCHANGED = 9;
 
         // Notification codes arriving in wParam of CallbackMessage. (ABN_STATECHANGE is 0, which is
         // easy to mistake for the position notification.)
@@ -52,34 +56,35 @@ namespace LoadView
 
         private IntPtr _hwnd;
         private bool _registered;
-        private ReserveSide _side = ReserveSide.Off;
-        private int _width;
+        private AppBarEdge _edge = AppBarEdge.Right;
+        private int _thickness;
         private Rectangle _bounds = Rectangle.Empty;
 
         public bool Active { get { return _registered; } }
-        public ReserveSide Side { get { return _side; } }
+        public AppBarEdge Edge { get { return _edge; } }
         public Rectangle Bounds { get { return _bounds; } }
 
-        // Registers (once) and claims the strip. Returns the rectangle the window should occupy, or
-        // Rectangle.Empty if the shell refused.
-        public Rectangle Dock(IntPtr hwnd, ReserveSide side, int width, Screen screen)
+        public static AppBarEdge EdgeFor(ReserveSide side)
         {
-            if (side == ReserveSide.Off) { Undock(); return Rectangle.Empty; }
+            return side == ReserveSide.Left ? AppBarEdge.Left : AppBarEdge.Right;
+        }
+
+        // Registers (once) and claims the strip: thickness is its width on a side edge and its height
+        // on the top or bottom. Calling it again re-claims with the new values. Returns the rectangle
+        // the window should occupy, or Rectangle.Empty if the shell refused.
+        public Rectangle Dock(IntPtr hwnd, AppBarEdge edge, int thickness, Screen screen)
+        {
             if (_registered && _hwnd != hwnd) Undock();
 
             _hwnd = hwnd;
-            _side = side;
-            _width = Math.Max(40, width);
+            _edge = edge;
+            _thickness = Math.Max(8, thickness);
 
             if (!_registered)
             {
                 APPBARDATA d = Data();
                 d.uCallbackMessage = (uint)CallbackMessage;
-                if (SHAppBarMessage(ABM_NEW, ref d) == UIntPtr.Zero)
-                {
-                    _side = ReserveSide.Off;
-                    return Rectangle.Empty;
-                }
+                if (SHAppBarMessage(ABM_NEW, ref d) == UIntPtr.Zero) return Rectangle.Empty;
                 _registered = true;
             }
             return Position(screen);
@@ -93,22 +98,35 @@ namespace LoadView
             Rectangle mon = screen.Bounds;
 
             APPBARDATA d = Data();
-            d.uEdge = _side == ReserveSide.Left ? ABE_LEFT : ABE_RIGHT;
+            d.uEdge = (uint)_edge;
+            d.rc.left = mon.Left;
             d.rc.top = mon.Top;
+            d.rc.right = mon.Right;
             d.rc.bottom = mon.Bottom;
-            if (_side == ReserveSide.Left) { d.rc.left = mon.Left; d.rc.right = mon.Left + _width; }
-            else { d.rc.right = mon.Right; d.rc.left = mon.Right - _width; }
+            Trim(ref d.rc);
 
-            // Ask for a full-height strip; the shell trims it around the taskbar and any bar already
-            // on that edge. It may also move the edge we sit against, so the width is re-applied from
-            // whichever edge it left us before committing.
+            // Ask for a strip the full length of the edge; the shell trims it around the taskbar and
+            // any bar already there. It may also move the edge we sit against (a bottom strip goes up
+            // above the taskbar), so the thickness is re-applied from whichever edge it left us
+            // before committing.
             SHAppBarMessage(ABM_QUERYPOS, ref d);
-            if (_side == ReserveSide.Left) d.rc.right = d.rc.left + _width;
-            else d.rc.left = d.rc.right - _width;
+            Trim(ref d.rc);
             SHAppBarMessage(ABM_SETPOS, ref d);
 
             _bounds = Rectangle.FromLTRB(d.rc.left, d.rc.top, d.rc.right, d.rc.bottom);
             return _bounds;
+        }
+
+        // Cuts the rectangle down to the strip's thickness, measured from the edge it sits against.
+        private void Trim(ref RECT rc)
+        {
+            switch (_edge)
+            {
+                case AppBarEdge.Left: rc.right = rc.left + _thickness; break;
+                case AppBarEdge.Right: rc.left = rc.right - _thickness; break;
+                case AppBarEdge.Top: rc.bottom = rc.top + _thickness; break;
+                default: rc.top = rc.bottom - _thickness; break;
+            }
         }
 
         public void Undock()
@@ -122,9 +140,17 @@ namespace LoadView
             finally
             {
                 _registered = false;
-                _side = ReserveSide.Off;
                 _bounds = Rectangle.Empty;
             }
+        }
+
+        // Which edge the taskbar is on (Windows 11 only ever has it at the bottom; 10 lets it move).
+        public static AppBarEdge TaskbarEdge()
+        {
+            APPBARDATA d = new APPBARDATA();
+            d.cbSize = Marshal.SizeOf(typeof(APPBARDATA));
+            if (SHAppBarMessage(ABM_GETTASKBARPOS, ref d) == UIntPtr.Zero) return AppBarEdge.Bottom;
+            return d.uEdge <= 3 ? (AppBarEdge)d.uEdge : AppBarEdge.Bottom;
         }
 
         // The protocol asks an appbar to report activation and moves, so the shell can keep the

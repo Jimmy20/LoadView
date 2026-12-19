@@ -65,6 +65,16 @@ namespace LoadView
         public bool ReserveEverywhere = false;
         public ReserveSide ReserveAll = ReserveSide.Off;
 
+        // Taskbar meter (see TaskbarMeter). MeterItems is the readings to show, in order; an empty
+        // list is a real choice (nothing ticked), so a missing key and an empty one load differently.
+        // HideOverlay only counts while the meter is on - the overlay never disappears with nothing
+        // left on screen to bring it back from but the tray icon.
+        public bool MeterOn = false;
+        public MeterPlace MeterPlace = MeterPlace.InTaskbar;
+        public List<string> MeterItems = new List<string>(TaskbarMeter.DefaultItems);
+        public float MeterTextSize = 9f;
+        public bool HideOverlay = false;
+
         // clock / date / weekday
         public bool ShowSeconds = false;
         public float ClockSize = 50f;
@@ -186,6 +196,7 @@ namespace LoadView
             foreach (KeyValuePair<string, int[]> e in Positions)
                 s.Positions[e.Key] = new int[] { e.Value[0], e.Value[1] };
             s.Reserves = new Dictionary<string, ReserveSide>(Reserves);
+            s.MeterItems = new List<string>(MeterItems);
             return s;
         }
 
@@ -338,6 +349,12 @@ namespace LoadView
             s.DayLanguage = Lang.ParseDay(GetString(kv, "daylanguage", "system"));
             s.ReserveEverywhere = GetBool(kv, "reserveeverywhere", s.ReserveEverywhere);
             s.ReserveAll = ParseSide(GetString(kv, "reserveall", "off"));
+            s.MeterOn = GetBool(kv, "meteron", s.MeterOn);
+            s.MeterPlace = GetString(kv, "meterplace", "taskbar").Trim().ToLowerInvariant() == "strip"
+                ? MeterPlace.Strip : MeterPlace.InTaskbar;
+            s.MeterItems = MeterList(GetString(kv, "meteritems", null));
+            s.MeterTextSize = GetFloat(kv, "metertextsize", s.MeterTextSize);
+            s.HideOverlay = GetBool(kv, "hideoverlay", s.HideOverlay);
             s.Width = GetInt(kv, "width", s.Width);
             s.GraphHeight = GetInt(kv, "graphheight", s.GraphHeight);
             s.DriveRowHeight = GetInt(kv, "driverowheight", s.DriveRowHeight);
@@ -455,6 +472,7 @@ namespace LoadView
         public const float MinBigPt = 8f, MaxBigPt = 200f;    // clock, date, weekday
         public const float MinSmallPt = 7f, MaxSmallPt = 72f;  // drive labels, lists, IP, net totals
         public const double MinHotC = 30.0, MaxHotC = 120.0;
+        public const float MinMeterPt = 7f, MaxMeterPt = 14f;
 
         private void ClampAll()
         {
@@ -472,6 +490,7 @@ namespace LoadView
             ListSize = C(ListSize, MinSmallPt, MaxSmallPt);
             IpSize = C(IpSize, MinSmallPt, MaxSmallPt);
             NetTotalsSize = C(NetTotalsSize, MinSmallPt, MaxSmallPt);
+            MeterTextSize = C(MeterTextSize, MinMeterPt, MaxMeterPt);
 
             if (Opacity < 0.30) Opacity = 0.30; else if (Opacity > 1.0) Opacity = 1.0;
 
@@ -519,6 +538,11 @@ namespace LoadView
                 l.Add("daylanguage=" + Lang.DayName(DayLanguage));
                 l.Add("reserveeverywhere=" + B(ReserveEverywhere));
                 l.Add("reserveall=" + SideName(ReserveAll));
+                l.Add("meteron=" + B(MeterOn));
+                l.Add("meterplace=" + (MeterPlace == MeterPlace.Strip ? "strip" : "taskbar"));
+                l.Add("meteritems=" + string.Join(",", MeterItems.ToArray()));
+                l.Add("metertextsize=" + F(MeterTextSize));
+                l.Add("hideoverlay=" + B(HideOverlay));
                 l.Add("width=" + Width.ToString(CultureInfo.InvariantCulture));
                 l.Add("graphheight=" + GraphHeight.ToString(CultureInfo.InvariantCulture));
                 l.Add("driverowheight=" + DriveRowHeight.ToString(CultureInfo.InvariantCulture));
@@ -638,6 +662,20 @@ namespace LoadView
             if (m == ThemeMode.Dark) return "dark";
             if (m == ThemeMode.Light) return "light";
             return "system";
+        }
+
+        // The meter's readings: known keys only, each once, in the saved order. No key at all (a file
+        // from before the meter) means the defaults; a present but empty one means nothing ticked.
+        private static List<string> MeterList(string raw)
+        {
+            if (raw == null) return new List<string>(TaskbarMeter.DefaultItems);
+            List<string> list = new List<string>();
+            foreach (string part in raw.Split(','))
+            {
+                string k = part.Trim().ToLowerInvariant();
+                if (Array.IndexOf(TaskbarMeter.AllItems, k) >= 0 && !list.Contains(k)) list.Add(k);
+            }
+            return list;
         }
 
         // Comma-separated ini value -> list, trimmed, empties dropped. Used for the tile selection.
