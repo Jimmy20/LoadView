@@ -13,7 +13,7 @@ namespace LoadView
 
         public AboutForm()
         {
-            Text = "About " + AppInfo.Name;
+            Text = Lang.F("About {0}", AppInfo.Name);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             MaximizeBox = false;
@@ -33,7 +33,7 @@ namespace LoadView
             Controls.Add(title);
 
             Label ver = new Label();
-            ver.Text = "Version " + AppInfo.Version;
+            ver.Text = Lang.F("Version {0}", AppInfo.Version);
             ver.ForeColor = Accent;
             ver.SetBounds(18, 46, 330, 18);
             Controls.Add(ver);

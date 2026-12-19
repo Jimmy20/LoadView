@@ -35,6 +35,8 @@ namespace LoadView
 
         private const int WM_DPICHANGED = 0x02E0;
         private const int WM_DISPLAYCHANGE = 0x007E;
+        private const int WM_ACTIVATE = 0x0006;
+        private const int WM_WINDOWPOSCHANGED = 0x0047;
         private const int WS_EX_TOOLWINDOW = 0x00000080;
         private const double GiB = 1024.0 * 1024.0 * 1024.0;
 
@@ -58,7 +60,17 @@ namespace LoadView
         private ContextMenuStrip _menu;
         private ToolStripMenuItem _lockItem;
         private ToolStripMenuItem _topItem;
+        private ToolStripMenuItem _reserveItem, _trayReserveItem;
+        private ToolStripMenuItem _resetItem, _trayResetItem;
         private NotifyIcon _tray;
+
+        // Every menu item with the English text it was built from, so a language change can relabel
+        // the existing menus in place instead of rebuilding them (they are shared by every panel).
+        private readonly Dictionary<ToolStripItem, string> _menuText = new Dictionary<ToolStripItem, string>();
+
+        // Reserved screen strip (see AppBar). While docked the window is the full height of the strip.
+        private readonly AppBar _appBar = new AppBar();
+        private bool _fullscreenApp;     // a fullscreen app is up on our monitor: stop asserting topmost
 
         private bool _dragging;
         private Point _dragMouseStart;
@@ -175,19 +187,16 @@ namespace LoadView
         {
             if (_menu != null) return _menu;
             _menu = new ContextMenuStrip();
-            _lockItem = new ToolStripMenuItem("Lock");
-            _lockItem.Click += delegate { ToggleLock(); };
-            _menu.Items.Add(_lockItem);
-            _topItem = new ToolStripMenuItem("Always on top");
-            _topItem.Click += delegate { ToggleAlwaysOnTop(); };
-            _menu.Items.Add(_topItem);
-            _menu.Items.Add("Refresh WAN now", null, delegate { _sysinfo.RefreshWanNow(); });
-            _menu.Items.Add("Reset position", null, delegate { ResetPosition(); });
-            _menu.Items.Add("Settings...", null, delegate { OpenSettings(); });
-            _menu.Items.Add("Contact me", null, delegate { OpenContact(); });
-            _menu.Items.Add("About", null, delegate { OpenAbout(); });
+            _lockItem = MenuItem(_menu.Items, "Lock", delegate { ToggleLock(); });
+            _topItem = MenuItem(_menu.Items, "Always on top", delegate { ToggleAlwaysOnTop(); });
+            _reserveItem = MenuItem(_menu.Items, "Reserve screen space", delegate { ToggleReserve(); });
+            MenuItem(_menu.Items, "Refresh WAN now", delegate { _sysinfo.RefreshWanNow(); });
+            _resetItem = MenuItem(_menu.Items, "Reset position", delegate { ResetPosition(); });
+            MenuItem(_menu.Items, "Settings...", delegate { OpenSettings(); });
+            MenuItem(_menu.Items, "Contact me", delegate { OpenContact(); });
+            MenuItem(_menu.Items, "About", delegate { OpenAbout(); });
             _menu.Items.Add(new ToolStripSeparator());
-            _menu.Items.Add("Exit", null, delegate { Close(); });
+            MenuItem(_menu.Items, "Exit", delegate { Close(); });
             return _menu;
         }
 
@@ -203,16 +212,31 @@ namespace LoadView
             };
 
             ContextMenuStrip tm = new ContextMenuStrip();
-            tm.Items.Add("Show / Hide", null, delegate { ToggleVisible(); });
+            MenuItem(tm.Items, "Show / Hide", delegate { ToggleVisible(); });
             tm.Items.Add(new ToolStripSeparator());
-            tm.Items.Add("Refresh WAN now", null, delegate { _sysinfo.RefreshWanNow(); });
-            tm.Items.Add("Reset position", null, delegate { ResetPosition(); });
-            tm.Items.Add("Settings...", null, delegate { OpenSettings(); });
-            tm.Items.Add("Contact me", null, delegate { OpenContact(); });
-            tm.Items.Add("About", null, delegate { OpenAbout(); });
+            _trayReserveItem = MenuItem(tm.Items, "Reserve screen space", delegate { ToggleReserve(); });
+            MenuItem(tm.Items, "Refresh WAN now", delegate { _sysinfo.RefreshWanNow(); });
+            _trayResetItem = MenuItem(tm.Items, "Reset position", delegate { ResetPosition(); });
+            MenuItem(tm.Items, "Settings...", delegate { OpenSettings(); });
+            MenuItem(tm.Items, "Contact me", delegate { OpenContact(); });
+            MenuItem(tm.Items, "About", delegate { OpenAbout(); });
             tm.Items.Add(new ToolStripSeparator());
-            tm.Items.Add("Exit", null, delegate { Close(); });
+            MenuItem(tm.Items, "Exit", delegate { Close(); });
             _tray.ContextMenuStrip = tm;
+        }
+
+        private ToolStripMenuItem MenuItem(ToolStripItemCollection into, string english, EventHandler click)
+        {
+            ToolStripMenuItem item = new ToolStripMenuItem(Lang.T(english));
+            item.Click += click;
+            into.Add(item);
+            _menuText[item] = english;
+            return item;
+        }
+
+        private void LocalizeMenus()
+        {
+            foreach (KeyValuePair<ToolStripItem, string> e in _menuText) e.Key.Text = Lang.T(e.Value);
         }
 
         // Prefer the exe's own embedded icon so the tray and the .exe show the same glyph.
@@ -262,7 +286,7 @@ namespace LoadView
 
         private void DragDown(object sender, MouseEventArgs e)
         {
-            if (_settings.Locked) return;
+            if (_settings.Locked || _appBar.Active) return;   // a reserved strip does not move
             if (e.Button == MouseButtons.Left)
             {
                 _dragging = true;
@@ -338,6 +362,68 @@ namespace LoadView
             SaveSettings();
         }
 
+        // From the menu: docks to whichever side of its monitor the overlay is nearer, or undocks.
+        // Settings offers the explicit left/right choice.
+        private void ToggleReserve()
+        {
+            string sig = CurrentSig();
+            ReserveSide next = ReserveSide.Off;
+            if (_settings.ReserveFor(sig) == ReserveSide.Off && IsHandleCreated)
+            {
+                Rectangle mon = Screen.FromHandle(Handle).Bounds;
+                int centre = Left + Width / 2;
+                next = centre < mon.Left + mon.Width / 2 ? ReserveSide.Left : ReserveSide.Right;
+            }
+            _settings.SetReserve(sig, next);
+            ApplyReservation();
+            SaveSettings();
+        }
+
+        // Makes the window match the reservation remembered for the current display setup: claims
+        // or re-claims the strip, or gives it back and returns to where the overlay floated before.
+        private void ApplyReservation()
+        {
+            if (!IsHandleCreated) return;
+            ReserveSide side = _settings.ReserveFor(CurrentSig());
+
+            if (side == ReserveSide.Off)
+            {
+                if (_appBar.Active)
+                {
+                    _appBar.Undock();
+                    DoLayout();          // back to the height of the content
+                    RestorePosition();   // and to where it floated on this setup
+                    ApplyRegion();
+                }
+            }
+            else
+            {
+                // Remember where it floated, so undocking returns it there.
+                if (!_appBar.Active) _settings.SetPos(CurrentSig(), Location.X, Location.Y);
+
+                if (_appBar.Active && _appBar.Side != side) _appBar.Undock();
+                Rectangle r = _appBar.Dock(Handle, side, (int)(_settings.Width * Scale()), Screen.FromHandle(Handle));
+                if (r.IsEmpty) Log.Write("reserve space: the shell refused the appbar registration");
+                else ApplyDockedBounds();
+            }
+            UpdateReserveMenu();
+        }
+
+        private void ApplyDockedBounds()
+        {
+            DoLayout();      // takes the strip's rectangle while docked
+            ApplyRegion();
+        }
+
+        private void UpdateReserveMenu()
+        {
+            bool on = _appBar.Active;
+            if (_reserveItem != null) _reserveItem.Checked = on;
+            if (_trayReserveItem != null) _trayReserveItem.Checked = on;
+            if (_resetItem != null) _resetItem.Enabled = !on;
+            if (_trayResetItem != null) _trayResetItem.Enabled = !on;
+        }
+
         private void ToggleVisible()
         {
             Visible = !Visible;
@@ -358,6 +444,7 @@ namespace LoadView
 
         private void ResetPosition()
         {
+            if (_appBar.Active) return;   // the menu item is disabled then; this guards the tray race
             DoLayout();
             Location = DefaultLocation(Size);
             ApplyRegion();
@@ -392,11 +479,27 @@ namespace LoadView
             _settings = s;
             ApplyVisuals();
             DoLayout();
+            ApplyReservation();
             if (_settings.AlwaysOnTop) AssertTopmost();
         }
 
         private void ApplyVisuals()
         {
+            if (Lang.NeedsApply(_settings.Language))
+            {
+                Lang.Apply(_settings.Language);
+                LocalizeMenus();
+            }
+            _tempTiles.Header = Lang.T("TEMPERATURES");
+            _fanTiles.Header = Lang.T("FANS (RPM)");
+            _topCpu.Header = Lang.T("TOP CPU");
+            _topRam.Header = Lang.T("TOP RAM");
+            _cpu.Title = Lang.T("CPU");
+            _gpu.Title = Lang.T("GPU");
+            _ram.Title = Lang.T("MEM");
+            _disk.Title = Lang.T("DISK");
+            _net.Title = Lang.T("NET");
+
             ApplyTheme();
             Opacity = ClampOpacity(_settings.Opacity);
             TopMost = _settings.AlwaysOnTop;
@@ -560,18 +663,20 @@ namespace LoadView
             // An existing staged copy means this is a re-run after an app update, not a first install.
             bool update = System.IO.File.Exists(TempIpc.StagedExePath());
             string msg = update
-                ? "LoadView has been updated, so the accurate CPU temperature needs its one-time "
-                  + "setup again (the reader that runs with system rights has to be refreshed).\r\n\r\n"
-                  + "Windows will ask for administrator permission once. Run it now?"
-                : "To show the real CPU temperature, LoadView needs two things: the small hardware-"
+                ? Lang.T("LoadView has been updated, so the accurate CPU temperature needs its one-time "
+                  + "setup again (the reader that runs with system rights has to be refreshed).") + "\r\n\r\n"
+                  + Lang.T("Windows will ask for administrator permission once. Run it now?")
+                : Lang.T("To show the real CPU temperature, LoadView needs two things: the small hardware-"
                   + "sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs "
                   + "with system rights — the CPU's temperature register cannot be read without "
-                  + "them.\r\n\r\nWindows will ask for administrator permission once. After that the "
+                  + "them.") + "\r\n\r\n"
+                  + Lang.T("Windows will ask for administrator permission once. After that the "
                   + "temperature appears silently on every launch, with no further prompts, and it "
                   + "keeps working even if your Windows account is not an administrator. It also works "
-                  + "with Windows Memory Integrity turned on.\r\n\r\nSet it up now?";
+                  + "with Windows Memory Integrity turned on.") + "\r\n\r\n"
+                  + Lang.T("Set it up now?");
 
-            DialogResult r = MessageBox.Show(this, msg, "LoadView — accurate CPU temperature",
+            DialogResult r = MessageBox.Show(this, msg, Lang.T("LoadView — accurate CPU temperature"),
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (r != DialogResult.Yes) return;
 
@@ -620,7 +725,10 @@ namespace LoadView
                 c.SetBounds(0, y, w, h);
                 y += h + gap;
             }
-            ClientSize = new Size(w, y > 0 ? y - gap : 1);
+            // Docked, the window is the whole reserved strip: the sections stack from the top and the
+            // panel background fills the rest, like a sidebar. Floating, it is as tall as its content.
+            if (_appBar.Active) Bounds = _appBar.Bounds;
+            else ClientSize = new Size(w, y > 0 ? y - gap : 1);
         }
 
         // w is the width the section is about to be laid out at - the very value DoLayout hands to
@@ -664,7 +772,7 @@ namespace LoadView
         }
 
         // Signature of the current display layout (resolution + multi-monitor arrangement).
-        private static string CurrentSig()
+        internal static string CurrentSig()
         {
             Rectangle v = SystemInformation.VirtualScreen;
             return v.Left + "," + v.Top + "," + v.Width + "," + v.Height;
@@ -693,6 +801,7 @@ namespace LoadView
         private void ApplyRegion()
         {
             if (!IsHandleCreated) return;
+            if (_appBar.Active) { Region = null; return; }   // flush against the screen edge
             int radius = (int)(10 * Scale());
             IntPtr rgn = CreateRoundRectRgn(0, 0, Width + 1, Height + 1, radius, radius);
             Region = Region.FromHrgn(rgn);
@@ -712,6 +821,7 @@ namespace LoadView
             RestorePosition();
 
             ApplyRegion();
+            ApplyReservation();
 
             _sampler.Warmup();
             OnTick(null, null);
@@ -727,6 +837,31 @@ namespace LoadView
 
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == AppBar.CallbackMessage && AppBar.CallbackMessage != 0)
+            {
+                int code = m.WParam.ToInt32();
+                if (code == AppBar.ABN_POSCHANGED && _appBar.Active)
+                {
+                    _appBar.Position(Screen.FromHandle(Handle));
+                    ApplyDockedBounds();
+                }
+                else if (code == AppBar.ABN_FULLSCREENAPP)
+                {
+                    // A fullscreen game or video on our monitor: step out of its way, and come back
+                    // on top when it ends.
+                    _fullscreenApp = m.LParam != IntPtr.Zero;
+                    if (_fullscreenApp)
+                        SetWindowPos(Handle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    else AssertTopmost();
+                }
+                return;
+            }
+            if (m.Msg == WM_DPICHANGED && _appBar.Active)
+            {
+                ApplyReservation();   // the strip is measured in device pixels: re-claim it
+                m.Result = IntPtr.Zero;
+                return;
+            }
             if (m.Msg == WM_DPICHANGED)
             {
                 RECT r = (RECT)Marshal.PtrToStructure(m.LParam, typeof(RECT));
@@ -737,11 +872,15 @@ namespace LoadView
                 return;
             }
             base.WndProc(ref m);
-            if (m.Msg == WM_DISPLAYCHANGE)
+            if (m.Msg == WM_ACTIVATE) _appBar.Activated();
+            else if (m.Msg == WM_WINDOWPOSCHANGED) _appBar.WindowPosChanged();
+            else if (m.Msg == WM_DISPLAYCHANGE)
             {
-                // Resolution/layout changed — restore this layout's remembered position.
-                RestorePosition();
+                // Resolution/layout changed — this setup has its own position and its own
+                // reservation, so restore both.
+                if (!_appBar.Active) RestorePosition();
                 ApplyRegion();
+                ApplyReservation();
             }
             else if (m.Msg == WM_SETTINGCHANGE)
             {
@@ -758,6 +897,7 @@ namespace LoadView
         {
             _timer.Stop();
             SaveSettings();
+            _appBar.Undock();   // give the strip back, or the desktop stays shrunk
             if (_helperEngaged) TempIpc.ClearHeartbeat(); // let the elevated helper exit
             if (_tray != null) _tray.Visible = false;
             base.OnFormClosing(e);
@@ -769,6 +909,7 @@ namespace LoadView
             {
                 if (_timer != null) _timer.Dispose();
                 if (_tray != null) _tray.Dispose();
+                _appBar.Dispose();
                 if (_sampler != null) _sampler.Dispose();
                 if (_procs != null) _procs.Dispose();
                 if (_sysinfo != null) _sysinfo.Dispose();
@@ -1010,7 +1151,7 @@ namespace LoadView
             RefreshDrives(true);
 
             _footer.DateText = now.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
-            _footer.DayText = Capitalize(now.ToString("dddd", CultureInfo.CurrentCulture));
+            _footer.DayText = Capitalize(now.ToString("dddd", Lang.DayCulture(_settings.DayLanguage)));
             _footer.Invalidate();
 
             AssertTopmost();
@@ -1060,17 +1201,21 @@ namespace LoadView
 
         private void AssertTopmost()
         {
-            if (!_settings.AlwaysOnTop) return;
+            if (!_settings.AlwaysOnTop || _fullscreenApp) return;
             if (IsHandleCreated)
                 SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
 
         private void SaveSettings()
         {
-            _settings.SetPos(CurrentSig(), Location.X, Location.Y); // per-resolution memory
-            _settings.HasPosition = true;                            // legacy generic fallback
-            _settings.X = Location.X;
-            _settings.Y = Location.Y;
+            // Docked, the window sits in the strip; its floating position is what stays remembered.
+            if (!_appBar.Active)
+            {
+                _settings.SetPos(CurrentSig(), Location.X, Location.Y); // per-resolution memory
+                _settings.HasPosition = true;                            // legacy generic fallback
+                _settings.X = Location.X;
+                _settings.Y = Location.Y;
+            }
             _settings.Opacity = Opacity;
             _settings.Save();
         }

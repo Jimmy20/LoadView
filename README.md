@@ -51,8 +51,8 @@ This produces `bin\LoadView.exe`.
 
 - **Drag** anywhere on the panel to move it; the position is saved **per screen resolution**
   (each display layout remembers its own spot and is restored when you return to it).
-- **Right-click** the panel (or the tray icon) for: *Lock*, *Always on top*, *Refresh WAN now*,
-  *Reset position*, *Settings…*, *Contact me*, *About*, *Exit*.
+- **Right-click** the panel (or the tray icon) for: *Lock*, *Always on top*, *Reserve screen space*,
+  *Refresh WAN now*, *Reset position*, *Settings…*, *Contact me*, *About*, *Exit*.
 - **Left-click the tray icon** to bring the overlay to the front (even in background mode).
 
 All settings are stored in `%APPDATA%\LoadView\settings.ini` (delete it to reset to defaults).
@@ -85,8 +85,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
 
 Only one instance runs at a time (launching again is a no-op).
 
-The right-click menu order is **Lock · Always on top · Refresh WAN now · Reset position ·
-Settings… · Contact me · About · Exit**. *Refresh WAN now* re-fetches your public IP on demand.
+The right-click menu order is **Lock · Always on top · Reserve screen space · Refresh WAN now ·
+Reset position · Settings… · Contact me · About · Exit**. *Refresh WAN now* re-fetches your public IP on demand.
 About shows the version and changelog.
 
 ## Start with Windows
@@ -270,6 +270,30 @@ shuffle what you chose.
 tracks the Windows app-theme setting and switches with it while running. If you never picked your own
 clock / date / weekday colours, they move to colours that suit the new background; colours you did pick
 are left alone.
+
+## Reserve screen space
+
+Right-click → **Reserve screen space** docks the overlay to the nearer side of the monitor it is on and
+keeps that strip for it, the way the taskbar keeps its own: **maximized windows stop at its edge instead
+of covering it**, and the overlay becomes a full-height sidebar. *Settings → Window → Reserve screen
+space* lets you pick **Left** or **Right** explicitly.
+
+Like the window position, the choice is remembered **per display setup** (monitor layout and
+resolution): a laptop on its own screen and the same laptop on a dock can differ. Tick **Use on every
+display setup** for one choice everywhere. While docked the overlay cannot be dragged and *Reset
+position* is disabled; turning it off returns the overlay to where it floated before. The strip is
+handed back when LoadView exits, and a fullscreen game or video on that monitor is not covered.
+
+## Language
+
+*Settings → Window → Language*: **Follow system** (the default) uses the Windows display language when
+LoadView has it — **English, Čeština, Español, Deutsch, Français, Italiano** — and English otherwise.
+Any of them can also be picked directly; the dialog switches as you choose.
+
+The **weekday** under the date has its own setting (*Settings → Clock & date → Weekday → Language*),
+because it is the one word that followed Windows' *regional format* rather than its display language:
+**Windows regional format** (the default, as before), **Same as the interface**, or any of the six
+languages — for instance English weekdays on a Czech Windows. The date itself is always `dd.MM.yyyy`.
 
 ## Notes
 

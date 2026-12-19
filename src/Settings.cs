@@ -46,6 +46,8 @@ namespace LoadView
 
         // appearance
         public ThemeMode Theme = ThemeMode.System;
+        public UiLanguage Language = UiLanguage.System;
+        public DayLanguage DayLanguage = DayLanguage.System;
 
         // layout
         public int Width = 250;
@@ -55,6 +57,13 @@ namespace LoadView
 
         // Remembered window position per display signature (resolution/layout) -> {x,y}.
         public Dictionary<string, int[]> Positions = new Dictionary<string, int[]>();
+
+        // Reserved screen strip, remembered per display signature exactly like the position: a
+        // laptop on its own screen and the same laptop docked to a monitor are different setups.
+        // ReserveEverywhere replaces the per-setup choice with one that applies to all of them.
+        public Dictionary<string, ReserveSide> Reserves = new Dictionary<string, ReserveSide>();
+        public bool ReserveEverywhere = false;
+        public ReserveSide ReserveAll = ReserveSide.Off;
 
         // clock / date / weekday
         public bool ShowSeconds = false;
@@ -176,7 +185,23 @@ namespace LoadView
             s.Positions = new Dictionary<string, int[]>();
             foreach (KeyValuePair<string, int[]> e in Positions)
                 s.Positions[e.Key] = new int[] { e.Value[0], e.Value[1] };
+            s.Reserves = new Dictionary<string, ReserveSide>(Reserves);
             return s;
+        }
+
+        public ReserveSide ReserveFor(string sig)
+        {
+            if (ReserveEverywhere) return ReserveAll;
+            ReserveSide side;
+            return (sig != null && Reserves.TryGetValue(sig, out side)) ? side : ReserveSide.Off;
+        }
+
+        public void SetReserve(string sig, ReserveSide side)
+        {
+            if (ReserveEverywhere) { ReserveAll = side; return; }
+            if (string.IsNullOrEmpty(sig)) return;
+            if (side == ReserveSide.Off) Reserves.Remove(sig);
+            else Reserves[sig] = side;
         }
 
         public bool TryGetPos(string sig, out int x, out int y)
@@ -236,6 +261,11 @@ namespace LoadView
         }
 
         public static string DisplayName(string key)
+        {
+            return Lang.T(EnglishName(key));
+        }
+
+        private static string EnglishName(string key)
         {
             switch (key)
             {
@@ -304,6 +334,10 @@ namespace LoadView
             s.Opacity = GetDouble(kv, "opacity", s.Opacity);
 
             s.Theme = ParseTheme(GetString(kv, "theme", "system"));
+            s.Language = Lang.ParseUi(GetString(kv, "language", "system"));
+            s.DayLanguage = Lang.ParseDay(GetString(kv, "daylanguage", "system"));
+            s.ReserveEverywhere = GetBool(kv, "reserveeverywhere", s.ReserveEverywhere);
+            s.ReserveAll = ParseSide(GetString(kv, "reserveall", "off"));
             s.Width = GetInt(kv, "width", s.Width);
             s.GraphHeight = GetInt(kv, "graphheight", s.GraphHeight);
             s.DriveRowHeight = GetInt(kv, "driverowheight", s.DriveRowHeight);
@@ -380,6 +414,14 @@ namespace LoadView
 
             foreach (string key in AllSections)
                 s.SetShow(key, GetBool(kv, "show_" + key, s.GetShow(key)));
+
+            // Reserved strips: keys like "reserve.<sig>=left"
+            foreach (KeyValuePair<string, string> e in kv)
+            {
+                if (!e.Key.StartsWith("reserve.")) continue;
+                ReserveSide side = ParseSide(e.Value);
+                if (side != ReserveSide.Off) s.Reserves[e.Key.Substring(8)] = side;
+            }
 
             // Remembered positions: keys like "pos.<sig>=x,y"
             foreach (KeyValuePair<string, string> e in kv)
@@ -473,6 +515,10 @@ namespace LoadView
                 }
                 l.Add("opacity=" + Opacity.ToString("0.00", CultureInfo.InvariantCulture));
                 l.Add("theme=" + ThemeName(Theme));
+                l.Add("language=" + Lang.UiName(Language));
+                l.Add("daylanguage=" + Lang.DayName(DayLanguage));
+                l.Add("reserveeverywhere=" + B(ReserveEverywhere));
+                l.Add("reserveall=" + SideName(ReserveAll));
                 l.Add("width=" + Width.ToString(CultureInfo.InvariantCulture));
                 l.Add("graphheight=" + GraphHeight.ToString(CultureInfo.InvariantCulture));
                 l.Add("driverowheight=" + DriveRowHeight.ToString(CultureInfo.InvariantCulture));
@@ -544,10 +590,15 @@ namespace LoadView
                     l.Add("show_" + key + "=" + B(GetShow(key)));
 
                 if (includePosition)
+                {
                     foreach (KeyValuePair<string, int[]> e in Positions)
                         l.Add("pos." + e.Key + "=" +
                               e.Value[0].ToString(CultureInfo.InvariantCulture) + "," +
                               e.Value[1].ToString(CultureInfo.InvariantCulture));
+                    // Per-setup reservations are positional state too, so they stay out of defaults.ini.
+                    foreach (KeyValuePair<string, ReserveSide> e in Reserves)
+                        l.Add("reserve." + e.Key + "=" + SideName(e.Value));
+                }
 
                 File.WriteAllLines(path, l.ToArray());
             }
@@ -556,6 +607,21 @@ namespace LoadView
 
         // Keep only known keys (in saved order), then append any known keys that are missing
         // (forward-compatibility when new sections are added).
+        private static ReserveSide ParseSide(string s)
+        {
+            string v = (s ?? "").Trim().ToLowerInvariant();
+            if (v == "left") return ReserveSide.Left;
+            if (v == "right") return ReserveSide.Right;
+            return ReserveSide.Off;
+        }
+
+        private static string SideName(ReserveSide side)
+        {
+            if (side == ReserveSide.Left) return "left";
+            if (side == ReserveSide.Right) return "right";
+            return "off";
+        }
+
         private static ThemeMode ParseTheme(string s)
         {
             if (s != null)

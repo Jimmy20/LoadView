@@ -47,7 +47,8 @@ namespace LoadView
         private Label _fansEmptyHint, _fansNeedDriver;
         private CheckBox _seconds, _dateBold, _dayBold, _driveLblBold, _extIp, _top, _lock, _startup, _debugLog,
             _accurateDriver, _showWanCountry, _showWanFlag, _wideSensors;
-        private ComboBox _netUnit, _tempUnit, _theme;
+        private ComboBox _netUnit, _tempUnit, _theme, _language, _dayLang, _reserveSide;
+        private CheckBox _reserveAll;
         private Button _clockColor, _dateColor, _dayColor, _netDownColor, _netUpColor;
         private CheckedListBox _order;
         private TrackBar _opacity;
@@ -87,7 +88,7 @@ namespace LoadView
             _preview = preview;
             _sensors = sensors;
 
-            Text = "LoadView Settings";
+            Text = Lang.T("LoadView Settings");
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;
@@ -164,7 +165,7 @@ namespace LoadView
             _y = 16;
             build();
             _pages.Add(p);
-            _nav.Items.Add(name);
+            _nav.Items.Add(Lang.T(name));
         }
 
         private void ShowPage(int index)
@@ -192,6 +193,14 @@ namespace LoadView
                 "Follow system tracks the Windows app theme, including when you switch it.");
             _theme.SelectedIndexChanged += delegate { RestyleForTheme(); };
 
+            // Language names stay in their own language, so whoever is looking for theirs finds it
+            // whatever the dialog is currently showing.
+            _language = AddChoice("Language",
+                new string[] { "Follow system", "English", "Čeština", "Español", "Deutsch", "Français", "Italiano" },
+                (int)_working.Language,
+                "Follow system uses the Windows display language when LoadView has it, and English otherwise.");
+            _language.SelectedIndexChanged += delegate { BeginInvoke(new MethodInvoker(Relocalize)); };
+
             _width = AddNum("Window width (px)", Settings.MinWidth, Settings.MaxWidth, _working.Width,
                 "Overall width of the overlay panel.");
 
@@ -201,7 +210,7 @@ namespace LoadView
             _opacity.Value = Clamp((int)Math.Round(_working.Opacity * 100), 30, 100);
             _opacity.SetBounds(CtrlX - 4, _y, 150, 40);
             _opacity.Scroll += delegate { _opacityVal.Text = _opacity.Value + "%"; OnChanged(); };
-            _tips.SetToolTip(_opacity, "How see-through the overlay is.");
+            Tip(_opacity, "How see-through the overlay is.");
             _panel.Controls.Add(_opacity);
             _opacityVal = new Label();
             _opacityVal.Text = _opacity.Value + "%";
@@ -216,6 +225,19 @@ namespace LoadView
                 "Stop the overlay being dragged. \"Reset position\" in the menu still works.");
             _startup = AddCheck("Start with Windows", Startup.IsEnabled(),
                 "Add a shortcut to your Startup folder.");
+
+            // Spelled out here (and not only in the menu) so it is clear what the menu item does:
+            // which side, and that each monitor setup keeps its own choice.
+            GroupHeader("Reserve screen space");
+            Hint("Docks the overlay to one side of the monitor it is on and keeps that strip for it, "
+                + "the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it.");
+            _reserveSide = AddChoice("Side", new string[] { "Off", "Left", "Right" },
+                (int)_working.ReserveFor(OverlayForm.CurrentSig()),
+                "The right-click menu picks the nearer side for you; here you choose it.");
+            _reserveAll = AddCheck("Use on every display setup", _working.ReserveEverywhere,
+                "One setting for every monitor layout and resolution.");
+            Hint("Unticked, each monitor layout and resolution remembers its own choice, just as it "
+                + "remembers its own window position.");
         }
 
         private void BuildSections()
@@ -239,11 +261,11 @@ namespace LoadView
 
             Button up = SmallButton("▲", _order.Right + 10, _y);
             up.Click += delegate { MoveItem(-1); };
-            _tips.SetToolTip(up, "Move the selected section up");
+            Tip(up, "Move the selected section up");
             _panel.Controls.Add(up);
             Button down = SmallButton("▼", _order.Right + 10, _y + 36);
             down.Click += delegate { MoveItem(1); };
-            _tips.SetToolTip(down, "Move the selected section down");
+            Tip(down, "Move the selected section down");
             _panel.Controls.Add(down);
             _y += _order.Height + 8;
         }
@@ -281,24 +303,24 @@ namespace LoadView
                     // The NET graph draws two series, so its two colours belong here with its scale
                     // rather than on the Network page, which is where they used to hide.
                     _netDownColor = GraphColor(100, _working.NetDownColor);
-                    _tips.SetToolTip(_netDownColor, "Download series colour.");
+                    Tip(_netDownColor, "Download series colour.");
                     _netUpColor = GraphColor(142, _working.NetUpColor);
-                    _tips.SetToolTip(_netUpColor, "Upload series colour.");
+                    Tip(_netUpColor, "Upload series colour.");
                 }
 
                 bool autoScale = maxes[i] <= 0;
                 _gAuto[i] = GraphToggle(196, "Auto", autoScale,
                     "Scale the graph to the highest recent value instead of a fixed maximum.");
-                _gMax[i] = GraphNum(266, autoScale ? 0 : maxes[i]);
+                _gMax[i] = GraphNum(Math.Max(266, _gAuto[i].Right + 4), autoScale ? 0 : maxes[i]);
                 _gMax[i].Enabled = !autoScale;
-                _tips.SetToolTip(_gMax[i], i == 4 ? "Fixed top of the scale, in the unit chosen on the Network page."
+                Tip(_gMax[i], i == 4 ? "Fixed top of the scale, in the unit chosen on the Network page."
                                                   : "Fixed top of the scale (percent).");
 
                 bool alertOn = alerts[i] > 0;
                 _gAlertOn[i] = GraphToggle(344, "At", alertOn, "Turn the graph red from this value upwards.");
-                _gAlert[i] = GraphNum(396, alerts[i]);
+                _gAlert[i] = GraphNum(Math.Max(396, _gAlertOn[i].Right + 4), alerts[i]);
                 _gAlert[i].Enabled = alertOn;
-                _tips.SetToolTip(_gAlert[i], "The graph goes red at or above this value.");
+                Tip(_gAlert[i], "The graph goes red at or above this value.");
 
                 int idx = i;   // capture for the closures below
                 _gAuto[i].CheckedChanged += delegate
@@ -330,12 +352,14 @@ namespace LoadView
         private CheckBox GraphToggle(int x, string text, bool val, string tip)
         {
             CheckBox c = new CheckBox();
-            c.Text = text;
+            c.Text = Lang.T(text);
             c.Checked = val;
             c.ForeColor = Ink;
             c.FlatStyle = FlatStyle.Flat;
-            c.SetBounds(x, _y + 3, text.Length > 3 ? 62 : 44, 22);
-            _tips.SetToolTip(c, tip);
+            // Measured, not guessed from the character count: "Dès" is three letters and still wider
+            // than the box that "At" got. The box glyph and its gap take about 20 px.
+            c.SetBounds(x, _y + 3, Math.Max(44, TextRenderer.MeasureText(c.Text, Font).Width + 20), 22);
+            Tip(c, tip);
             _panel.Controls.Add(c);
             return c;
         }
@@ -359,6 +383,11 @@ namespace LoadView
                 "Text size of the weekday line.");
             _dayColor = AddColor("Colour", _working.DayColor);
             _dayBold = AddCheck("Bold", _working.DayBold, "Draw the weekday in bold.");
+            _dayLang = AddChoice("Language",
+                new string[] { "Windows regional format", "Same as the interface", "English", "Čeština",
+                               "Español", "Deutsch", "Français", "Italiano" },
+                (int)_working.DayLanguage,
+                "The language of the weekday name. The date itself is always shown as dd.MM.yyyy.");
         }
 
         private void BuildDrivesProcesses()
@@ -439,12 +468,13 @@ namespace LoadView
 
                 RowLabel(HotNames[i]);
                 _tempHotOn[i] = GraphToggle(CtrlX, "At", on, HotTips[i]);
-                _tempHot[i] = GraphNum(CtrlX + 48, on ? val : Settings.HotDefault(cls));
+                // After the checkbox, however wide its translated label made it.
+                _tempHot[i] = GraphNum(Math.Max(CtrlX + 48, _tempHotOn[i].Right + 4), on ? val : Settings.HotDefault(cls));
                 _tempHot[i].Minimum = (decimal)Settings.MinHotC;
                 _tempHot[i].Maximum = (decimal)Settings.MaxHotC;
                 _tempHot[i].Enabled = on;
-                _tips.SetToolTip(_tempHot[i], "Degrees Celsius, whichever unit is displayed.");
-                _tempHotEquiv[i] = Label(CtrlX + 124, _y + 3, 80, "", Dim);
+                Tip(_tempHot[i], "Degrees Celsius, whichever unit is displayed.");
+                _tempHotEquiv[i] = Label(_tempHot[i].Right + 10, _y + 3, 80, "", Dim);
 
                 int idx = i;   // capture for the closures
                 _tempHotOn[i].CheckedChanged += delegate
@@ -511,11 +541,11 @@ namespace LoadView
 
             Button up = SmallButton("▲", box.Right + 10, _y);
             up.Click += delegate { MoveInList(box, -1); };
-            _tips.SetToolTip(up, "Move the selected tile left");
+            Tip(up, "Move the selected tile left");
             _panel.Controls.Add(up);
             Button down = SmallButton("▼", box.Right + 10, _y + 36);
             down.Click += delegate { MoveInList(box, 1); };
-            _tips.SetToolTip(down, "Move the selected tile right");
+            Tip(down, "Move the selected tile right");
             _panel.Controls.Add(down);
             _y += box.Height + 4;
 
@@ -573,7 +603,7 @@ namespace LoadView
                         + (r.Kind == SensorKind.Fan ? " rpm" : " °C")
                         + (string.IsNullOrEmpty(r.Detail) ? "" : "   (" + r.Detail + ")");
                 }
-                else _text = id + "   (not present)";
+                else _text = id + "   " + Lang.T("(not present)");
             }
 
             public override string ToString() { return _text; }
@@ -610,9 +640,9 @@ namespace LoadView
             Hint("Tile and text sizes are shared with the Temperatures page.");
 
             GroupHeader("Where fan speeds come from");
-            Hint("Fan speeds live on the motherboard's controller chip, so they need the");
-            Hint("sensor driver plus the switch below. Many laptops expose none even then;");
-            Hint("the section stays hidden when there is nothing to show.");
+            Hint("Fan speeds live on the motherboard's controller chip, so they need the sensor driver "
+                + "plus the switch below. Many laptops expose none even then; the section stays hidden "
+                + "when there is nothing to show.");
             _wideSensors = AddCheck("Read chipset + fan sensors", _working.WideSensors,
                 "Lets the reader probe the motherboard and its controller chip, which is what exposes "
                 + "fan speeds and chipset temperatures. Needs the sensor driver from the Temperatures "
@@ -622,7 +652,7 @@ namespace LoadView
             // Ticking this alone does nothing, because without the driver there is no privileged
             // reader to do the probing — and "I turned it on and still see no fans" is exactly the
             // confusion that deserves an answer in the window rather than in the README.
-            _fansNeedDriver = Hint("");
+            _fansNeedDriver = Hint("", 2);
             UpdateFanHint();
             _wideSensors.CheckedChanged += delegate { UpdateFanHint(); };
             if (_accurateDriver != null) _accurateDriver.CheckedChanged += delegate { UpdateFanHint(); };
@@ -633,7 +663,7 @@ namespace LoadView
             if (_fansNeedDriver == null || _wideSensors == null || _accurateDriver == null) return;
             bool blocked = _wideSensors.Checked && !_accurateDriver.Checked;
             _fansNeedDriver.Text = blocked
-                ? "Turn on the sensor driver under Temperatures, or this has nothing to read."
+                ? Lang.T("Turn on the sensor driver under Temperatures, or this has nothing to read.")
                 : "";
             _fansNeedDriver.ForeColor = blocked ? Theme.Alert : Dim;
         }
@@ -650,22 +680,21 @@ namespace LoadView
                 "Log to %APPDATA%\\LoadView\\loadview.log. Off by default; the file self-truncates.");
 
             GroupHeader("Defaults");
-            Label(LabelX, _y, 420, "Keep the current configuration as your own defaults, or go back to them.", Dim);
-            _y += 30;
+            Hint("Keep the current configuration as your own defaults, or go back to them.");
 
             Button save = new Button();
-            save.Text = "Save current as defaults";
-            save.SetBounds(LabelX, _y, 200, 30);
+            save.Text = Lang.T("Save current as defaults");
+            save.SetBounds(LabelX, _y, Math.Max(200, TextRenderer.MeasureText(save.Text, Font).Width + 24), 30);
             StyleButton(save);
-            _tips.SetToolTip(save, "Writes defaults.ini, which \"Reset to defaults\" and a fresh start use.");
+            Tip(save, "Writes defaults.ini, which \"Reset to defaults\" and a fresh start use.");
             save.Click += delegate { SaveAsDefaults(); };
             _panel.Controls.Add(save);
 
             Button reset = new Button();
-            reset.Text = "Reset to defaults";
-            reset.SetBounds(LabelX + 210, _y, 160, 30);
+            reset.Text = Lang.T("Reset to defaults");
+            reset.SetBounds(save.Right + 10, _y, Math.Max(160, TextRenderer.MeasureText(reset.Text, Font).Width + 24), 30);
             StyleButton(reset);
-            _tips.SetToolTip(reset, "Loads your saved defaults, or the built-in ones if you never saved any.");
+            Tip(reset, "Loads your saved defaults, or the built-in ones if you never saved any.");
             reset.Click += delegate { ResetToDefaults(); };
             _panel.Controls.Add(reset);
             _y += 40;
@@ -702,7 +731,7 @@ namespace LoadView
             bottom.Resize += delegate { LayoutBottom(); };
 
             Button ok = new Button();
-            ok.Text = "OK";
+            ok.Text = Lang.T("OK");
             ok.SetBounds(0, 10, BtnW, BtnH);
             StyleButton(ok);
             ok.Click += delegate { CommitToWorking(); Startup.SetEnabled(_startup.Checked); DialogResult = DialogResult.OK; };
@@ -710,7 +739,7 @@ namespace LoadView
             _ok = ok;
 
             Button cancel = new Button();
-            cancel.Text = "Cancel";
+            cancel.Text = Lang.T("Cancel");
             cancel.DialogResult = DialogResult.Cancel;
             cancel.SetBounds(0, 10, BtnW, BtnH);
             StyleButton(cancel);
@@ -728,7 +757,7 @@ namespace LoadView
             Label live = new Label();
             // 246 px measured against the 276 the panel leaves before OK — chosen so it reads as a
             // whole sentence rather than being ellipsised.
-            live.Text = "Changes apply live.  Cancel reverts them.";
+            live.Text = Lang.T("Changes apply live.  Cancel reverts them.");
             live.ForeColor = Dim;
             live.AutoSize = false;
             live.AutoEllipsis = true;   // a longer wording ellipsises rather than sliding under OK
@@ -801,7 +830,7 @@ namespace LoadView
         {
             CommitToWorking();
             _working.SaveAsDefaults();
-            MessageBox.Show(this, "Saved the current settings as the defaults.", "LoadView",
+            MessageBox.Show(this, Lang.T("Saved the current settings as the defaults."), "LoadView",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
@@ -810,16 +839,42 @@ namespace LoadView
             BeginInvoke(new MethodInvoker(delegate
             {
                 _working = Settings.LoadDefaults();
-                int sel = _nav.SelectedIndex;
-                _suspend = true;
-                _host.Controls.Clear();
-                _pages.Clear();
-                _nav.Items.Clear();
-                BuildAllPages();
-                _suspend = false;
-                _nav.SelectedIndex = (sel >= 0 && sel < _nav.Items.Count) ? sel : 0;
+                Lang.Apply(_working.Language);
+                RebuildPages();
                 if (_preview != null) _preview(_working.Clone());
             }));
+        }
+
+        // Every label is created in the language that was active when its page was built, so a
+        // language change rebuilds the pages - the same path "Reset to defaults" already takes -
+        // and relabels the parts of the dialog that are not on a page.
+        private void Relocalize()
+        {
+            if (_suspend) return;
+            CommitToWorking();
+            Lang.Apply(_working.Language);   // the preview has usually done this already; harmless
+            RebuildPages();
+            Text = Lang.T("LoadView Settings");
+            if (_ok != null) _ok.Text = Lang.T("OK");
+            if (_cancel != null) _cancel.Text = Lang.T("Cancel");
+            if (_liveHint != null) _liveHint.Text = Lang.T("Changes apply live.  Cancel reverts them.");
+            LayoutBottom();
+        }
+
+        private void RebuildPages()
+        {
+            int sel = _nav.SelectedIndex;
+            _suspend = true;
+            // Controls.Clear only detaches; disposing releases the old pages' window handles, which a
+            // few language switches in one session would otherwise pile up.
+            List<Panel> old = new List<Panel>(_pages);
+            _host.Controls.Clear();
+            foreach (Panel p in old) p.Dispose();
+            _pages.Clear();
+            _nav.Items.Clear();
+            BuildAllPages();
+            _suspend = false;
+            _nav.SelectedIndex = (sel >= 0 && sel < _nav.Items.Count) ? sel : 0;
         }
 
         private void MoveItem(int delta)
@@ -907,6 +962,14 @@ namespace LoadView
             _working.Locked = _lock.Checked;
             _working.ExternalIpEnabled = _extIp.Checked;
             _working.DebugLog = _debugLog.Checked;
+
+            _working.Language = (UiLanguage)_language.SelectedIndex;
+            _working.DayLanguage = (DayLanguage)_dayLang.SelectedIndex;
+
+            // Order matters: SetReserve writes to the per-setup map or to the global value depending on
+            // ReserveEverywhere, so the mode is settled first.
+            _working.ReserveEverywhere = _reserveAll.Checked;
+            _working.SetReserve(OverlayForm.CurrentSig(), (ReserveSide)_reserveSide.SelectedIndex);
         }
 
         // 0 keeps its stored meaning: auto-scale, and no alert.
@@ -915,14 +978,36 @@ namespace LoadView
 
         // ---------- row builders (right-aligned label + control) ----------
 
-        private Label Hint(string text)
+        // Wraps instead of running off the page: a translated hint is often longer than the English,
+        // and German routinely by a third. minLines reserves room for text set later.
+        private const int HintW = 470;
+
+        private Label Hint(string text) { return Hint(text, 1); }
+
+        private Label Hint(string text, int minLines)
         {
-            Label l = Label(LabelX, _y, 470, text, Dim);
-            _y += 26;
+            string t = Lang.T(text);
+            Label l = RawLabel(LabelX, _y, HintW, t, Dim);
+            int line = TextRenderer.MeasureText("Ag", Font).Height;
+            int h = t.Length == 0 ? 0 : TextRenderer.MeasureText(t, Font, new Size(HintW, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height;
+            h = Math.Max(h, line * minLines);
+            l.Height = h + 2;
+            _y += Math.Max(26, h + 8);
             return l;
         }
 
+        private void Tip(Control c, string english)
+        {
+            if (english != null) _tips.SetToolTip(c, Lang.T(english));
+        }
+
         private Label Label(int x, int y, int w, string text, Color color)
+        {
+            return RawLabel(x, y, w, Lang.T(text), color);
+        }
+
+        private Label RawLabel(int x, int y, int w, string text, Color color)
         {
             Label l = new Label();
             l.UseMnemonic = false;   // otherwise "&" is swallowed as an accelerator, not drawn
@@ -937,7 +1022,7 @@ namespace LoadView
         {
             Label l = new Label();
             l.UseMnemonic = false;
-            l.Text = text;
+            l.Text = Lang.T(text);
             l.ForeColor = Ink;
             l.TextAlign = ContentAlignment.MiddleRight;
             l.SetBounds(LabelX, _y, LabelW, 24);
@@ -954,7 +1039,7 @@ namespace LoadView
             n.BackColor = FieldBg; n.ForeColor = Ink; n.BorderStyle = BorderStyle.FixedSingle;
             n.SetBounds(CtrlX, _y, 90, 24);
             n.ValueChanged += delegate { OnChanged(); };
-            if (tip != null) _tips.SetToolTip(n, tip);
+            if (tip != null) Tip(n, tip);
             _panel.Controls.Add(n);
             _y += 30;
             return n;
@@ -1000,11 +1085,18 @@ namespace LoadView
             c.DropDownStyle = ComboBoxStyle.DropDownList;
             c.FlatStyle = FlatStyle.Flat;
             c.BackColor = FieldBg; c.ForeColor = Ink;
-            c.Items.AddRange(items);
+            int widest = 0;
+            for (int i = 0; i < items.Length; i++)
+            {
+                string t = Lang.T(items[i]);
+                c.Items.Add(t);
+                widest = Math.Max(widest, TextRenderer.MeasureText(t, Font).Width);
+            }
             c.SelectedIndex = (index >= 0 && index < items.Length) ? index : 0;
-            c.SetBounds(CtrlX, _y, 170, 24);
+            // As wide as the longest choice needs (plus the arrow), so a translation is not cut off.
+            c.SetBounds(CtrlX, _y, Math.Min(280, Math.Max(170, widest + 34)), 24);
             c.SelectedIndexChanged += delegate { OnChanged(); };
-            if (tip != null) _tips.SetToolTip(c, tip);
+            if (tip != null) Tip(c, tip);
             _panel.Controls.Add(c);
             _y += 30;
             return c;
@@ -1017,7 +1109,7 @@ namespace LoadView
         {
             if (_headerFont == null) _headerFont = new Font(Font.FontFamily, Font.Size - 0.5f, FontStyle.Bold);
             _y += 6;
-            Label l = Label(LabelX, _y, 300, text.ToUpperInvariant(), Accent);
+            Label l = RawLabel(LabelX, _y, 300, Lang.T(text).ToUpperInvariant(), Accent);
             l.Font = _headerFont;   // one font for every header, not one per header
             _y += 24;
         }
@@ -1031,7 +1123,7 @@ namespace LoadView
             c.FlatStyle = FlatStyle.Flat;
             c.SetBounds(CtrlX, _y + 1, 22, 22);
             c.CheckedChanged += delegate { OnChanged(); };
-            if (tip != null) _tips.SetToolTip(c, tip);
+            if (tip != null) Tip(c, tip);
             _panel.Controls.Add(c);
             _y += 30;
             return c;

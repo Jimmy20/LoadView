@@ -56,8 +56,15 @@ namespace LoadView
             // (the helper now runs as SYSTEM and uses %ProgramFiles% / %ProgramData% instead).
             TempIpc.CleanLegacyUserFiles();
 
-            // Resolve the theme before the first window exists, so nothing flashes dark on the way in.
-            try { Theme.Apply(Settings.Load().Theme); } catch { }
+            // Resolve the theme and the language before the first window exists, so nothing flashes
+            // dark - or in English - on the way in.
+            try
+            {
+                Settings boot = Settings.Load();
+                Theme.Apply(boot.Theme);
+                Lang.Apply(boot.Language);
+            }
+            catch { }
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);

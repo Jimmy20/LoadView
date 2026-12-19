@@ -4,11 +4,22 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "3.0.8";
+        public const string Version = "3.1.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "3.1.0",
+            "  - New: Reserve screen space. Right-click docks the overlay to the nearer side of its",
+            "    monitor and keeps that strip for it, the way the taskbar does: maximized windows",
+            "    stop at its edge instead of covering it. Settings picks left or right explicitly.",
+            "    Remembered per monitor layout and resolution, or everywhere if you choose.",
+            "    Idea from the LoadViewPlus fork by Ciberdemon",
+            "  - New: Language - Follow system, English, Czech, Spanish, German, French or Italian",
+            "  - New: the weekday under the date can have its own language, e.g. English weekdays",
+            "    on a Czech Windows",
+            "  - Settings hints wrap instead of running off the page",
+            "",
             "3.0.8",
             "  - Fix: a tile section sometimes started with a large empty gap under it - most often",
             "    Fans. The section asked how tall it needed to be before it had been given a width,",

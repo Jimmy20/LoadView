@@ -199,7 +199,7 @@ namespace LoadView
             int contentW = Width - 2 * pad;
 
             Rectangle hr = new Rectangle(pad, 0, contentW, HeaderPx);
-            TextRenderer.DrawText(g, "DRIVES", HeaderFont(), hr, DimColor,
+            TextRenderer.DrawText(g, Lang.T("DRIVES"), HeaderFont(), hr, DimColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
             Font lf = LabelFont();
@@ -214,7 +214,7 @@ namespace LoadView
 
                 string left = string.Format(CultureInfo.InvariantCulture, "{0}  {1} / {2}  ({3:0}%)",
                     d[i].Label, CapShort(d[i].UsedGB), CapShort(d[i].TotalGB), d[i].Pct);
-                string free = CapShort(d[i].FreeGB) + " free";
+                string free = Lang.F("{0} free", CapShort(d[i].FreeGB));
 
                 Size freeSz = TextRenderer.MeasureText(g, free, lf);
                 Rectangle freeRect = new Rectangle(pad + contentW - freeSz.Width, top, freeSz.Width, lh);
@@ -280,7 +280,7 @@ namespace LoadView
             int pad = Math.Max(4, Width / 24);
             int y = Math.Max(0, (Height - LineH(f)) / 2);
             int x = pad;
-            x += Seg(g, "Total   ", f, x, y, DimColor);
+            x += Seg(g, Lang.T("Total") + "   ", f, x, y, DimColor);
             x += Seg(g, DownText + "    ", f, x, y, DownColor);
             Seg(g, UpText, f, x, y, UpColor);
         }
@@ -415,7 +415,7 @@ namespace LoadView
             int hh = LineH(Hdr());
             int lh = LineH(Row());
 
-            TextRenderer.DrawText(g, "IP", Hdr(), new Rectangle(pad, 0, contentW, hh), DimColor,
+            TextRenderer.DrawText(g, Lang.T("IP"), Hdr(), new Rectangle(pad, 0, contentW, hh), DimColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             TextRenderer.DrawText(g, "LAN:  " + Lan, Row(), new Rectangle(pad, hh, contentW, lh), TextColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
