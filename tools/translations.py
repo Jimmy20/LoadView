@@ -1,0 +1,429 @@
+# -*- coding: utf-8 -*-
+# The source of every translation. English key -> (cs, es, de, fr, it).
+#
+# Regenerate src/Lang<Language>.cs after editing (Python is only needed for this, not to build):
+#     python tools/translations.py src
+#
+# A key is the exact English text the code passes to Lang.T / Lang.F or to a Settings-dialog builder.
+# Strings that read the same in every language are listed in IDENTITY and need no entry.
+# Strings that read the same in every language (CPU, GPU, OK, language names, ...) are deliberately
+# absent: the lookup falls back to the English key, which is already right.
+
+T = {
+"(not present)": ("(není k dispozici)", "(no presente)", "(nicht vorhanden)", "(absent)", "(non presente)"),
+"0 = fit as many as the window width allows. Shared with Fans.": (
+  "0 = tolik, kolik se vejde do šířky okna. Společné se stránkou Ventilátory.",
+  "0 = tantos como quepan en el ancho de la ventana. Compartido con Ventiladores.",
+  "0 = so viele, wie in die Fensterbreite passen. Gilt auch für Lüfter.",
+  "0 = autant que la largeur de la fenêtre le permet. Partagé avec Ventilateurs.",
+  "0 = quanti ne entrano nella larghezza della finestra. Condiviso con Ventole."),
+"About": ("O aplikaci", "Acerca de", "Info", "À propos", "Informazioni"),
+"About {0}": ("O aplikaci {0}", "Acerca de {0}", "Über {0}", "À propos de {0}", "Informazioni su {0}"),
+"Accurate CPU temperature": ("Přesná teplota CPU", "Temperatura de CPU precisa", "Genaue CPU-Temperatur", "Température CPU précise", "Temperatura CPU precisa"),
+"Add a shortcut to your Startup folder.": (
+  "Přidá zástupce do složky Po spuštění.", "Añade un acceso directo a la carpeta Inicio.",
+  "Legt eine Verknüpfung im Autostart-Ordner an.", "Ajoute un raccourci dans le dossier Démarrage.",
+  "Aggiunge un collegamento alla cartella Esecuzione automatica."),
+"Advanced": ("Pokročilé", "Avanzado", "Erweitert", "Avancé", "Avanzate"),
+"Always on top": ("Vždy navrchu", "Siempre visible", "Immer im Vordergrund", "Toujours au premier plan", "Sempre in primo piano"),
+"At": ("Od", "En", "Ab", "Dès", "Da"),
+"Bold": ("Tučně", "Negrita", "Fett", "Gras", "Grassetto"),
+"Bytes is what file managers show; bits is what internet plans are sold in.": (
+  "Bajty ukazují správci souborů, v bitech se prodává internetové připojení.",
+  "Los bytes son lo que muestran los exploradores de archivos; los bits, lo que venden las tarifas de internet.",
+  "Bytes zeigen Dateimanager an, in Bits werden Internettarife verkauft.",
+  "Les octets sont ce qu'affichent les gestionnaires de fichiers ; les bits, ce que vendent les forfaits Internet.",
+  "I byte sono ciò che mostrano i file manager; i bit sono ciò in cui si vendono le offerte internet."),
+"Cancel": ("Zrušit", "Cancelar", "Abbrechen", "Annuler", "Annulla"),
+"Changes apply live.  Cancel reverts them.": (
+  "Změny platí hned.  Zrušit je vrátí.", "Se aplica al instante.  Cancelar lo deshace.",
+  "Wirkt sofort.  Abbrechen nimmt es zurück.", "Appliqué aussitôt.  Annuler revient en arrière.",
+  "Effetto immediato.  Annulla lo ripristina."),
+"Check = visible.  Select an item and use ▲ ▼ to reorder.": (
+  "Zaškrtnuto = viditelné.  Vyberte položku a pořadí změňte ▲ ▼.",
+  "Marcado = visible.  Selecciona un elemento y usa ▲ ▼ para reordenar.",
+  "Haken = sichtbar.  Eintrag wählen und mit ▲ ▼ verschieben.",
+  "Coché = visible.  Sélectionnez un élément et utilisez ▲ ▼ pour réordonner.",
+  "Spuntato = visibile.  Seleziona una voce e usa ▲ ▼ per riordinare."),
+"Check the components to show as tiles.  ▲ ▼ sets their order.": (
+  "Zaškrtněte součásti, které se mají zobrazit jako dlaždice.  ▲ ▼ mění pořadí.",
+  "Marca los componentes que se mostrarán como mosaicos.  ▲ ▼ fija el orden.",
+  "Komponenten ankreuzen, die als Kacheln erscheinen.  ▲ ▼ legt die Reihenfolge fest.",
+  "Cochez les composants à afficher en tuiles.  ▲ ▼ fixe leur ordre.",
+  "Spunta i componenti da mostrare come riquadri.  ▲ ▼ ne stabilisce l'ordine."),
+"Check the fans to show.  ▲ ▼ sets their order.": (
+  "Zaškrtněte ventilátory, které se mají zobrazit.  ▲ ▼ mění pořadí.",
+  "Marca los ventiladores que se mostrarán.  ▲ ▼ fija el orden.",
+  "Lüfter ankreuzen, die angezeigt werden.  ▲ ▼ legt die Reihenfolge fest.",
+  "Cochez les ventilateurs à afficher.  ▲ ▼ fixe leur ordre.",
+  "Spunta le ventole da mostrare.  ▲ ▼ ne stabilisce l'ordine."),
+"Chipset & others": ("Čipset a ostatní", "Chipset y otros", "Chipsatz & andere", "Chipset et autres", "Chipset e altri"),
+"Clock": ("Hodiny", "Reloj", "Uhr", "Horloge", "Orologio"),
+"Clock & date": ("Hodiny a datum", "Reloj y fecha", "Uhr & Datum", "Horloge et date", "Orologio e data"),
+"Colour": ("Barva", "Color", "Farbe", "Couleur", "Colore"),
+"colour": ("barva", "color", "Farbe", "couleur", "colore"),
+"Contact me": ("Napsat autorovi", "Contactar", "Kontakt", "Me contacter", "Contattami"),
+"CPU graph": ("Graf CPU", "Gráfico de CPU", "CPU-Diagramm", "Graphique CPU", "Grafico CPU"),
+"Dark": ("Tmavý", "Oscuro", "Dunkel", "Sombre", "Scuro"),
+"Date": ("Datum", "Fecha", "Datum", "Date", "Data"),
+"Date / weekday": ("Datum / den", "Fecha / día", "Datum / Wochentag", "Date / jour", "Data / giorno"),
+"Defaults": ("Výchozí nastavení", "Valores predeterminados", "Standardwerte", "Valeurs par défaut", "Valori predefiniti"),
+"Degrees Celsius, whichever unit is displayed.": (
+  "Ve stupních Celsia, ať se zobrazuje jakákoli jednotka.", "Grados Celsius, sea cual sea la unidad mostrada.",
+  "Grad Celsius, unabhängig von der angezeigten Einheit.", "Degrés Celsius, quelle que soit l'unité affichée.",
+  "Gradi Celsius, qualunque sia l'unità mostrata."),
+"Diagnostics": ("Diagnostika", "Diagnóstico", "Diagnose", "Diagnostic", "Diagnostica"),
+"DISK": ("DISK", "DISCO", "DISK", "DISQUE", "DISCO"),
+"DISK graph": ("Graf disku", "Gráfico de disco", "Disk-Diagramm", "Graphique disque", "Grafico disco"),
+"Disks": ("Disky", "Discos", "Laufwerke", "Disques", "Dischi"),
+"Disks need no driver; GPU works where the graphics driver reports it.": (
+  "Disky nepotřebují žádný ovladač; GPU funguje tam, kde ho hlásí ovladač grafiky.",
+  "Los discos no necesitan controlador; la GPU funciona donde el controlador gráfico la informa.",
+  "Laufwerke brauchen keinen Treiber; die GPU funktioniert, wo der Grafiktreiber sie meldet.",
+  "Les disques n'ont besoin d'aucun pilote ; le GPU fonctionne là où le pilote graphique le signale.",
+  "I dischi non richiedono driver; la GPU funziona dove il driver grafico la segnala."),
+"Display": ("Zobrazení", "Visualización", "Anzeige", "Affichage", "Visualizzazione"),
+"Docks the overlay to one side of the monitor it is on and keeps that strip for it, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it.": (
+  "Ukotví panel k jedné straně monitoru, na kterém je, a ten pruh si ponechá pro sebe, stejně jako hlavní panel ten svůj: maximalizovaná okna se zastaví u jeho okraje, místo aby ho překryla.",
+  "Acopla el panel a un lado del monitor en el que está y reserva esa franja, como la barra de tareas reserva la suya: las ventanas maximizadas se detienen en su borde en lugar de taparlo.",
+  "Dockt das Overlay an eine Seite des Monitors, auf dem es steht, und hält diesen Streifen frei, wie die Taskleiste ihren: Maximierte Fenster enden an seinem Rand, statt es zu verdecken.",
+  "Ancre le panneau sur un côté de son écran et lui réserve cette bande, comme la barre des tâches réserve la sienne : les fenêtres agrandies s'arrêtent à son bord au lieu de le recouvrir.",
+  "Aggancia il pannello a un lato del monitor su cui si trova e ne riserva la striscia, come fa la barra delle applicazioni con la sua: le finestre ingrandite si fermano al suo bordo invece di coprirlo."),
+"Download series colour.": ("Barva křivky stahování.", "Color de la serie de descarga.", "Farbe der Download-Kurve.", "Couleur de la courbe de téléchargement.", "Colore della serie di download."),
+"Draw the date in bold.": ("Zobrazit datum tučně.", "Mostrar la fecha en negrita.", "Datum fett darstellen.", "Afficher la date en gras.", "Mostra la data in grassetto."),
+"Draw the drive labels in bold.": ("Zobrazit popisky jednotek tučně.", "Mostrar las etiquetas de unidad en negrita.", "Laufwerksbezeichnungen fett darstellen.", "Afficher les libellés des lecteurs en gras.", "Mostra le etichette delle unità in grassetto."),
+"Draw the weekday in bold.": ("Zobrazit den v týdnu tučně.", "Mostrar el día de la semana en negrita.", "Wochentag fett darstellen.", "Afficher le jour de la semaine en gras.", "Mostra il giorno della settimana in grassetto."),
+"DRIVES": ("JEDNOTKY", "UNIDADES", "LAUFWERKE", "LECTEURS", "UNITÀ"),
+"Drives": ("Jednotky", "Unidades", "Laufwerke", "Lecteurs", "Unità"),
+"Drives & processes": ("Jednotky a procesy", "Unidades y procesos", "Laufwerke & Prozesse", "Lecteurs et processus", "Unità e processi"),
+"Each section's own options live on the matching page.": (
+  "Vlastní volby každé sekce najdete na příslušné stránce.", "Las opciones de cada sección están en su página correspondiente.",
+  "Die Optionen jedes Abschnitts stehen auf der passenden Seite.", "Les options propres à chaque section sont sur la page correspondante.",
+  "Le opzioni di ogni sezione si trovano nella pagina corrispondente."),
+"Exit": ("Ukončit", "Salir", "Beenden", "Quitter", "Esci"),
+"Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show.": (
+  "Otáčky ventilátorů jsou na řídicím čipu základní desky, takže potřebují ovladač senzorů a přepínač níže. Mnoho notebooků je nevystavuje ani tak; sekce zůstane skrytá, když není co zobrazit.",
+  "Las velocidades de los ventiladores están en el chip controlador de la placa base, así que necesitan el controlador de sensores y el interruptor de abajo. Muchos portátiles no las ofrecen ni así; la sección se oculta cuando no hay nada que mostrar.",
+  "Lüfterdrehzahlen liegen auf dem Controller-Chip des Mainboards und brauchen daher den Sensortreiber und den Schalter unten. Viele Notebooks liefern selbst dann keine; der Abschnitt bleibt ausgeblendet, wenn es nichts anzuzeigen gibt.",
+  "Les vitesses des ventilateurs se trouvent sur la puce de contrôle de la carte mère ; elles exigent donc le pilote de capteurs et l'option ci-dessous. Beaucoup de portables n'en exposent aucune, même ainsi ; la section reste masquée s'il n'y a rien à afficher.",
+  "Le velocità delle ventole si trovano sul chip di controllo della scheda madre, quindi richiedono il driver dei sensori e l'opzione qui sotto. Molti portatili non le espongono nemmeno così; la sezione resta nascosta se non c'è nulla da mostrare."),
+"Fans": ("Ventilátory", "Ventiladores", "Lüfter", "Ventilateurs", "Ventole"),
+"FANS (RPM)": ("VENTILÁTORY (OT/MIN)", "VENTILADORES (RPM)", "LÜFTER (U/MIN)", "VENTILATEURS (TR/MIN)", "VENTOLE (GIRI/MIN)"),
+"Fixed top of the scale (percent).": ("Pevné maximum stupnice (v procentech).", "Máximo fijo de la escala (porcentaje).", "Fester Höchstwert der Skala (Prozent).", "Maximum fixe de l'échelle (pourcentage).", "Massimo fisso della scala (percentuale)."),
+"Fixed top of the scale, in the unit chosen on the Network page.": (
+  "Pevné maximum stupnice, v jednotce zvolené na stránce Síť a IP.", "Máximo fijo de la escala, en la unidad elegida en la página Red e IP.",
+  "Fester Höchstwert der Skala, in der auf der Seite Netzwerk & IP gewählten Einheit.", "Maximum fixe de l'échelle, dans l'unité choisie sur la page Réseau et IP.",
+  "Massimo fisso della scala, nell'unità scelta nella pagina Rete e IP."),
+"Float above other windows. Unchecked = an ordinary window other apps can cover.": (
+  "Zůstane nad ostatními okny. Nezaškrtnuto = běžné okno, které jiné aplikace mohou překrýt.",
+  "Flota sobre las demás ventanas. Desmarcado = una ventana normal que otras aplicaciones pueden tapar.",
+  "Bleibt über anderen Fenstern. Aus = ein normales Fenster, das andere Programme verdecken können.",
+  "Reste au-dessus des autres fenêtres. Décoché = une fenêtre ordinaire que d'autres applications peuvent recouvrir.",
+  "Resta sopra le altre finestre. Non spuntato = una finestra normale che altre app possono coprire."),
+"Follow system": ("Podle systému", "Según el sistema", "Wie System", "Selon le système", "Come il sistema"),
+"Follow system tracks the Windows app theme, including when you switch it.": (
+  "Podle systému sleduje motiv aplikací Windows, i když ho přepnete.",
+  "Según el sistema sigue el tema de aplicaciones de Windows, también cuando lo cambias.",
+  "„Wie System“ folgt dem App-Design von Windows, auch beim Umschalten.",
+  "Selon le système suit le thème des applications Windows, y compris quand vous le changez.",
+  "Come il sistema segue il tema delle app di Windows, anche quando lo cambi."),
+"Follow system uses the Windows display language when LoadView has it, and English otherwise.": (
+  "Podle systému použije jazyk zobrazení Windows, pokud ho LoadView umí, jinak angličtinu.",
+  "Según el sistema usa el idioma de Windows si LoadView lo tiene y, si no, inglés.",
+  "„Wie System“ nutzt die Anzeigesprache von Windows, wenn LoadView sie kennt, sonst Englisch.",
+  "Selon le système utilise la langue d'affichage de Windows si LoadView la connaît, sinon l'anglais.",
+  "Come il sistema usa la lingua di Windows se LoadView la conosce, altrimenti l'inglese."),
+"GPU graph": ("Graf GPU", "Gráfico de GPU", "GPU-Diagramm", "Graphique GPU", "Grafico GPU"),
+"Graph height (px)": ("Výška grafů (px)", "Altura de gráficos (px)", "Diagrammhöhe (px)", "Hauteur graphiques (px)", "Altezza grafici (px)"),
+"Graphs": ("Grafy", "Gráficos", "Diagramme", "Graphiques", "Grafici"),
+"Height of each drive row, including its usage bar.": (
+  "Výška řádku každé jednotky včetně ukazatele zaplnění.", "Altura de cada fila de unidad, incluida su barra de uso.",
+  "Höhe jeder Laufwerkszeile samt Belegungsbalken.", "Hauteur de chaque ligne de lecteur, barre d'occupation comprise.",
+  "Altezza di ogni riga unità, barra di utilizzo compresa."),
+"Height of each tile; the width follows so they stay roughly square. Shared with Fans.": (
+  "Výška každé dlaždice; šířka se přizpůsobí, aby zůstaly zhruba čtvercové. Společné se stránkou Ventilátory.",
+  "Altura de cada mosaico; el ancho se ajusta para que sigan siendo casi cuadrados. Compartido con Ventiladores.",
+  "Höhe jeder Kachel; die Breite folgt, damit sie etwa quadratisch bleiben. Gilt auch für Lüfter.",
+  "Hauteur de chaque tuile ; la largeur suit pour qu'elles restent à peu près carrées. Partagé avec Ventilateurs.",
+  "Altezza di ogni riquadro; la larghezza segue perché restino quasi quadrati. Condiviso con Ventole."),
+"Height of every metric graph. (This used to sit under Layout, which is why it was hard to find.)": (
+  "Výška všech grafů.", "Altura de todos los gráficos.", "Höhe aller Diagramme.", "Hauteur de tous les graphiques.", "Altezza di tutti i grafici."),
+"Highlight when hot": ("Zvýraznit při přehřátí", "Resaltar si está caliente", "Hervorheben, wenn heiß", "Signaler si chaud", "Evidenzia se caldo"),
+"How often every graph and readout updates. Lower costs more CPU.": (
+  "Jak často se aktualizují všechny grafy a hodnoty. Nižší hodnota stojí víc CPU.",
+  "Con qué frecuencia se actualizan gráficos y lecturas. Menos tiempo consume más CPU.",
+  "Wie oft Diagramme und Werte aktualisiert werden. Niedriger kostet mehr CPU.",
+  "Fréquence de mise à jour des graphiques et valeurs. Plus bas coûte plus de CPU.",
+  "Ogni quanto si aggiornano grafici e valori. Più basso consuma più CPU."),
+"How often the local IP is re-read. Cheap: no network traffic.": (
+  "Jak často se znovu načte místní IP. Levné: žádný síťový provoz.", "Con qué frecuencia se vuelve a leer la IP local. Barato: sin tráfico de red.",
+  "Wie oft die lokale IP neu gelesen wird. Günstig: kein Netzwerkverkehr.", "Fréquence de relecture de l'IP locale. Peu coûteux : aucun trafic réseau.",
+  "Ogni quanto si rilegge l'IP locale. Costo minimo: nessun traffico di rete."),
+"How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand.": (
+  "Jak často se zjišťuje veřejná IP. Položka „Obnovit WAN teď“ v menu to udělá na požádání.",
+  "Con qué frecuencia se consulta la IP pública. «Actualizar WAN ahora» en el menú lo hace al momento.",
+  "Wie oft die öffentliche IP abgefragt wird. „WAN jetzt aktualisieren“ im Menü erledigt es sofort.",
+  "Fréquence de recherche de l'IP publique. « Actualiser le WAN » dans le menu le fait à la demande.",
+  "Ogni quanto si rileva l'IP pubblico. «Aggiorna WAN ora» nel menu lo fa su richiesta."),
+"How see-through the overlay is.": ("Jak moc je panel průhledný.", "Cuánto se transparenta el panel.", "Wie durchsichtig das Overlay ist.", "Degré de transparence du panneau.", "Quanto è trasparente il pannello."),
+"IP addresses": ("IP adresy", "Direcciones IP", "IP-Adressen", "Adresses IP", "Indirizzi IP"),
+"Keep the current configuration as your own defaults, or go back to them.": (
+  "Uložte současné nastavení jako vlastní výchozí, nebo se k němu vraťte.",
+  "Guarda la configuración actual como tus valores predeterminados o vuelve a ellos.",
+  "Aktuelle Einstellungen als eigene Standardwerte speichern oder zu ihnen zurückkehren.",
+  "Enregistrez la configuration actuelle comme vos valeurs par défaut, ou revenez-y.",
+  "Salva la configurazione attuale come tuoi valori predefiniti, o torna a quelli."),
+"Label bold": ("Tučné popisky", "Etiqueta en negrita", "Beschriftung fett", "Libellé en gras", "Etichetta grassetto"),
+"Label size (pt)": ("Velikost popisku (pt)", "Tamaño de etiqueta (pt)", "Beschriftungsgröße (pt)", "Taille du libellé (pt)", "Dim. etichetta (pt)"),
+"LAN refresh (s)": ("Obnova LAN (s)", "Refresco LAN (s)", "LAN-Aktualisierung (s)", "Actualisation LAN (s)", "Aggiornam. LAN (s)"),
+"Language": ("Jazyk", "Idioma", "Sprache", "Langue", "Lingua"),
+"Left": ("Vlevo", "Izquierda", "Links", "Gauche", "Sinistra"),
+"Lets the reader probe the motherboard and its controller chip, which is what exposes fan speeds and chipset temperatures. Needs the sensor driver from the Temperatures page. Separate switch because this probes more of your hardware than a CPU temperature does.": (
+  "Dovolí čtecí komponentě prozkoumat základní desku a její řídicí čip, které vystavují otáčky ventilátorů a teploty čipsetu. Vyžaduje ovladač senzorů ze stránky Teploty. Samostatný přepínač, protože zkoumá víc hardwaru než teplota CPU.",
+  "Permite al lector sondear la placa base y su chip controlador, que es lo que expone las velocidades de los ventiladores y las temperaturas del chipset. Requiere el controlador de sensores de la página Temperaturas. Es un interruptor aparte porque sondea más hardware que la temperatura de la CPU.",
+  "Lässt den Leser das Mainboard und seinen Controller-Chip abfragen, die Lüfterdrehzahlen und Chipsatztemperaturen liefern. Braucht den Sensortreiber von der Seite Temperaturen. Eigener Schalter, weil dabei mehr Hardware abgefragt wird als für die CPU-Temperatur.",
+  "Permet au lecteur d'interroger la carte mère et sa puce de contrôle, qui fournissent les vitesses des ventilateurs et les températures du chipset. Nécessite le pilote de capteurs de la page Températures. Option séparée car elle sonde davantage de matériel que la température du CPU.",
+  "Consente al lettore di interrogare la scheda madre e il suo chip di controllo, che forniscono velocità delle ventole e temperature del chipset. Richiede il driver dei sensori della pagina Temperature. Opzione separata perché interroga più hardware della temperatura della CPU."),
+"Light": ("Světlý", "Claro", "Hell", "Clair", "Chiaro"),
+"Loads your saved defaults, or the built-in ones if you never saved any.": (
+  "Načte vaše uložené výchozí nastavení, nebo vestavěné, pokud jste žádné neuložili.",
+  "Carga tus valores predeterminados guardados, o los de fábrica si nunca guardaste ninguno.",
+  "Lädt Ihre gespeicherten Standardwerte oder die eingebauten, falls Sie nie welche gespeichert haben.",
+  "Charge vos valeurs par défaut enregistrées, ou celles d'origine si vous n'en avez jamais enregistré.",
+  "Carica i tuoi valori predefiniti salvati, o quelli di fabbrica se non ne hai mai salvati."),
+"LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed).": (
+  "LoadView byl aktualizován, takže přesná teplota CPU potřebuje znovu jednorázové nastavení (čtecí komponenta, která běží se systémovými právy, se musí obnovit).",
+  "LoadView se ha actualizado, así que la temperatura precisa de la CPU necesita de nuevo su configuración única (hay que renovar el lector que se ejecuta con permisos de sistema).",
+  "LoadView wurde aktualisiert, daher braucht die genaue CPU-Temperatur ihre einmalige Einrichtung erneut (der Leser, der mit Systemrechten läuft, muss erneuert werden).",
+  "LoadView a été mis à jour : la température CPU précise doit refaire sa configuration unique (le lecteur qui s'exécute avec les droits système doit être renouvelé).",
+  "LoadView è stato aggiornato, quindi la temperatura CPU precisa richiede di nuovo la configurazione una tantum (il lettore che gira con i diritti di sistema va rinnovato)."),
+"LoadView Settings": ("Nastavení LoadView", "Configuración de LoadView", "LoadView-Einstellungen", "Paramètres de LoadView", "Impostazioni di LoadView"),
+"LoadView — accurate CPU temperature": ("LoadView — přesná teplota CPU", "LoadView — temperatura de CPU precisa", "LoadView — genaue CPU-Temperatur", "LoadView — température CPU précise", "LoadView — temperatura CPU precisa"),
+"Lock": ("Zamknout", "Bloquear", "Sperren", "Verrouiller", "Blocca"),
+"Lock position": ("Zamknout pozici", "Bloquear posición", "Position sperren", "Verrouiller position", "Blocca posizione"),
+"Log to %APPDATA%\\LoadView\\loadview.log. Off by default; the file self-truncates.": (
+  "Zapisuje do %APPDATA%\\LoadView\\loadview.log. Ve výchozím stavu vypnuto; soubor se sám zkracuje.",
+  "Escribe en %APPDATA%\\LoadView\\loadview.log. Desactivado por defecto; el archivo se recorta solo.",
+  "Schreibt nach %APPDATA%\\LoadView\\loadview.log. Standardmäßig aus; die Datei kürzt sich selbst.",
+  "Écrit dans %APPDATA%\\LoadView\\loadview.log. Désactivé par défaut ; le fichier se tronque tout seul.",
+  "Scrive in %APPDATA%\\LoadView\\loadview.log. Disattivato di default; il file si accorcia da solo."),
+"Look up your public IP over HTTPS (api.ipify.org). Off = no outbound requests at all.": (
+  "Zjistí vaši veřejnou IP přes HTTPS (api.ipify.org). Vypnuto = žádné odchozí požadavky.",
+  "Consulta tu IP pública por HTTPS (api.ipify.org). Desactivado = ninguna petición saliente.",
+  "Ermittelt Ihre öffentliche IP per HTTPS (api.ipify.org). Aus = keinerlei ausgehende Anfragen.",
+  "Récupère votre IP publique en HTTPS (api.ipify.org). Désactivé = aucune requête sortante.",
+  "Rileva il tuo IP pubblico via HTTPS (api.ipify.org). Disattivato = nessuna richiesta in uscita."),
+"MB/s  (bytes)": ("MB/s  (bajty)", "MB/s  (bytes)", "MB/s  (Bytes)", "MB/s  (octets)", "MB/s  (byte)"),
+"Mbps  (bits)": ("Mbps  (bity)", "Mbps  (bits)", "Mbps  (Bits)", "Mbps  (bits)", "Mbps  (bit)"),
+"MEM": ("PAMĚŤ", "MEM", "RAM", "MÉM", "MEM"),
+"MEM graph": ("Graf paměti", "Gráfico de memoria", "RAM-Diagramm", "Graphique mémoire", "Grafico memoria"),
+"Metrics refresh (ms)": ("Obnova měření (ms)", "Refresco (ms)", "Messintervall (ms)", "Rafraîchissement (ms)", "Aggiornamento (ms)"),
+"Move the selected section down": ("Posunout vybranou sekci dolů", "Bajar la sección seleccionada", "Ausgewählten Abschnitt nach unten", "Descendre la section sélectionnée", "Sposta giù la sezione selezionata"),
+"Move the selected section up": ("Posunout vybranou sekci nahoru", "Subir la sección seleccionada", "Ausgewählten Abschnitt nach oben", "Monter la section sélectionnée", "Sposta su la sezione selezionata"),
+"Move the selected tile left": ("Posunout vybranou dlaždici doleva", "Mover el mosaico seleccionado a la izquierda", "Ausgewählte Kachel nach links", "Déplacer la tuile sélectionnée à gauche", "Sposta a sinistra il riquadro selezionato"),
+"Move the selected tile right": ("Posunout vybranou dlaždici doprava", "Mover el mosaico seleccionado a la derecha", "Ausgewählte Kachel nach rechts", "Déplacer la tuile sélectionnée à droite", "Sposta a destra il riquadro selezionato"),
+"NET": ("SÍŤ", "RED", "NETZ", "RÉSEAU", "RETE"),
+"NET graph": ("Graf sítě", "Gráfico de red", "Netz-Diagramm", "Graphique réseau", "Grafico rete"),
+"Net totals": ("Přenesená data", "Totales de red", "Netz-Summen", "Totaux réseau", "Totali di rete"),
+"Network": ("Síť", "Red", "Netzwerk", "Réseau", "Rete"),
+"Network & IP": ("Síť a IP", "Red e IP", "Netzwerk & IP", "Réseau et IP", "Rete e IP"),
+"No fan speeds are readable right now.": ("Momentálně nejdou přečíst žádné otáčky ventilátorů.", "Ahora mismo no se puede leer ninguna velocidad de ventilador.", "Derzeit sind keine Lüfterdrehzahlen lesbar.", "Aucune vitesse de ventilateur n'est lisible pour l'instant.", "Al momento non è leggibile alcuna velocità delle ventole."),
+"No temperature sensors are readable right now.": ("Momentálně nejde přečíst žádný teplotní senzor.", "Ahora mismo no se puede leer ningún sensor de temperatura.", "Derzeit sind keine Temperatursensoren lesbar.", "Aucun capteur de température n'est lisible pour l'instant.", "Al momento non è leggibile alcun sensore di temperatura."),
+"Off": ("Vypnuto", "Desactivado", "Aus", "Désactivé", "Disattivato"),
+"One setting for every monitor layout and resolution.": (
+  "Jedno nastavení pro všechna uspořádání monitorů a rozlišení.", "Un único ajuste para todas las disposiciones de monitores y resoluciones.",
+  "Eine Einstellung für alle Monitoranordnungen und Auflösungen.", "Un seul réglage pour toutes les dispositions d'écrans et résolutions.",
+  "Un'unica impostazione per tutte le disposizioni dei monitor e le risoluzioni."),
+"Opacity": ("Neprůhlednost", "Opacidad", "Deckkraft", "Opacité", "Opacità"),
+"Overall width of the overlay panel.": ("Celková šířka panelu.", "Ancho total del panel.", "Gesamtbreite des Overlays.", "Largeur totale du panneau.", "Larghezza totale del pannello."),
+"Read chipset + fan sensors": ("Číst čipset a ventilátory", "Leer chipset y ventiladores", "Chipsatz & Lüfter lesen", "Lire chipset et ventilos", "Leggi chipset e ventole"),
+"Reading size (pt)": ("Velikost hodnot (pt)", "Tamaño de lectura (pt)", "Wertgröße (pt)", "Taille des valeurs (pt)", "Dim. valori (pt)"),
+"Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt) and works even with Windows Memory Integrity on. After that it starts silently — no more prompts. Off = no driver.": (
+  "Čte skutečnou teplotu jader CPU. Při prvním zapnutí nainstaluje bezplatný podepsaný ovladač PawnIO (jeden dotaz na správce) a funguje i se zapnutou integritou paměti Windows. Pak už se spouští potichu, bez dalších dotazů. Vypnuto = bez ovladače.",
+  "Lee la temperatura real de los núcleos de la CPU. La primera vez instala el controlador PawnIO, gratuito y firmado (una solicitud de administrador), y funciona incluso con la Integridad de memoria de Windows activada. Después se inicia sin preguntar. Desactivado = sin controlador.",
+  "Liest die echte Kerntemperatur der CPU. Beim ersten Einschalten wird der kostenlose, signierte PawnIO-Treiber installiert (eine Administratorabfrage); funktioniert auch mit aktivierter Speicher-Integrität. Danach startet er still, ohne weitere Abfragen. Aus = kein Treiber.",
+  "Lit la vraie température des cœurs du CPU. À la première activation, installe le pilote PawnIO, gratuit et signé (une demande administrateur), et fonctionne même avec l'intégrité de la mémoire de Windows activée. Ensuite il démarre en silence, sans autre demande. Désactivé = aucun pilote.",
+  "Legge la vera temperatura dei core della CPU. Alla prima attivazione installa il driver PawnIO, gratuito e firmato (una richiesta di amministratore), e funziona anche con l'Integrità della memoria di Windows attiva. Poi parte in silenzio, senza altre richieste. Disattivato = nessun driver."),
+"red alert": ("výstraha", "alerta", "Alarm", "alerte", "allarme"),
+"Refresh WAN now": ("Obnovit WAN teď", "Actualizar WAN ahora", "WAN jetzt aktualisieren", "Actualiser le WAN", "Aggiorna WAN ora"),
+"Reserve screen space": ("Rezervovat místo na obrazovce", "Reservar espacio en pantalla", "Bildschirmbereich reservieren", "Réserver l'espace à l'écran", "Riserva spazio sullo schermo"),
+"Reset position": ("Obnovit pozici", "Restablecer posición", "Position zurücksetzen", "Réinitialiser la position", "Reimposta posizione"),
+"Reset to defaults": ("Obnovit výchozí", "Restablecer valores", "Standardwerte laden", "Rétablir par défaut", "Ripristina predefiniti"),
+"Right": ("Vpravo", "Derecha", "Rechts", "Droite", "Destra"),
+"Row height (px)": ("Výška řádku (px)", "Altura de fila (px)", "Zeilenhöhe (px)", "Hauteur de ligne (px)", "Altezza riga (px)"),
+"Same as the interface": ("Stejně jako rozhraní", "Igual que la interfaz", "Wie die Oberfläche", "Comme l'interface", "Come l'interfaccia"),
+"Save current as defaults": ("Uložit jako výchozí", "Guardar como predeterminado", "Als Standard speichern", "Enregistrer par défaut", "Salva come predefinito"),
+"Saved the current settings as the defaults.": (
+  "Současné nastavení bylo uloženo jako výchozí.", "La configuración actual se guardó como predeterminada.",
+  "Die aktuellen Einstellungen wurden als Standard gespeichert.", "Les paramètres actuels ont été enregistrés par défaut.",
+  "Le impostazioni attuali sono state salvate come predefinite."),
+"scale": ("stupnice", "escala", "Skala", "échelle", "scala"),
+"Scale the graph to the highest recent value instead of a fixed maximum.": (
+  "Přizpůsobí stupnici nejvyšší nedávné hodnotě místo pevného maxima.", "Ajusta la escala al valor reciente más alto en lugar de a un máximo fijo.",
+  "Skaliert auf den höchsten jüngsten Wert statt auf ein festes Maximum.", "Adapte l'échelle à la plus haute valeur récente au lieu d'un maximum fixe.",
+  "Adatta la scala al valore recente più alto invece che a un massimo fisso."),
+"Sections": ("Sekce", "Secciones", "Abschnitte", "Sections", "Sezioni"),
+"Set it up now?": ("Nastavit to teď?", "¿Configurarlo ahora?", "Jetzt einrichten?", "Le configurer maintenant ?", "Configurarlo ora?"),
+"Settings...": ("Nastavení...", "Configuración...", "Einstellungen...", "Paramètres...", "Impostazioni..."),
+"Shared with the Fans page, so both sections match.": (
+  "Společné se stránkou Ventilátory, aby obě sekce vypadaly stejně.", "Compartido con la página Ventiladores, para que ambas secciones coincidan.",
+  "Gilt auch für die Seite Lüfter, damit beide Abschnitte gleich aussehen.", "Partagé avec la page Ventilateurs, pour que les deux sections s'accordent.",
+  "Condiviso con la pagina Ventole, così le due sezioni coincidono."),
+"Show / Hide": ("Zobrazit / skrýt", "Mostrar / ocultar", "Anzeigen / ausblenden", "Afficher / masquer", "Mostra / nascondi"),
+"Show country": ("Zobrazit zemi", "Mostrar país", "Land anzeigen", "Afficher le pays", "Mostra paese"),
+"Show flag": ("Zobrazit vlajku", "Mostrar bandera", "Flagge anzeigen", "Afficher le drapeau", "Mostra bandiera"),
+"Show HH:mm:ss instead of HH:mm.": ("Zobrazit HH:mm:ss místo HH:mm.", "Mostrar HH:mm:ss en lugar de HH:mm.", "HH:mm:ss statt HH:mm anzeigen.", "Afficher HH:mm:ss au lieu de HH:mm.", "Mostra HH:mm:ss invece di HH:mm."),
+"Show public (WAN) IP": ("Zobrazit veřejnou IP", "Mostrar IP pública", "Öffentliche IP zeigen", "Afficher l'IP publique", "Mostra IP pubblico"),
+"Show seconds": ("Zobrazit sekundy", "Mostrar segundos", "Sekunden anzeigen", "Afficher les secondes", "Mostra secondi"),
+"Show the country of your public IP beneath it (one extra online lookup, ipwho.is).": (
+  "Zobrazí pod veřejnou IP její zemi (jeden dotaz navíc, ipwho.is).", "Muestra debajo el país de tu IP pública (una consulta en línea más, ipwho.is).",
+  "Zeigt darunter das Land Ihrer öffentlichen IP (eine zusätzliche Online-Abfrage, ipwho.is).", "Affiche dessous le pays de votre IP publique (une requête en ligne de plus, ipwho.is).",
+  "Mostra sotto il paese del tuo IP pubblico (una richiesta online in più, ipwho.is)."),
+"Show the country's flag next to it (downloads a small image from flagcdn.com once).": (
+  "Zobrazí vedle ní vlajku země (jednou stáhne malý obrázek z flagcdn.com).", "Muestra al lado la bandera del país (descarga una vez una imagen pequeña de flagcdn.com).",
+  "Zeigt daneben die Landesflagge (lädt einmalig ein kleines Bild von flagcdn.com).", "Affiche à côté le drapeau du pays (télécharge une fois une petite image depuis flagcdn.com).",
+  "Mostra accanto la bandiera del paese (scarica una volta una piccola immagine da flagcdn.com)."),
+"Side": ("Strana", "Lado", "Seite", "Côté", "Lato"),
+"Size (pt)": ("Velikost (pt)", "Tamaño (pt)", "Größe (pt)", "Taille (pt)", "Dimensione (pt)"),
+"Start with Windows": ("Spouštět s Windows", "Iniciar con Windows", "Mit Windows starten", "Lancer avec Windows", "Avvia con Windows"),
+"Stop the overlay being dragged. \"Reset position\" in the menu still works.": (
+  "Panel nepůjde přetáhnout. Položka „Obnovit pozici“ v menu funguje dál.",
+  "Impide arrastrar el panel. «Restablecer posición» del menú sigue funcionando.",
+  "Verhindert das Verschieben des Overlays. „Position zurücksetzen“ im Menü funktioniert weiterhin.",
+  "Empêche de déplacer le panneau. « Réinitialiser la position » du menu fonctionne toujours.",
+  "Impedisce di trascinare il pannello. «Reimposta posizione» nel menu funziona comunque."),
+"Temperatures": ("Teploty", "Temperaturas", "Temperaturen", "Températures", "Temperature"),
+"TEMPERATURES": ("TEPLOTY", "TEMPERATURAS", "TEMPERATUREN", "TEMPÉRATURES", "TEMPERATURE"),
+"Text size (pt)": ("Velikost textu (pt)", "Tamaño de texto (pt)", "Textgröße (pt)", "Taille du texte (pt)", "Dimensione testo (pt)"),
+"Text size of both top-process lists.": ("Velikost textu obou seznamů procesů.", "Tamaño del texto de ambas listas de procesos.", "Textgröße beider Prozesslisten.", "Taille du texte des deux listes de processus.", "Dimensione del testo di entrambi gli elenchi di processi."),
+"Text size of the big clock.": ("Velikost textu velkých hodin.", "Tamaño del texto del reloj grande.", "Textgröße der großen Uhr.", "Taille du texte de la grande horloge.", "Dimensione del testo dell'orologio grande."),
+"Text size of the date line.": ("Velikost textu řádku s datem.", "Tamaño del texto de la línea de fecha.", "Textgröße der Datumszeile.", "Taille du texte de la ligne de date.", "Dimensione del testo della riga della data."),
+"Text size of the drive labels.": ("Velikost textu popisků jednotek.", "Tamaño del texto de las etiquetas de unidad.", "Textgröße der Laufwerksbezeichnungen.", "Taille du texte des libellés des lecteurs.", "Dimensione del testo delle etichette delle unità."),
+"Text size of the LAN / WAN lines.": ("Velikost textu řádků LAN / WAN.", "Tamaño del texto de las líneas LAN / WAN.", "Textgröße der LAN-/WAN-Zeilen.", "Taille du texte des lignes LAN / WAN.", "Dimensione del testo delle righe LAN / WAN."),
+"Text size of the readings. Shared with Fans.": ("Velikost textu hodnot. Společné se stránkou Ventilátory.", "Tamaño del texto de las lecturas. Compartido con Ventiladores.", "Textgröße der Werte. Gilt auch für Lüfter.", "Taille du texte des valeurs. Partagé avec Ventilateurs.", "Dimensione del testo dei valori. Condiviso con Ventole."),
+"Text size of the session download/upload totals.": ("Velikost textu součtů stahování/odesílání za relaci.", "Tamaño del texto de los totales de descarga/subida de la sesión.", "Textgröße der Download-/Upload-Summen der Sitzung.", "Taille du texte des totaux de téléchargement/envoi de la session.", "Dimensione del testo dei totali di download/upload della sessione."),
+"Text size of the tile labels. Shared with Fans.": ("Velikost textu popisků dlaždic. Společné se stránkou Ventilátory.", "Tamaño del texto de las etiquetas de los mosaicos. Compartido con Ventiladores.", "Textgröße der Kachelbeschriftungen. Gilt auch für Lüfter.", "Taille du texte des libellés des tuiles. Partagé avec Ventilateurs.", "Dimensione del testo delle etichette dei riquadri. Condiviso con Ventole."),
+"Text size of the weekday line.": ("Velikost textu řádku se dnem v týdnu.", "Tamaño del texto de la línea del día de la semana.", "Textgröße der Wochentagszeile.", "Taille du texte de la ligne du jour.", "Dimensione del testo della riga del giorno."),
+"The graph goes red at or above this value.": ("Graf zčervená od této hodnoty výš.", "El gráfico se vuelve rojo a partir de este valor.", "Das Diagramm wird ab diesem Wert rot.", "Le graphique passe au rouge à partir de cette valeur.", "Il grafico diventa rosso da questo valore in su."),
+"The language of the weekday name. The date itself is always shown as dd.MM.yyyy.": (
+  "Jazyk názvu dne v týdnu. Samotné datum se vždy zobrazuje jako dd.MM.yyyy.", "Idioma del nombre del día. La fecha en sí se muestra siempre como dd.MM.yyyy.",
+  "Sprache des Wochentagsnamens. Das Datum selbst erscheint immer als dd.MM.yyyy.", "Langue du nom du jour. La date elle-même s'affiche toujours au format dd.MM.yyyy.",
+  "Lingua del nome del giorno. La data è sempre mostrata come dd.MM.yyyy."),
+"The NET graph's two colours are on the Graphs page, with its scale.": (
+  "Dvě barvy grafu sítě jsou na stránce Grafy, spolu s jeho stupnicí.", "Los dos colores del gráfico de red están en la página Gráficos, con su escala.",
+  "Die zwei Farben des Netz-Diagramms stehen auf der Seite Diagramme, bei seiner Skala.", "Les deux couleurs du graphique réseau sont sur la page Graphiques, avec son échelle.",
+  "I due colori del grafico rete sono nella pagina Grafici, con la sua scala."),
+"The right-click menu picks the nearer side for you; here you choose it.": (
+  "Nabídka na pravém tlačítku vybere bližší stranu sama; tady ji volíte vy.", "El menú del botón derecho elige el lado más cercano por ti; aquí lo eliges tú.",
+  "Das Kontextmenü wählt die nähere Seite selbst; hier legen Sie sie fest.", "Le menu du clic droit choisit le côté le plus proche ; ici, c'est vous qui choisissez.",
+  "Il menu del tasto destro sceglie il lato più vicino; qui lo scegli tu."),
+"Theme": ("Motiv", "Tema", "Design", "Thème", "Tema"),
+"Tile and text sizes are shared with the Temperatures page.": (
+  "Velikost dlaždic a textu je společná se stránkou Teploty.", "Los tamaños de mosaico y texto se comparten con la página Temperaturas.",
+  "Kachel- und Textgrößen gelten auch für die Seite Temperaturen.", "Les tailles des tuiles et du texte sont partagées avec la page Températures.",
+  "Le dimensioni di riquadri e testo sono condivise con la pagina Temperature."),
+"Tile appearance": ("Vzhled dlaždic", "Aspecto de los mosaicos", "Kachel-Darstellung", "Apparence des tuiles", "Aspetto dei riquadri"),
+"Tile size (px)": ("Velikost dlaždice (px)", "Tamaño de mosaico (px)", "Kachelgröße (px)", "Taille des tuiles (px)", "Dim. riquadro (px)"),
+"Tiles": ("Dlaždice", "Mosaicos", "Kacheln", "Tuiles", "Riquadri"),
+"Tiles per row": ("Dlaždic na řádek", "Mosaicos por fila", "Kacheln pro Zeile", "Tuiles par ligne", "Riquadri per riga"),
+"To show the real CPU temperature, LoadView needs two things: the small hardware-sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs with system rights — the CPU's temperature register cannot be read without them.": (
+  "K zobrazení skutečné teploty CPU potřebuje LoadView dvě věci: malý ovladač hardwarových senzorů PawnIO (zdarma, open source, digitálně podepsaný) a čtecí komponentu, která běží se systémovými právy — bez nich nejde registr teploty CPU přečíst.",
+  "Para mostrar la temperatura real de la CPU, LoadView necesita dos cosas: el pequeño controlador de sensores PawnIO (gratuito, de código abierto y firmado digitalmente) y un lector que se ejecute con permisos de sistema; sin ellos no se puede leer el registro de temperatura de la CPU.",
+  "Um die echte CPU-Temperatur anzuzeigen, braucht LoadView zwei Dinge: den kleinen Hardwaresensor-Treiber PawnIO (kostenlos, quelloffen, digital signiert) und einen Leser, der mit Systemrechten läuft — ohne sie lässt sich das Temperaturregister der CPU nicht auslesen.",
+  "Pour afficher la vraie température du CPU, LoadView a besoin de deux choses : le petit pilote de capteurs matériels PawnIO (gratuit, open source, signé numériquement) et un lecteur qui s'exécute avec les droits système — sans eux, le registre de température du CPU est illisible.",
+  "Per mostrare la vera temperatura della CPU, LoadView ha bisogno di due cose: il piccolo driver dei sensori hardware PawnIO (gratuito, open source, firmato digitalmente) e un lettore che giri con i diritti di sistema — senza di essi il registro della temperatura della CPU non si può leggere."),
+"Total": ("Celkem", "Total", "Gesamt", "Total", "Totale"),
+"Totals text size (pt)": ("Velikost součtů (pt)", "Tamaño de totales (pt)", "Größe der Summen (pt)", "Taille des totaux (pt)", "Dim. totali (pt)"),
+"Turn a disk reading red from this temperature upwards. Drives run cooler than chips and mind heat more, so this belongs well below the CPU figure.": (
+  "Údaj disku zčervená od této teploty výš. Disky běží chladněji než čipy a teplo jim vadí víc, takže sem patří hodnota výrazně nižší než u CPU.",
+  "El valor del disco se vuelve rojo a partir de esta temperatura. Los discos funcionan más fríos que los chips y el calor les afecta más, así que debe estar muy por debajo de la cifra de la CPU.",
+  "Ein Laufwerkswert wird ab dieser Temperatur rot. Laufwerke laufen kühler als Chips und vertragen Wärme schlechter, daher gehört hier ein Wert deutlich unter dem der CPU hin.",
+  "La valeur d'un disque passe au rouge à partir de cette température. Les disques chauffent moins que les puces et supportent moins la chaleur : ce seuil doit être bien inférieur à celui du CPU.",
+  "Il valore di un disco diventa rosso da questa temperatura in su. I dischi lavorano più freschi dei chip e soffrono di più il calore, quindi questo valore va ben sotto quello della CPU."),
+"Turn chipset and any other driver-provided reading red from this temperature upwards.": (
+  "Údaj čipsetu a ostatních senzorů z ovladače zčervená od této teploty výš.", "El chipset y cualquier otro valor del controlador se vuelven rojos a partir de esta temperatura.",
+  "Chipsatz und alle anderen Werte vom Treiber werden ab dieser Temperatur rot.", "Le chipset et toute autre valeur fournie par le pilote passent au rouge à partir de cette température.",
+  "Il chipset e ogni altro valore fornito dal driver diventano rossi da questa temperatura in su."),
+"Turn on the sensor driver under Temperatures, or this has nothing to read.": (
+  "Zapněte ovladač senzorů na stránce Teploty, jinak nebude co číst.", "Activa el controlador de sensores en Temperaturas o no habrá nada que leer.",
+  "Schalten Sie den Sensortreiber unter Temperaturen ein, sonst gibt es nichts zu lesen.", "Activez le pilote de capteurs dans Températures, sinon il n'y a rien à lire.",
+  "Attiva il driver dei sensori in Temperature, altrimenti non c'è nulla da leggere."),
+"Turn the CPU reading red from this temperature upwards.": ("Údaj CPU zčervená od této teploty výš.", "El valor de la CPU se vuelve rojo a partir de esta temperatura.", "Der CPU-Wert wird ab dieser Temperatur rot.", "La valeur du CPU passe au rouge à partir de cette température.", "Il valore della CPU diventa rosso da questa temperatura in su."),
+"Turn the GPU reading red from this temperature upwards.": ("Údaj GPU zčervená od této teploty výš.", "El valor de la GPU se vuelve rojo a partir de esta temperatura.", "Der GPU-Wert wird ab dieser Temperatur rot.", "La valeur du GPU passe au rouge à partir de cette température.", "Il valore della GPU diventa rosso da questa temperatura in su."),
+"Turn the graph red from this value upwards.": ("Graf zčervená od této hodnoty výš.", "El gráfico se vuelve rojo a partir de este valor.", "Das Diagramm wird ab diesem Wert rot.", "Le graphique passe au rouge à partir de cette valeur.", "Il grafico diventa rosso da questo valore in su."),
+"Unit used for every temperature LoadView shows.": ("Jednotka všech teplot, které LoadView zobrazuje.", "Unidad de todas las temperaturas que muestra LoadView.", "Einheit aller Temperaturen, die LoadView anzeigt.", "Unité de toutes les températures affichées par LoadView.", "Unità di tutte le temperature mostrate da LoadView."),
+"Units": ("Jednotka", "Unidad de medida", "Einheiten", "Unités", "Unità di misura"),
+"Unticked, each monitor layout and resolution remembers its own choice, just as it remembers its own window position.": (
+  "Nezaškrtnuto: každé uspořádání monitorů a rozlišení si pamatuje vlastní volbu, stejně jako vlastní pozici okna.",
+  "Desmarcado, cada disposición de monitores y resolución recuerda su propia elección, igual que recuerda su posición de ventana.",
+  "Ohne Haken merkt sich jede Monitoranordnung und Auflösung ihre eigene Wahl, wie sie sich auch die Fensterposition merkt.",
+  "Décoché, chaque disposition d'écrans et résolution garde son propre choix, comme elle garde sa position de fenêtre.",
+  "Non spuntato, ogni disposizione dei monitor e risoluzione ricorda la propria scelta, come ricorda la posizione della finestra."),
+"Updates": ("Aktualizace", "Actualización", "Aktualisierung", "Mises à jour", "Aggiornamento"),
+"Upload series colour.": ("Barva křivky odesílání.", "Color de la serie de subida.", "Farbe der Upload-Kurve.", "Couleur de la courbe d'envoi.", "Colore della serie di upload."),
+"Use on every display setup": ("Použít všude", "Aplicar en todas partes", "Überall verwenden", "Utiliser partout", "Usa ovunque"),
+"Use the sensor driver": ("Použít ovladač senzorů", "Controlador de sensores", "Sensortreiber verwenden", "Pilote de capteurs", "Usa driver sensori"),
+"Version {0}": ("Verze {0}", "Versión {0}", "Version {0}", "Version {0}", "Versione {0}"),
+"WAN refresh (s)": ("Obnova WAN (s)", "Refresco WAN (s)", "WAN-Aktualisierung (s)", "Actualisation WAN (s)", "Aggiornam. WAN (s)"),
+"Weekday": ("Den v týdnu", "Día de la semana", "Wochentag", "Jour de la semaine", "Giorno della settimana"),
+"Where fan speeds come from": ("Odkud se berou otáčky", "De dónde salen las velocidades", "Woher die Drehzahlen kommen", "D'où viennent les vitesses", "Da dove arrivano le velocità"),
+"Window": ("Okno", "Ventana", "Fenster", "Fenêtre", "Finestra"),
+"Window width (px)": ("Šířka okna (px)", "Ancho de ventana (px)", "Fensterbreite (px)", "Largeur fenêtre (px)", "Larghezza finestra (px)"),
+"Windows regional format": ("Formát oblasti Windows", "Formato regional de Windows", "Windows-Regionalformat", "Format régional de Windows", "Formato regionale di Windows"),
+"Windows will ask for administrator permission once. After that the temperature appears silently on every launch, with no further prompts, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on.": (
+  "Windows jednou požádá o oprávnění správce. Potom se teplota zobrazí potichu při každém spuštění, bez dalších dotazů, a funguje i tehdy, když váš účet Windows není správce. Funguje také se zapnutou integritou paměti Windows.",
+  "Windows pedirá permiso de administrador una vez. Después la temperatura aparecerá sin avisos en cada inicio, y seguirá funcionando aunque tu cuenta de Windows no sea de administrador. También funciona con la Integridad de memoria de Windows activada.",
+  "Windows fragt einmal nach Administratorrechten. Danach erscheint die Temperatur bei jedem Start ohne weitere Abfragen, auch wenn Ihr Windows-Konto kein Administrator ist. Es funktioniert auch mit aktivierter Speicher-Integrität.",
+  "Windows demandera une fois l'autorisation administrateur. Ensuite, la température s'affichera sans demande à chaque lancement, même si votre compte Windows n'est pas administrateur. Cela fonctionne aussi avec l'intégrité de la mémoire de Windows activée.",
+  "Windows chiederà una volta l'autorizzazione di amministratore. Poi la temperatura comparirà in silenzio a ogni avvio, senza altre richieste, anche se il tuo account Windows non è amministratore. Funziona anche con l'Integrità della memoria di Windows attiva."),
+"Windows will ask for administrator permission once. Run it now?": (
+  "Windows jednou požádá o oprávnění správce. Spustit to teď?", "Windows pedirá permiso de administrador una vez. ¿Ejecutarlo ahora?",
+  "Windows fragt einmal nach Administratorrechten. Jetzt ausführen?", "Windows demandera une fois l'autorisation administrateur. Lancer maintenant ?",
+  "Windows chiederà una volta l'autorizzazione di amministratore. Eseguirlo ora?"),
+"Without it the CPU temperature stays blank on most laptops.": (
+  "Bez něj zůstane teplota CPU na většině notebooků prázdná.", "Sin él, la temperatura de la CPU queda vacía en la mayoría de portátiles.",
+  "Ohne ihn bleibt die CPU-Temperatur auf den meisten Notebooks leer.", "Sans lui, la température du CPU reste vide sur la plupart des portables.",
+  "Senza di esso la temperatura della CPU resta vuota sulla maggior parte dei portatili."),
+"Write debug log": ("Zapisovat ladicí log", "Registro de depuración", "Debug-Protokoll", "Journal de débogage", "Scrivi log di debug"),
+"Writes defaults.ini, which \"Reset to defaults\" and a fresh start use.": (
+  "Zapíše defaults.ini, které používá „Obnovit výchozí“ i první spuštění.",
+  "Escribe defaults.ini, que usan «Restablecer valores» y un inicio desde cero.",
+  "Schreibt defaults.ini, das „Standardwerte laden“ und ein frischer Start verwenden.",
+  "Écrit defaults.ini, utilisé par « Rétablir par défaut » et par un premier démarrage.",
+  "Scrive defaults.ini, usato da «Ripristina predefiniti» e da un primo avvio."),
+"{0} free": ("volno {0}", "{0} libres", "{0} frei", "{0} libres", "{0} liberi"),
+}
+
+# Deliberately the same in every language.
+IDENTITY = {"CPU", "GPU", "IP", "OK", "Auto", "TOP CPU", "TOP RAM", "Top CPU", "Top RAM",
+            "Top CPU / Top RAM", "English", "Čeština", "Español", "Deutsch", "Français", "Italiano",
+            "°C  Celsius", "°F  Fahrenheit"}
+
+LANGS = [("Czech", 0), ("Spanish", 1), ("German", 2), ("French", 3), ("Italian", 4)]
+
+def cs_escape(s):
+    return s.replace("\\", "\\\\").replace("\"", "\\\"")
+
+if __name__ == "__main__":
+    import io, sys
+    src = sys.argv[1]
+    for name, idx in LANGS:
+        lines = []
+        lines.append("using System.Collections.Generic;")
+        lines.append("")
+        lines.append("namespace LoadView")
+        lines.append("{")
+        lines.append("    // Generated by tools/translations.py - edit that, not this. English is the key;")
+        lines.append("    // anything missing here falls back to it.")
+        lines.append("    internal static partial class Lang")
+        lines.append("    {")
+        lines.append("        private static void Load%s(Dictionary<string, string> d)" % name)
+        lines.append("        {")
+        for k in sorted(T, key=lambda x: x.lower()):
+            v = T[k][idx]
+            lines.append('            d["%s"] = "%s";' % (cs_escape(k), cs_escape(v)))
+        lines.append("        }")
+        lines.append("    }")
+        lines.append("}")
+        io.open("%s/Lang%s.cs" % (src, name), "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+        print(name, len(T), "entries")
