@@ -84,8 +84,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
 - **Temperatures** — which tiles in which order, °C/°F, the optional **sensor driver** for the
   real CPU temperature, a **"too hot"** threshold per kind of component, tile sizes.
 - **Fans** — which fan tiles, and the separate switch for chipset + fan sensors.
-- **Advanced** — refresh interval; **write debug log**; *Save current as defaults* writes your
-  config to `defaults.ini`, *Reset to defaults* restores it. When `settings.ini` is absent the app
+- **Advanced** — refresh interval; **check for new versions**; **write debug log**; *Save current
+  as defaults* writes your config to `defaults.ini`, *Reset to defaults* restores it. When `settings.ini` is absent the app
   falls back to `defaults.ini` (then to the built-in defaults), so you can copy `defaults.ini` to
   other machines.
 
@@ -342,8 +342,13 @@ languages — for instance English weekdays on a Czech Windows. The date itself 
   last value while the performance counters re-baseline — this avoids a false 100% CPU spike.
 - Disk and network values are aggregated across all physical disks / real network
   adapters (loopback and tunnel pseudo-interfaces are excluded).
+- **New versions:** a little after start and twice a day, LoadView asks GitHub
+  (`api.github.com`, the project's public release list) whether there is a newer release. If there
+  is, **Settings opens on a page saying so**, with the release notes and a link to the download;
+  nothing is downloaded or installed by itself. The request carries nothing but a `LoadView/<version>`
+  User-Agent. *Settings → Advanced → Check for new versions* turns it off.
 - The **external IP** is fetched periodically from a public service (`api.ipify.org` over
-  HTTPS); turn it off in Settings if you prefer no outbound requests. It shows `—` when offline.
+  HTTPS); turn it off in Settings if you prefer no IP lookups. It shows `—` when offline.
   **Refresh WAN now** (right-click menu) re-fetches it on demand.
 - Optionally the **WAN country + flag** can be shown under it (Settings → Network, off by default):
   the country is looked up from the IP via `ipwho.is` and a small flag image is fetched from

@@ -17,6 +17,7 @@ namespace LoadView
             d["Add a shortcut to your Startup folder."] = "Přidá zástupce do složky Po spuštění.";
             d["Advanced"] = "Pokročilé";
             d["Always on top"] = "Vždy navrchu";
+            d["Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent, and nothing is downloaded or installed: a newer version shows up here, on a page of its own."] = "Zeptá se GitHubu (api.github.com) na nejnovější vydání LoadView chvíli po startu, dvakrát denně a při otevření Nastavení. Nic dalšího se neposílá a nic se nestahuje ani neinstaluje: novější verze se objeví tady, na vlastní stránce.";
             d["At"] = "Od";
             d["Bold"] = "Tučně";
             d["Bottom"] = "Dole";
@@ -24,6 +25,7 @@ namespace LoadView
             d["Cancel"] = "Zrušit";
             d["Changes apply live.  Cancel reverts them."] = "Změny platí hned.  Zrušit je vrátí.";
             d["Check = visible.  Select an item and use ▲ ▼ to reorder."] = "Zaškrtnuto = viditelné.  Vyberte položku a pořadí změňte ▲ ▼.";
+            d["Check for new versions"] = "Hledat aktualizace";
             d["Check the components to show as tiles.  ▲ ▼ sets their order."] = "Zaškrtněte součásti, které se mají zobrazit jako dlaždice.  ▲ ▼ mění pořadí.";
             d["Check the fans to show.  ▲ ▼ sets their order."] = "Zaškrtněte ventilátory, které se mají zobrazit.  ▲ ▼ mění pořadí.";
             d["Check what to show.  ▲ ▼ sets the order: two rows, filled column by column."] = "Zaškrtněte, co se má zobrazit.  ▲ ▼ mění pořadí: dva řádky, plněné po sloupcích.";
@@ -100,11 +102,12 @@ namespace LoadView
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Načte vaše uložené výchozí nastavení, nebo vestavěné, pokud jste žádné neuložili.";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže přesná teplota CPU potřebuje znovu jednorázové nastavení (čtecí komponenta, která běží se systémovými právy, se musí obnovit).";
             d["LoadView Settings"] = "Nastavení LoadView";
+            d["LoadView {0} is out - you have {1}."] = "Vyšel LoadView {0} – vy máte {1}.";
             d["LoadView — accurate CPU temperature"] = "LoadView — přesná teplota CPU";
             d["Lock"] = "Zamknout";
             d["Lock position"] = "Zamknout pozici";
             d["Log to %APPDATA%\\LoadView\\loadview.log. Off by default; the file self-truncates."] = "Zapisuje do %APPDATA%\\LoadView\\loadview.log. Ve výchozím stavu vypnuto; soubor se sám zkracuje.";
-            d["Look up your public IP over HTTPS (api.ipify.org). Off = no outbound requests at all."] = "Zjistí vaši veřejnou IP přes HTTPS (api.ipify.org). Vypnuto = žádné odchozí požadavky.";
+            d["Look up your public IP over HTTPS (api.ipify.org). Off = no IP lookups at all."] = "Zjistí vaši veřejnou IP přes HTTPS (api.ipify.org). Vypnuto = žádné zjišťování IP.";
             d["MB/s  (bytes)"] = "MB/s  (bajty)";
             d["Mbps  (bits)"] = "Mbps  (bity)";
             d["MEM"] = "PAMĚŤ";
@@ -122,6 +125,9 @@ namespace LoadView
             d["Net totals"] = "Přenesená data";
             d["Network"] = "Síť";
             d["Network & IP"] = "Síť a IP";
+            d["New version"] = "Nová verze";
+            d["New version available"] = "K dispozici je nová verze";
+            d["New versions"] = "Nové verze";
             d["No fan speeds are readable right now."] = "Momentálně nejdou přečíst žádné otáčky ventilátorů.";
             d["No temperature sensors are readable right now."] = "Momentálně nejde přečíst žádný teplotní senzor.";
             d["nothing selected to show"] = "není vybráno nic k zobrazení";
@@ -130,14 +136,19 @@ namespace LoadView
             d["off"] = "vypnuto";
             d["One setting for every monitor layout and resolution."] = "Jedno nastavení pro všechna uspořádání monitorů a rozlišení.";
             d["Opacity"] = "Neprůhlednost";
+            d["Open the download page"] = "Otevřít stránku ke stažení";
+            d["Opens the release on GitHub in your browser."] = "Otevře vydání na GitHubu v prohlížeči.";
             d["over the taskbar (Windows did not let it inside)"] = "přes hlavní panel (Windows ho dovnitř nepustil)";
             d["Overall width of the overlay panel."] = "Celková šířka panelu.";
+            d["Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate CPU temperature, Windows asks for administrator permission once for the new version."] = "Nový LoadView.exe dejte na místo tohoto; nastavení zůstane. Pokud používáte přesnou teplotu CPU, Windows se u nové verze jednou zeptá na oprávnění správce.";
             d["Read chipset + fan sensors"] = "Číst čipset a ventilátory";
             d["Reading size (pt)"] = "Velikost hodnot (pt)";
             d["Readings"] = "Hodnoty";
             d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt) and works even with Windows Memory Integrity on. After that it starts silently — no more prompts. Off = no driver."] = "Čte skutečnou teplotu jader CPU. Při prvním zapnutí nainstaluje bezplatný podepsaný ovladač PawnIO (jeden dotaz na správce) a funguje i se zapnutou integritou paměti Windows. Pak už se spouští potichu, bez dalších dotazů. Vypnuto = bez ovladače.";
             d["red alert"] = "výstraha";
+            d["Refresh rate"] = "Obnovovací frekvence";
             d["Refresh WAN now"] = "Obnovit WAN teď";
+            d["Released {0}."] = "Vydáno {0}.";
             d["Reserve screen space"] = "Rezervovat místo na obrazovce";
             d["Reserve the space"] = "Rezervovat místo";
             d["Reset position"] = "Obnovit pozici";
@@ -187,6 +198,7 @@ namespace LoadView
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Jazyk názvu dne v týdnu. Samotné datum se vždy zobrazuje jako dd.MM.yyyy.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "Dvě barvy grafu sítě jsou na stránce Grafy, spolu s jeho stupnicí.";
+            d["The release notes are in English."] = "Poznámky k vydání jsou v angličtině.";
             d["The right-click menu has the same choice, under Dock to edge."] = "Stejnou volbu má menu pravého tlačítka pod „Ukotvit k okraji“.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Stejný přepínač jako „Měřič na hlavním panelu“ v menu pravého tlačítka.";
             d["Theme"] = "Motiv";
@@ -208,7 +220,6 @@ namespace LoadView
             d["Unit used for every temperature LoadView shows."] = "Jednotka všech teplot, které LoadView zobrazuje.";
             d["Units"] = "Jednotka";
             d["Unticked, each monitor layout and resolution remembers its own choice, just as it remembers its own window position."] = "Nezaškrtnuto: každé uspořádání monitorů a rozlišení si pamatuje vlastní volbu, stejně jako vlastní pozici okna.";
-            d["Updates"] = "Aktualizace";
             d["Upload series colour."] = "Barva křivky odesílání.";
             d["Upload speed"] = "Rychlost odesílání";
             d["Use on every display setup"] = "Použít všude";
@@ -217,6 +228,7 @@ namespace LoadView
             d["waiting for the taskbar"] = "čeká na hlavní panel";
             d["WAN refresh (s)"] = "Obnova WAN (s)";
             d["Weekday"] = "Den v týdnu";
+            d["What's new"] = "Co je nového";
             d["Where"] = "Umístění";
             d["Where fan speeds come from"] = "Odkud se berou otáčky";
             d["Window"] = "Okno";

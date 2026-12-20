@@ -47,6 +47,11 @@ namespace LoadView
             _tileH, _tileCols, _tileLabel, _tileValue;
         private CheckedListBox _tiles, _fans;
         private Label _fansEmptyHint, _fansNeedDriver;
+        private CheckBox _checkUpdates;
+        // A newer release to show on a page of its own, first and selected (null: no such page).
+        private UpdateInfo _update;
+        private bool _navTouched;   // the user has picked a page; a late update must not take over
+        private Font _bigFont;
         private CheckBox _seconds, _dateBold, _dayBold, _driveLblBold, _extIp, _top, _lock, _startup, _debugLog,
             _accurateDriver, _showWanCountry, _showWanFlag, _wideSensors;
         private ComboBox _netUnit, _tempUnit, _theme, _language, _dayLang, _dockSide;
@@ -94,11 +99,16 @@ namespace LoadView
 
         public SettingsForm(Settings working, Action<Settings> preview, Func<SensorReading[]> sensors,
             Func<string> meterStatus)
+            : this(working, preview, sensors, meterStatus, null) { }
+
+        public SettingsForm(Settings working, Action<Settings> preview, Func<SensorReading[]> sensors,
+            Func<string> meterStatus, UpdateInfo update)
         {
             _working = working;
             _preview = preview;
             _sensors = sensors;
             _meterStatus = meterStatus;
+            _update = update;
 
             Text = Lang.T("LoadView Settings");
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -137,6 +147,8 @@ namespace LoadView
             _nav.ItemHeight = 30;
             _nav.DrawItem += NavDrawItem;
             _nav.SelectedIndexChanged += delegate { ShowPage(_nav.SelectedIndex); };
+            _nav.MouseDown += delegate { _navTouched = true; };
+            _nav.KeyDown += delegate { _navTouched = true; };
             Controls.Add(_nav);
             _host.BringToFront(); // Fill must be front of z-order so it docks beside the nav, not under it
 
@@ -154,6 +166,7 @@ namespace LoadView
         // so each page here owns everything about one thing, and nothing else.
         private void BuildAllPages()
         {
+            if (_update != null) AddPage("New version", BuildUpdate);   // first, so it is what opens
             AddPage("Window", BuildWindow);
             AddPage("Taskbar", BuildTaskbar);
             AddPage("Sections", BuildSections);
@@ -255,6 +268,65 @@ namespace LoadView
                 "One setting for every monitor layout and resolution.");
             Hint("Unticked, each monitor layout and resolution remembers its own choice, just as it "
                 + "remembers its own window position.");
+        }
+
+        // A newer release: what it is, where to get it, and what changed. The notes come from GitHub
+        // as written (in English) and are shown as plain text.
+        private void BuildUpdate()
+        {
+            UpdateInfo u = _update;
+            GroupHeader("New version available");
+            if (_bigFont == null) _bigFont = new Font(Font.FontFamily, Font.Size + 2f, FontStyle.Bold);
+            Label head = RawLabel(LabelX, _y, HintW, Lang.F("LoadView {0} is out - you have {1}.", u.Version, AppInfo.Version), Ink);
+            head.Font = _bigFont;
+            head.Height = TextRenderer.MeasureText(head.Text, _bigFont, new Size(HintW, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 4;
+            _y += head.Height + 6;
+            if (u.Published != DateTime.MinValue)
+                RawHint(Lang.F("Released {0}.", u.Published.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)), 1);
+
+            Button get = new Button();
+            get.Text = Lang.T("Open the download page");
+            get.SetBounds(LabelX, _y, Math.Max(200, TextRenderer.MeasureText(get.Text, Font).Width + 24), 30);
+            StyleButton(get);
+            Tip(get, "Opens the release on GitHub in your browser.");
+            string url = u.Url;
+            get.Click += delegate
+            {
+                try { System.Diagnostics.Process.Start(url); }
+                catch (Exception ex) { Log.Write("open release page", ex); }
+            };
+            _panel.Controls.Add(get);
+            _y += 40;
+            Hint("Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate "
+                + "CPU temperature, Windows asks for administrator permission once for the new version.");
+
+            GroupHeader("What's new");
+            if (Lang.Code != "en") Hint("The release notes are in English.");
+            TextBox notes = new TextBox();
+            notes.Multiline = true;
+            notes.ReadOnly = true;
+            notes.WordWrap = true;
+            notes.ScrollBars = ScrollBars.Vertical;
+            notes.BorderStyle = BorderStyle.FixedSingle;
+            notes.BackColor = FieldBg;
+            notes.ForeColor = Ink;
+            notes.Text = u.Notes ?? "";
+            notes.SetBounds(LabelX, _y, HintW, Math.Max(140, ClientSize.Height - 52 - _y - 16));
+            _panel.Controls.Add(notes);
+            _y += notes.Height + 8;
+        }
+
+        // A release that turns up while the dialog is already open (the check runs in the background):
+        // the page is added in front, and opened unless the user has already gone to another page.
+        public void ShowUpdate(UpdateInfo u)
+        {
+            if (u == null || _update != null || IsDisposed) return;
+            CommitToWorking();   // the pages are rebuilt from _working: keep what was edited
+            int sel = _nav.SelectedIndex;
+            _update = u;
+            RebuildPages();
+            _nav.SelectedIndex = _navTouched ? Math.Min(sel + 1, _nav.Items.Count - 1) : 0;
         }
 
         private void BuildTaskbar()
@@ -513,7 +585,7 @@ namespace LoadView
             _ipLanSec = AddNum("LAN refresh (s)", 2, 3600, _working.IpLanRefreshSec,
                 "How often the local IP is re-read. Cheap: no network traffic.");
             _extIp = AddCheck("Show public (WAN) IP", _working.ExternalIpEnabled,
-                "Look up your public IP over HTTPS (api.ipify.org). Off = no outbound requests at all.");
+                "Look up your public IP over HTTPS (api.ipify.org). Off = no IP lookups at all.");
             _ipWanSec = AddNum("WAN refresh (s)", 30, 86400, _working.IpWanRefreshSec,
                 "How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand.");
             _showWanCountry = AddCheck("Show country", _working.ShowWanCountry,
@@ -763,10 +835,16 @@ namespace LoadView
 
         private void BuildAdvanced()
         {
-            GroupHeader("Updates");
+            GroupHeader("Refresh rate");
             _refreshMs = AddNum("Metrics refresh (ms)", Settings.MinRefreshMs, Settings.MaxRefreshMs,
                 _working.RefreshMs, "How often every graph and readout updates. Lower costs more CPU.");
             _refreshMs.Increment = 100;
+
+            GroupHeader("New versions");
+            _checkUpdates = AddCheck("Check for new versions", _working.CheckUpdates,
+                "Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a "
+                + "day and when Settings opens. Nothing else is sent, and nothing is downloaded or "
+                + "installed: a newer version shows up here, on a page of its own.");
 
             GroupHeader("Diagnostics");
             _debugLog = AddCheck("Write debug log", _working.DebugLog,
@@ -890,7 +968,7 @@ namespace LoadView
                 else if (IsDimish(f)) c.ForeColor = Dim;
                 else c.ForeColor = Ink;
             }
-            else if (c is NumericUpDown || c is ComboBox || c is CheckedListBox || c is ListBox)
+            else if (c is NumericUpDown || c is ComboBox || c is CheckedListBox || c is ListBox || c is TextBox)
             { c.BackColor = FieldBg; c.ForeColor = Ink; }
             else if (c is CheckBox) c.ForeColor = Ink;
             else if (c is Button)
@@ -1056,6 +1134,7 @@ namespace LoadView
             _working.Locked = _lock.Checked;
             _working.ExternalIpEnabled = _extIp.Checked;
             _working.DebugLog = _debugLog.Checked;
+            _working.CheckUpdates = _checkUpdates.Checked;
 
             _working.MeterOn = _meterOn.Checked;
             _working.MeterPlace = _meterPlace.SelectedIndex == 1 ? MeterPlace.Strip : MeterPlace.InTaskbar;
@@ -1088,9 +1167,11 @@ namespace LoadView
 
         private Label Hint(string text) { return Hint(text, 1); }
 
-        private Label Hint(string text, int minLines)
+        private Label Hint(string text, int minLines) { return RawHint(Lang.T(text), minLines); }
+
+        // For text that is already in the right language (built with Lang.F, say).
+        private Label RawHint(string t, int minLines)
         {
-            string t = Lang.T(text);
             Label l = RawLabel(LabelX, _y, HintW, t, Dim);
             int line = TextRenderer.MeasureText("Ag", Font).Height;
             int h = t.Length == 0 ? 0 : TextRenderer.MeasureText(t, Font, new Size(HintW, int.MaxValue),

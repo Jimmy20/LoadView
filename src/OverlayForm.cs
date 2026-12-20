@@ -101,6 +101,11 @@ namespace LoadView
         private bool _inSettings;
         private bool _hideOnShown;
 
+        // New-version check (see UpdateCheck): the open Settings dialog, so an answer that arrives
+        // while it is up can still add its page; and the start time, to wait a little before asking.
+        private SettingsForm _openSettings;
+        private readonly DateTime _startedUtc = DateTime.UtcNow;
+
         // Broadcast when Explorer (re)creates the taskbar - after it crashed or was restarted.
         private static readonly int WM_TASKBARCREATED = RegisterWindowMessage("TaskbarCreated");
 
@@ -146,6 +151,8 @@ namespace LoadView
             // which is the one with Show / Hide in it.
             _meter.LeftClick += delegate { if (Visible) Visible = false; else ShowToFront(); };
             _meter.RightClick += ShowMeterMenu;
+
+            UpdateCheck.Answered += OnUpdateAnswered;
         }
 
         protected override CreateParams CreateParams
@@ -370,12 +377,21 @@ namespace LoadView
         private void OpenSettings()
         {
             Settings original = _settings.Clone();
+            // A newer release found earlier opens as the first page; a stale answer is refreshed in
+            // the background, and if that finds one the page is added to the open dialog.
+            UpdateInfo update = null;
+            if (_settings.CheckUpdates)
+            {
+                update = UpdateCheck.Available;
+                UpdateCheck.CheckIfOlderThan(TimeSpan.FromHours(1));
+            }
             _inSettings = true;
             try
             {
                 using (SettingsForm f = new SettingsForm(_settings.Clone(), PreviewSettings, _sampler.Sensors,
-                    delegate { return _meter.StatusEnglish; }))
+                    delegate { return _meter.StatusEnglish; }, update))
                 {
+                    _openSettings = f;
                     if (f.ShowDialog(this) == DialogResult.OK)
                     {
                         PreviewSettings(f.Result);
@@ -387,8 +403,21 @@ namespace LoadView
                     }
                 }
             }
-            finally { _inSettings = false; }
+            finally { _inSettings = false; _openSettings = null; }
             ApplyOverlayVisibility();   // "Hide the overlay window" waits for the dialog to close
+        }
+
+        // On the checker's worker thread.
+        private void OnUpdateAnswered(object sender, EventArgs e)
+        {
+            try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new MethodInvoker(OfferUpdate)); }
+            catch (InvalidOperationException) { }   // the window is going away
+        }
+
+        private void OfferUpdate()
+        {
+            if (_openSettings == null || _openSettings.IsDisposed || !_settings.CheckUpdates) return;
+            _openSettings.ShowUpdate(UpdateCheck.Available);
         }
 
         private void OpenAbout()
@@ -400,7 +429,7 @@ namespace LoadView
         // Open the default mail client to contact the author.
         private void OpenContact()
         {
-            try { System.Diagnostics.Process.Start("mailto:Jimmy20@seznam.cz?subject=LoadView"); }
+            try { System.Diagnostics.Process.Start("mailto:loadview@mull.cz?subject=LoadView"); }
             catch (Exception ex) { Log.Write("mailto", ex); }
         }
 
@@ -1222,6 +1251,7 @@ namespace LoadView
                 if (_tray != null) _tray.Dispose();
                 _appBar.Dispose();
                 _meter.Dispose();
+                UpdateCheck.Answered -= OnUpdateAnswered;
                 if (_sampler != null) _sampler.Dispose();
                 if (_procs != null) _procs.Dispose();
                 if (_sysinfo != null) _sysinfo.Dispose();
@@ -1471,6 +1501,10 @@ namespace LoadView
             UpdateMeter(s);
             _meter.Tick();
             AssertTopmost();
+
+            // A little after start (not in the first seconds of a Windows logon), then twice a day.
+            if (_settings.CheckUpdates && (DateTime.UtcNow - _startedUtc).TotalSeconds >= 20)
+                UpdateCheck.CheckIfOlderThan(TimeSpan.FromHours(12));
         }
 
         // ---------- taskbar meter ----------

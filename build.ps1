@@ -29,6 +29,7 @@ $cscArgs = @(
     '/r:System.Management.dll'
     '/r:System.IO.Compression.dll'          # unzip the optional temp-driver download
     '/r:System.IO.Compression.FileSystem.dll'
+    '/r:System.Web.Extensions.dll'          # JSON reader for the new-version check (in-box, part of .NET 4.x)
 )
 if (Test-Path $icon) { $cscArgs += "/win32icon:$icon" }
 $cscArgs += $sources

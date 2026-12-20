@@ -17,6 +17,7 @@ namespace LoadView
             d["Add a shortcut to your Startup folder."] = "Ajoute un raccourci dans le dossier Démarrage.";
             d["Advanced"] = "Avancé";
             d["Always on top"] = "Toujours au premier plan";
+            d["Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent, and nothing is downloaded or installed: a newer version shows up here, on a page of its own."] = "Demande à GitHub (api.github.com) la dernière version de LoadView peu après le démarrage, deux fois par jour et à l'ouverture des réglages. Rien d'autre n'est envoyé, rien n'est téléchargé ni installé : une version plus récente apparaît ici, sur sa propre page.";
             d["At"] = "Dès";
             d["Bold"] = "Gras";
             d["Bottom"] = "En bas";
@@ -24,6 +25,7 @@ namespace LoadView
             d["Cancel"] = "Annuler";
             d["Changes apply live.  Cancel reverts them."] = "Appliqué aussitôt.  Annuler revient en arrière.";
             d["Check = visible.  Select an item and use ▲ ▼ to reorder."] = "Coché = visible.  Sélectionnez un élément et utilisez ▲ ▼ pour réordonner.";
+            d["Check for new versions"] = "Vérifier les mises à jour";
             d["Check the components to show as tiles.  ▲ ▼ sets their order."] = "Cochez les composants à afficher en tuiles.  ▲ ▼ fixe leur ordre.";
             d["Check the fans to show.  ▲ ▼ sets their order."] = "Cochez les ventilateurs à afficher.  ▲ ▼ fixe leur ordre.";
             d["Check what to show.  ▲ ▼ sets the order: two rows, filled column by column."] = "Cochez ce qu'il faut afficher.  ▲ ▼ fixe l'ordre : deux lignes, remplies colonne par colonne.";
@@ -100,11 +102,12 @@ namespace LoadView
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Charge vos valeurs par défaut enregistrées, ou celles d'origine si vous n'en avez jamais enregistré.";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView a été mis à jour : la température CPU précise doit refaire sa configuration unique (le lecteur qui s'exécute avec les droits système doit être renouvelé).";
             d["LoadView Settings"] = "Paramètres de LoadView";
+            d["LoadView {0} is out - you have {1}."] = "LoadView {0} est sorti – vous avez la {1}.";
             d["LoadView — accurate CPU temperature"] = "LoadView — température CPU précise";
             d["Lock"] = "Verrouiller";
             d["Lock position"] = "Verrouiller position";
             d["Log to %APPDATA%\\LoadView\\loadview.log. Off by default; the file self-truncates."] = "Écrit dans %APPDATA%\\LoadView\\loadview.log. Désactivé par défaut ; le fichier se tronque tout seul.";
-            d["Look up your public IP over HTTPS (api.ipify.org). Off = no outbound requests at all."] = "Récupère votre IP publique en HTTPS (api.ipify.org). Désactivé = aucune requête sortante.";
+            d["Look up your public IP over HTTPS (api.ipify.org). Off = no IP lookups at all."] = "Récupère votre IP publique en HTTPS (api.ipify.org). Désactivé = aucune recherche d'IP.";
             d["MB/s  (bytes)"] = "MB/s  (octets)";
             d["Mbps  (bits)"] = "Mbps  (bits)";
             d["MEM"] = "MÉM";
@@ -122,6 +125,9 @@ namespace LoadView
             d["Net totals"] = "Totaux réseau";
             d["Network"] = "Réseau";
             d["Network & IP"] = "Réseau et IP";
+            d["New version"] = "Nouvelle version";
+            d["New version available"] = "Nouvelle version disponible";
+            d["New versions"] = "Nouvelles versions";
             d["No fan speeds are readable right now."] = "Aucune vitesse de ventilateur n'est lisible pour l'instant.";
             d["No temperature sensors are readable right now."] = "Aucun capteur de température n'est lisible pour l'instant.";
             d["nothing selected to show"] = "rien n'est sélectionné";
@@ -130,14 +136,19 @@ namespace LoadView
             d["off"] = "désactivé";
             d["One setting for every monitor layout and resolution."] = "Un seul réglage pour toutes les dispositions d'écrans et résolutions.";
             d["Opacity"] = "Opacité";
+            d["Open the download page"] = "Ouvrir la page de téléchargement";
+            d["Opens the release on GitHub in your browser."] = "Ouvre la version sur GitHub dans votre navigateur.";
             d["over the taskbar (Windows did not let it inside)"] = "par-dessus la barre des tâches (Windows ne l'a pas laissé entrer)";
             d["Overall width of the overlay panel."] = "Largeur totale du panneau.";
+            d["Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate CPU temperature, Windows asks for administrator permission once for the new version."] = "Remplacez ce LoadView.exe par le nouveau ; vos réglages sont conservés. Si vous utilisez la température CPU précise, Windows demandera une fois l'autorisation administrateur pour la nouvelle version.";
             d["Read chipset + fan sensors"] = "Lire chipset et ventilos";
             d["Reading size (pt)"] = "Taille des valeurs (pt)";
             d["Readings"] = "Mesures";
             d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt) and works even with Windows Memory Integrity on. After that it starts silently — no more prompts. Off = no driver."] = "Lit la vraie température des cœurs du CPU. À la première activation, installe le pilote PawnIO, gratuit et signé (une demande administrateur), et fonctionne même avec l'intégrité de la mémoire de Windows activée. Ensuite il démarre en silence, sans autre demande. Désactivé = aucun pilote.";
             d["red alert"] = "alerte";
+            d["Refresh rate"] = "Fréquence d'actualisation";
             d["Refresh WAN now"] = "Actualiser le WAN";
+            d["Released {0}."] = "Publiée le {0}.";
             d["Reserve screen space"] = "Réserver l'espace à l'écran";
             d["Reserve the space"] = "Réserver la place";
             d["Reset position"] = "Réinitialiser la position";
@@ -187,6 +198,7 @@ namespace LoadView
             d["The graph goes red at or above this value."] = "Le graphique passe au rouge à partir de cette valeur.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Langue du nom du jour. La date elle-même s'affiche toujours au format dd.MM.yyyy.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "Les deux couleurs du graphique réseau sont sur la page Graphiques, avec son échelle.";
+            d["The release notes are in English."] = "Les notes de version sont en anglais.";
             d["The right-click menu has the same choice, under Dock to edge."] = "Le menu contextuel propose le même choix, sous « Ancrer au bord ».";
             d["The same switch as Taskbar meter in the right-click menu."] = "Le même interrupteur que « Indicateur dans la barre des tâches » dans le menu contextuel.";
             d["Theme"] = "Thème";
@@ -208,7 +220,6 @@ namespace LoadView
             d["Unit used for every temperature LoadView shows."] = "Unité de toutes les températures affichées par LoadView.";
             d["Units"] = "Unités";
             d["Unticked, each monitor layout and resolution remembers its own choice, just as it remembers its own window position."] = "Décoché, chaque disposition d'écrans et résolution garde son propre choix, comme elle garde sa position de fenêtre.";
-            d["Updates"] = "Mises à jour";
             d["Upload series colour."] = "Couleur de la courbe d'envoi.";
             d["Upload speed"] = "Débit montant";
             d["Use on every display setup"] = "Utiliser partout";
@@ -217,6 +228,7 @@ namespace LoadView
             d["waiting for the taskbar"] = "en attente de la barre des tâches";
             d["WAN refresh (s)"] = "Actualisation WAN (s)";
             d["Weekday"] = "Jour de la semaine";
+            d["What's new"] = "Nouveautés";
             d["Where"] = "Emplacement";
             d["Where fan speeds come from"] = "D'où viennent les vitesses";
             d["Window"] = "Fenêtre";

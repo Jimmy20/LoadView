@@ -167,6 +167,7 @@ namespace LoadView
         public bool Locked;
         public int RefreshMs = 1000;
         public bool DebugLog = false;
+        public bool CheckUpdates = true;   // ask GitHub for a newer release (see UpdateCheck)
 
         // section visibility
         public bool ShowClock = true;
@@ -427,6 +428,7 @@ namespace LoadView
             s.Locked = GetBool(kv, "locked", s.Locked);
             s.RefreshMs = GetInt(kv, "refreshms", s.RefreshMs);
             s.DebugLog = GetBool(kv, "debuglog", s.DebugLog);
+            s.CheckUpdates = GetBool(kv, "checkupdates", s.CheckUpdates);
             s.IpLanRefreshSec = GetInt(kv, "iplanrefreshsec", s.IpLanRefreshSec);
             s.IpWanRefreshSec = GetInt(kv, "ipwanrefreshsec", s.IpWanRefreshSec);
             s.ShowWanCountry = GetBool(kv, "showwancountry", s.ShowWanCountry);
@@ -617,6 +619,7 @@ namespace LoadView
                 l.Add("locked=" + B(Locked));
                 l.Add("refreshms=" + RefreshMs.ToString(CultureInfo.InvariantCulture));
                 l.Add("debuglog=" + B(DebugLog));
+                l.Add("checkupdates=" + B(CheckUpdates));
                 l.Add("iplanrefreshsec=" + IpLanRefreshSec.ToString(CultureInfo.InvariantCulture));
                 l.Add("ipwanrefreshsec=" + IpWanRefreshSec.ToString(CultureInfo.InvariantCulture));
                 l.Add("showwancountry=" + B(ShowWanCountry));
