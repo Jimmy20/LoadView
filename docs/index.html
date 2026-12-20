@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LoadView — always-on-top Windows system monitor overlay</title>
-<meta name="description" content="Lightweight always-on-top Windows overlay with live CPU, GPU, RAM, disk and network graphs, temperatures and per-drive usage. Single portable exe, no install.">
-<link rel="canonical" href="https://github.com/Jimmy20/LoadView">
+<title>LoadView — free Windows system monitor overlay and taskbar meter</title>
+<meta name="description" content="Free, portable Windows system monitor: live CPU, GPU, RAM, disk and network graphs, temperatures, top processes (including network), a taskbar meter and docking to any screen edge. Single exe, no install, no telemetry.">
+<link rel="canonical" href="https://jimmy20.github.io/LoadView/">
+<link rel="icon" type="image/png" href="icon-256.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="LoadView — Windows system monitor overlay">
-<meta property="og:description" content="Task Manager's performance graphs, pinned to the corner of your screen. CPU/GPU/RAM/disk/network + temperatures, in a single portable exe.">
+<meta property="og:url" content="https://jimmy20.github.io/LoadView/">
+<meta property="og:title" content="LoadView — Windows system monitor overlay and taskbar meter">
+<meta property="og:description" content="Task Manager's performance graphs, pinned to your screen or right in your taskbar. CPU/GPU/RAM/disk/network, temperatures and top processes, in a single portable exe.">
 <meta property="og:image" content="https://raw.githubusercontent.com/Jimmy20/LoadView/main/docs/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,24 +21,35 @@
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,Arial,sans-serif}
   a{color:var(--accent);text-decoration:none}
   a:hover{text-decoration:underline}
-  .wrap{max-width:960px;margin:0 auto;padding:48px 20px}
-  .hero{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap}
-  .hero .text{flex:1 1 380px;min-width:300px}
+  .wrap{max-width:1000px;margin:0 auto;padding:48px 20px}
+  .hero{display:flex;gap:44px;align-items:flex-start;flex-wrap:wrap}
+  .hero .text{flex:1 1 420px;min-width:300px}
   .hero .shot{flex:0 0 auto;width:100%;text-align:center}
-  @media(min-width:760px){.hero .shot{width:auto}}
-  h1{font-size:44px;margin:0 0 6px;letter-spacing:-1px}
-  .tag{color:var(--dim);font-size:18px;margin:0 0 22px}
-  .shot img{width:230px;max-width:62vw;border:1px solid var(--border);border-radius:10px}
-  .btn{display:inline-block;background:var(--accent);color:#fff;font-weight:600;padding:12px 22px;border-radius:8px;margin:6px 0}
+  @media(min-width:800px){.hero .shot{width:auto}}
+  h1{font-size:46px;margin:0 0 6px;letter-spacing:-1px}
+  h2{font-size:26px;margin:0 0 8px;letter-spacing:-.3px}
+  .tag{color:var(--dim);font-size:19px;margin:0 0 22px}
+  .shot img{width:240px;max-width:64vw;border:1px solid var(--border);border-radius:10px}
+  .btn{display:inline-block;background:var(--accent);color:#fff;font-weight:600;padding:12px 22px;border-radius:8px;margin:6px 8px 6px 0}
+  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--ink)}
   .btn:hover{text-decoration:none;filter:brightness(1.08)}
   .meta{color:var(--dim);font-size:14px;margin-top:10px}
   .badges{margin:18px 0}
   .badge{display:inline-block;background:var(--panel);border:1px solid var(--border);color:var(--green);font-size:13px;padding:3px 10px;border-radius:20px;margin:2px 4px 2px 0}
-  ul.feat{list-style:none;padding:0;margin:34px 0 0}
-  ul.feat li{padding:12px 0 12px 28px;border-top:1px solid var(--border);position:relative}
-  ul.feat li:before{content:"\25B8";color:var(--accent);position:absolute;left:4px}
+  section{margin-top:64px}
+  section p.lead{color:var(--dim);margin:0 0 18px;max-width:760px}
+  figure{margin:0 0 14px}
+  figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px}
+  figcaption{color:var(--dim);font-size:14px;margin-top:6px}
+  .meter-graphic{width:906px}
+  .meter-text{width:768px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:8px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .card p{margin:0;color:var(--dim);font-size:15px}
+  .card strong{color:var(--ink);font-weight:600}
   code{background:var(--panel);padding:2px 6px;border-radius:5px;font-size:14px}
-  footer{margin-top:44px;padding-top:22px;border-top:1px solid var(--border);color:var(--dim);font-size:14px}
+  footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--border);color:var(--dim);font-size:14px}
 </style>
 </head>
 <body>
@@ -44,37 +57,104 @@
   <div class="hero">
     <div class="text">
       <h1>LoadView</h1>
-      <p class="tag">Task Manager's performance graphs, pinned to the corner of your screen.</p>
-      <p>A lightweight, always-on-top Windows overlay showing live <strong>CPU, GPU, RAM, disk and
-      network</strong> graphs &mdash; plus temperatures, per-drive usage, top processes, a clock and
-      your IP &mdash; as a <strong>single portable <code>.exe</code></strong>. No install, no dependencies.</p>
+      <p class="tag">Task Manager's performance graphs, pinned to your screen &mdash; or right in your taskbar.</p>
+      <p>A lightweight Windows system monitor: live <strong>CPU, GPU, RAM, disk and network</strong> graphs,
+      temperatures and fan speeds, the <strong>top processes by CPU, RAM, GPU, disk and network</strong>,
+      drives, your IP and a clock. Keep it as an always-on-top overlay, dock it to any edge of the screen,
+      or put a compact <strong>meter into the taskbar</strong>. One portable <code>.exe</code>: no install,
+      no dependencies, no telemetry.</p>
       <div class="badges">
         <span class="badge">Windows 10 / 11</span>
         <span class="badge">Free &amp; open-source (MIT)</span>
-        <span class="badge">No install</span>
-        <span class="badge">Works with Memory Integrity</span>
+        <span class="badge">Single portable exe</span>
+        <span class="badge">No telemetry</span>
+        <span class="badge">6 languages</span>
       </div>
-      <p><a class="btn" href="https://github.com/Jimmy20/LoadView/releases/latest">&#x2B07; Download LoadView</a></p>
-      <p class="meta">A tiny, portable alternative to Rainmeter, Sidebar Diagnostics and heavyweight monitoring suites.</p>
-      <ul class="feat">
-        <li><strong>Everything at a glance</strong> &mdash; live CPU / GPU / RAM / disk / network graphs, plus <strong>session data-transfer totals</strong> (downloaded / uploaded), top-5 CPU &amp; RAM processes, and a clock, date &amp; weekday.</li>
-        <li><strong>Temperature tiles</strong> &mdash; CPU, GPU and <strong>every disk that reports one</strong>, as labelled squares. <strong>Disk temperatures need no driver and no administrator</strong> (SATA drives included, read from SMART), and each kind of component has its own &ldquo;too hot&rdquo; threshold &mdash; 70&nbsp;&deg;C is an ordinary CPU and a worrying disk.</li>
-        <li><strong>Fan speeds (RPM)</strong> &mdash; their own section on boards that expose them, next to a <strong>chipset temperature</strong>.</li>
-        <li><strong>Accurate CPU temperature</strong> (optional) &mdash; one administrator prompt once, then silent on every launch, working with <strong>Memory Integrity on</strong> and <strong>even when your account is not an administrator</strong>.</li>
-        <li><strong>Drives &amp; IP</strong> &mdash; per-drive usage bars with free space, <strong>including mapped network drives</strong>, plus your <strong>LAN and public (WAN) IP</strong> with an optional country and flag.</li>
-        <li><strong>Dark, light or follow-system theme</strong>; vendor-neutral and DPI-agnostic &mdash; the same counters Task Manager uses, crisp at any scaling, and it remembers its position per screen resolution.</li>
-        <li><strong>Fully configurable</strong> &mdash; resize, reorder or hide any section; per-graph colours, max &amp; red alerts; MB/s or Mbps; &deg;C/&deg;F; opacity; always-on-top or coverable; lock.</li>
-        <li><strong>Single portable exe</strong> &mdash; one <code>LoadView.exe</code>, no install; runs on any Windows 10/11 PC.</li>
-      </ul>
+      <p><a class="btn" href="https://github.com/Jimmy20/LoadView/releases/latest">&#x2B07; Download LoadView</a><a class="btn ghost" href="https://github.com/Jimmy20/LoadView">Source on GitHub</a></p>
+      <p class="meta">A tiny, portable alternative to Rainmeter skins, Sidebar Diagnostics, XMeters and heavyweight
+      monitoring suites. English, Czech, Spanish, German, French and Italian.</p>
     </div>
     <div class="shot">
-      <img src="Screenshot.png" alt="LoadView overlay showing CPU, GPU, RAM, disk and network graphs, temperatures, top processes, drives, IP and clock">
+      <img src="Screenshot.png" alt="The LoadView overlay: clock, temperature and fan tiles, CPU, GPU, RAM, disk and network graphs (GPU folded to one line with a pie), data totals, top processes by CPU, RAM, GPU, disk and network, drives, IP and date">
     </div>
   </div>
 
+  <section>
+    <h2>In the taskbar</h2>
+    <p class="lead">Right-click &rarr; <em>Taskbar meter</em> puts the numbers right beside the clock. Choose the
+    <strong>graphical</strong> style &mdash; pies in the graphs' colours, temperatures as tiles, speeds in
+    pairs &mdash; or plain <strong>text</strong> in two rows. Pick the readings and their order: CPU, RAM, GPU,
+    disk activity, disk read and write, drives, temperatures, download and upload. A value turns red past your
+    threshold. It sits inside the taskbar, or in a thin strip reserved above it; click it to show or hide the
+    overlay.</p>
+    <figure>
+      <img class="meter-graphic" src="meter-graphic.png" alt="The graphical taskbar meter: pies for CPU, RAM, GPU and drive C:, a CPU temperature tile, download/upload and disk read/write speeds, beside the clock">
+      <figcaption>Graphical style</figcaption>
+    </figure>
+    <figure>
+      <img class="meter-text" src="meter-text.png" alt="The text taskbar meter: CPU, RAM, GPU, CPU temperature, download, upload, disk read, write and drive C: in two rows">
+      <figcaption>Text style</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Docked to any edge</h2>
+    <p class="lead">Dock the overlay to the left, right, top or bottom, and choose whether it <strong>reserves the
+    space</strong> &mdash; maximized windows then stop at its edge, as they do at the taskbar. At the top or
+    bottom the sections line up side by side in a band as tall as a graph: a strip of graphs right above the
+    taskbar. LoadView remembers the choice per monitor setup.</p>
+    <figure>
+      <img src="band.png" alt="LoadView docked at the bottom of the screen: temperature tiles, CPU, GPU, RAM, disk and network graphs and the top CPU processes side by side above the taskbar, which holds the graphical meter">
+      <figcaption>Docked at the bottom, with the graphical meter in the taskbar below it</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What it shows</h2>
+    <div class="grid">
+      <div class="card"><h3>Live graphs</h3><p>CPU, GPU, RAM, disk and network, with <strong>session download
+        and upload totals</strong>. Per-graph colour, scale and a red alert threshold; MB/s or Mbps. Fold any
+        graph to a single line with a small pie of its value.</p></div>
+      <div class="card"><h3>Top processes</h3><p>The busiest programs by <strong>CPU, RAM, GPU and disk</strong>,
+        with no administrator rights &mdash; and, optionally, <strong>TOP NET</strong>: which programs use the
+        network, the way Resource Monitor shows it. One to fifteen rows each.</p></div>
+      <div class="card"><h3>Temperatures and fans</h3><p>CPU, GPU and <strong>every disk that reports one</strong>
+        as tiles &mdash; disk temperatures need no driver and no administrator. Fan speeds and chipset sensors
+        where the board exposes them, and a &ldquo;too hot&rdquo; threshold per kind of component.</p></div>
+      <div class="card"><h3>Accurate CPU temperature</h3><p>Optional. One administrator prompt once, then silent
+        on every launch &mdash; also with <strong>Memory Integrity on</strong> and for accounts that are not
+        administrators.</p></div>
+      <div class="card"><h3>Drives and IP</h3><p>Usage bars with free space, <strong>mapped network drives
+        included</strong>, your LAN and public IP, optionally with its country and flag.</p></div>
+      <div class="card"><h3>Make it yours</h3><p>Reorder or hide any section, dark, light or system theme,
+        opacity, &deg;C/&deg;F, sizes and colours, always on top or not, lock in place. Positions are remembered
+        per screen setup.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Private by design</h2>
+    <div class="grid">
+      <div class="card"><h3>No telemetry</h3><p>Nothing about you leaves your PC. On first start LoadView
+        <strong>asks which internet connections you want</strong> &mdash; public IP, its country, the check for
+        new versions &mdash; before it makes any, and each one is a switch in Settings.
+        <a href="https://github.com/Jimmy20/LoadView#privacy">Details</a>.</p></div>
+      <div class="card"><h3>Runs without admin rights</h3><p>LoadView itself never needs them. The two extras
+        that Windows only allows administrators &mdash; the CPU temperature register and per-program network
+        use &mdash; run in a small helper you set up once, only if you switch them on. TOP NET counts
+        <strong>bytes per program only</strong>: no addresses, no content.</p></div>
+      <div class="card"><h3>New versions, your call</h3><p>When a new release is out, Settings opens on a page that
+        says what is new, with a link to the download. LoadView never downloads or installs anything by
+        itself.</p></div>
+    </div>
+  </section>
+
   <footer>
     <a href="https://github.com/Jimmy20/LoadView">Source on GitHub</a> &middot; MIT licensed &middot;
-    Unsigned build &mdash; see the repo's <em>Antivirus / Defender</em> note if SmartScreen warns on first run.
+    <a href="https://github.com/Jimmy20/LoadView/releases">All releases</a> &middot;
+    <a href="https://github.com/Jimmy20/LoadView/issues">Report a problem</a><br>
+    The build is not code-signed, so Windows SmartScreen may warn on the first run &mdash; see the repo's
+    <a href="https://github.com/Jimmy20/LoadView#antivirus--defender">Antivirus / Defender</a> note.
   </footer>
 </div>
 </body>

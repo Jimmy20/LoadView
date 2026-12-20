@@ -44,13 +44,13 @@ $ty = 250
 $gfx.DrawString(('Live  CPU' + $sep + 'GPU' + $sep + 'RAM' + $sep + 'Disk' + $sep + 'Network  graphs'),
     $fLine, $bInk, ($tx + 4), $ty)
 $ty += 42
-$gfx.DrawString(('Temperatures per disk' + $sep + 'Fan speeds' + $sep + 'Top processes' + $sep + 'Drives' + $sep + 'IP'),
+$gfx.DrawString(('Taskbar meter' + $sep + 'Top processes, network too' + $sep + 'Temperatures' + $sep + 'Fans'),
     $fLine, $bInk, ($tx + 4), $ty)
 $ty += 42
-$gfx.DrawString(('Dark / light theme' + $sep + 'reorderable' + $sep + 'colours & alerts' + $sep +
-    'MB/s or Mbps' + $sep + $deg + 'C/' + $deg + 'F'), $fLine, $bDim, ($tx + 4), $ty)
+$gfx.DrawString(('Dock to any edge' + $sep + 'fold sections' + $sep + 'dark / light' + $sep +
+    $deg + 'C/' + $deg + 'F' + $sep + '6 languages'), $fLine, $bDim, ($tx + 4), $ty)
 
-$gfx.DrawString(('Single portable exe' + $sep + 'Windows 10 / 11' + $sep + 'Free & open-source (MIT)'),
+$gfx.DrawString(('Single portable exe' + $sep + 'Windows 10 / 11' + $sep + 'Free & open-source (MIT)' + $sep + 'No telemetry'),
     $fFoot, $bDim, ($tx + 4), 470)
 $gfx.DrawString('github.com/Jimmy20/LoadView', $fFoot, $bAcc, ($tx + 4), 516)
 

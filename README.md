@@ -322,6 +322,8 @@ are left alone.
 
 ## Dock to edge
 
+<img src="docs/band.png" width="960" alt="LoadView docked at the bottom of the screen: temperature tiles, the five graphs and the top CPU processes side by side above the taskbar, which holds the graphical meter">
+
 Right-click → **Dock to edge** ▸ *Left · Right · Top · Bottom* holds the overlay against that edge of the
 monitor it is on:
 
@@ -345,6 +347,10 @@ reserved strip is handed back when LoadView exits, survives an Explorer restart,
 video on that monitor is not covered. Settings from 3.1.0 carry over as a reserved left or right dock.
 
 ## Taskbar meter
+
+<img src="docs/meter-graphic.png" width="906" alt="The graphical taskbar meter: pies for CPU, RAM, GPU and drive C:, a CPU temperature tile, download/upload and disk read/write speeds, beside the clock">
+
+<img src="docs/meter-text.png" width="768" alt="The text taskbar meter: the same readings in two rows">
 
 Right-click → **Taskbar meter** puts a compact, XMeters-style readout on the taskbar, just left of the
 notification icons: two rows filled column by column, by default **CPU / RAM**, **GPU / CPU
