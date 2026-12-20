@@ -180,7 +180,8 @@ namespace LoadView
 
             if (Collapsed && Collapsible)
             {
-                DrawFolded(g, right - vsz.Width, pad, seriesA, seriesB);
+                int titleEnd = tx + TextRenderer.MeasureText(g, Title, TitleFont(), Size.Empty, TextFormatFlags.NoPadding).Width;
+                DrawFolded(g, titleEnd, pad, seriesA, seriesB);
                 return;
             }
 
@@ -209,10 +210,10 @@ namespace LoadView
             // Nothing is drawn inside the plot area itself — the title/value live in the header above.
         }
 
-        // The picture a folded graph keeps, just left of its value: a pie of the current share of the
-        // scale for a percentage graph, or the last minute as a small line for the network graph,
-        // whose figures have no 100 % to be a share of.
-        private void DrawFolded(Graphics g, int valueLeft, int top, Color seriesA, Color seriesB)
+        // The picture a folded graph keeps, right after its title ("MEM ◔"): a pie of the current share
+        // of the scale for a percentage graph, or the last minute as a small line for the network
+        // graph, whose figures have no 100 % to be a share of.
+        private void DrawFolded(Graphics g, int titleEnd, int top, Color seriesA, Color seriesB)
         {
             if (!Available || _count < 1) return;
             int th = TitleFont().Height;
@@ -221,12 +222,12 @@ namespace LoadView
             if (!_two)
             {
                 double max = FixedMax > 0 ? FixedMax : 100.0;
-                Rectangle pie = new Rectangle(valueLeft - gap - d, top + (th - d) / 2, d, d);
+                Rectangle pie = new Rectangle(titleEnd + gap, top + (th - d) / 2, d, d);
                 Fold.DrawPie(g, pie, _a[Capacity - 1] / max, seriesA, Theme.BarTrack);
                 return;
             }
             int w = d * 3;
-            Rectangle box = new Rectangle(valueLeft - gap - w, top + (th - d) / 2, w, d);
+            Rectangle box = new Rectangle(titleEnd + gap, top + (th - d) / 2, w, d);
             double top2 = FixedMax > 0 ? FixedMax : NiceMax(VisibleMax());
             int start = Capacity - _count;
             float denom = (_count > 1) ? (_count - 1) : 1f;
