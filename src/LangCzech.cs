@@ -32,7 +32,7 @@ namespace LoadView
             d["Check for new versions"] = "Hledat aktualizace";
             d["Check the components to show as tiles.  ▲ ▼ sets their order."] = "Zaškrtněte součásti, které se mají zobrazit jako dlaždice.  ▲ ▼ mění pořadí.";
             d["Check the fans to show.  ▲ ▼ sets their order."] = "Zaškrtněte ventilátory, které se mají zobrazit.  ▲ ▼ mění pořadí.";
-            d["Check what to show.  ▲ ▼ sets the order: two rows, filled column by column."] = "Zaškrtněte, co se má zobrazit.  ▲ ▼ mění pořadí: dva řádky, plněné po sloupcích.";
+            d["Check what to show.  ▲ ▼ sets the order: in text, two rows filled column by column; graphical, one row."] = "Zaškrtněte, co se má zobrazit.  ▲ ▼ mění pořadí: v textu dva řádky plněné po sloupcích, v grafickém stylu jeden řádek.";
             d["Chipset & others"] = "Čipset a ostatní";
             d["Clock"] = "Hodiny";
             d["Clock & date"] = "Hodiny a datum";
@@ -51,6 +51,8 @@ namespace LoadView
             d["DISK"] = "DISK";
             d["Disk activity"] = "Aktivita disku";
             d["DISK graph"] = "Graf disku";
+            d["Disk read speed"] = "Rychlost čtení disku";
+            d["Disk write speed"] = "Rychlost zápisu disku";
             d["Disks"] = "Disky";
             d["Disks need no driver; GPU works where the graphics driver reports it."] = "Disky nepotřebují žádný ovladač; GPU funguje tam, kde ho hlásí ovladač grafiky.";
             d["Display"] = "Zobrazení";
@@ -63,6 +65,7 @@ namespace LoadView
             d["DRIVES"] = "JEDNOTKY";
             d["Drives"] = "Jednotky";
             d["Drives & processes"] = "Jednotky a procesy";
+            d["Drives (space used)"] = "Jednotky (obsazené místo)";
             d["Each section's own options live on the matching page."] = "Vlastní volby každé sekce najdete na příslušné stránce.";
             d["Exit"] = "Ukončit";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Otáčky ventilátorů jsou na řídicím čipu základní desky, takže potřebují ovladač senzorů a přepínač níže. Mnoho notebooků je nevystavuje ani tak; sekce zůstane skrytá, když není co zobrazit.";
@@ -79,6 +82,7 @@ namespace LoadView
             d["GPU temperature"] = "Teplota GPU";
             d["GPU usage"] = "Vytížení GPU";
             d["Graph height (px)"] = "Výška grafů (px)";
+            d["Graphical: pies and tiles"] = "Grafický: koláče a dlaždice";
             d["Graphs"] = "Grafy";
             d["Graphs above the taskbar: dock the overlay to the bottom, on the Window page."] = "Grafy nad hlavním panelem: ukotvěte panel LoadView dole, na stránce Okno.";
             d["Height of each drive row, including its usage bar."] = "Výška řádku každé jednotky včetně ukazatele zaplnění.";
@@ -203,10 +207,12 @@ namespace LoadView
             d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Roztáhne dlaždice přes celý řádek, místo aby zůstaly čtvercové. Společné se stránkou Ventilátory.";
             d["Strip above the taskbar"] = "Pruh nad hlavním panelem";
             d["strip above the taskbar"] = "pruh nad hlavním panelem";
+            d["Style"] = "Styl";
             d["Taskbar"] = "Hlavní panel";
             d["Taskbar meter"] = "Měřič na hlavním panelu";
             d["Temperatures"] = "Teploty";
             d["TEMPERATURES"] = "TEPLOTY";
+            d["Text"] = "Text";
             d["Text size (pt)"] = "Velikost textu (pt)";
             d["Text size of the big clock."] = "Velikost textu velkých hodin.";
             d["Text size of the date line."] = "Velikost textu řádku s datem.";
@@ -217,6 +223,7 @@ namespace LoadView
             d["Text size of the tile labels. Shared with Fans."] = "Velikost textu popisků dlaždic. Společné se stránkou Ventilátory.";
             d["Text size of the top-process lists."] = "Velikost textu seznamů procesů.";
             d["Text size of the weekday line."] = "Velikost textu řádku se dnem v týdnu.";
+            d["Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in the graphs' colours, temperatures as tiles, speeds in pairs, all in one row."] = "Text: popisky a hodnoty ve dvou řádcích. Grafický: CPU, RAM, GPU, disk a jednotky jako koláče v barvách grafů, teploty jako dlaždice, rychlosti ve dvojicích, vše v jednom řádku.";
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Pomocník počítá jen bajty, které který program odešle a přijme: žádné adresy, žádný obsah. Vypnutím se zastaví.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Pomocník jen počítá bajty, které který program odešle a přijme: žádné adresy, žádný obsah a nic se nikam neodesílá.";

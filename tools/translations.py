@@ -425,12 +425,12 @@ T = {
   "N'affiche que l'indicateur. Un clic dessus, ou « Afficher / masquer » dans le menu de l'icône de notification, fait revenir le panneau.",
   "Mostra solo l'indicatore. Un clic sull'indicatore, o «Mostra / nascondi» nel menu dell'icona di notifica, fa tornare il pannello."),
 "Readings": ("Hodnoty", "Lecturas", "Messwerte", "Mesures", "Letture"),
-"Check what to show.  ▲ ▼ sets the order: two rows, filled column by column.": (
-  "Zaškrtněte, co se má zobrazit.  ▲ ▼ mění pořadí: dva řádky, plněné po sloupcích.",
-  "Marca lo que se mostrará.  ▲ ▼ fija el orden: dos filas, rellenadas columna a columna.",
-  "Ankreuzen, was angezeigt wird.  ▲ ▼ legt die Reihenfolge fest: zwei Zeilen, Spalte für Spalte gefüllt.",
-  "Cochez ce qu'il faut afficher.  ▲ ▼ fixe l'ordre : deux lignes, remplies colonne par colonne.",
-  "Spunta cosa mostrare.  ▲ ▼ ne stabilisce l'ordine: due righe, riempite colonna per colonna."),
+"Check what to show.  ▲ ▼ sets the order: in text, two rows filled column by column; graphical, one row.": (
+  "Zaškrtněte, co se má zobrazit.  ▲ ▼ mění pořadí: v textu dva řádky plněné po sloupcích, v grafickém stylu jeden řádek.",
+  "Marca lo que se mostrará.  ▲ ▼ fija el orden: en texto, dos filas rellenadas columna a columna; en gráfico, una fila.",
+  "Ankreuzen, was angezeigt wird.  ▲ ▼ legt die Reihenfolge fest: als Text zwei Zeilen, Spalte für Spalte gefüllt; grafisch eine Zeile.",
+  "Cochez ce qu'il faut afficher.  ▲ ▼ fixe l'ordre : en texte, deux lignes remplies colonne par colonne ; en graphique, une ligne.",
+  "Spunta cosa mostrare.  ▲ ▼ ne stabilisce l'ordine: in testo due righe riempite colonna per colonna, in grafico una riga."),
 "Move the selected reading up": ("Posunout vybranou hodnotu nahoru", "Subir la lectura seleccionada", "Ausgewählten Messwert nach oben", "Monter la mesure sélectionnée", "Sposta su la lettura selezionata"),
 "Move the selected reading down": ("Posunout vybranou hodnotu dolů", "Bajar la lectura seleccionada", "Ausgewählten Messwert nach unten", "Descendre la mesure sélectionnée", "Sposta giù la lettura selezionata"),
 "Now: {0}": ("Teď: {0}", "Ahora: {0}", "Jetzt: {0}", "État : {0}", "Ora: {0}"),
@@ -479,6 +479,19 @@ T = {
   "TOP DISK zählt, was jedes Programm liest und schreibt, auch aus dem Cache bediente Dateien; daher kann es über dem DISK-Diagramm liegen.",
   "TOP DISQUE compte ce que chaque programme lit et écrit, fichiers servis depuis le cache compris, et peut donc dépasser le graphique DISQUE.",
   "TOP DISCO conta ciò che ogni programma legge e scrive, compresi i file serviti dalla cache, quindi può superare il grafico DISCO."),
+# ---- taskbar meter: graphic style and disk readings (3.6.0) ----
+"Style": ("Styl", "Estilo", "Stil", "Style", "Stile"),
+"Text": ("Text", "Texto", "Text", "Texte", "Testo"),
+"Graphical: pies and tiles": ("Grafický: koláče a dlaždice", "Gráfico: sectores y mosaicos", "Grafisch: Kreise und Kacheln", "Graphique : camemberts et tuiles", "Grafico: torte e riquadri"),
+"Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in the graphs' colours, temperatures as tiles, speeds in pairs, all in one row.": (
+  "Text: popisky a hodnoty ve dvou řádcích. Grafický: CPU, RAM, GPU, disk a jednotky jako koláče v barvách grafů, teploty jako dlaždice, rychlosti ve dvojicích, vše v jednom řádku.",
+  "Texto: etiquetas y valores en dos filas. Gráfico: CPU, RAM, GPU, disco y unidades como sectores en los colores de los gráficos, temperaturas como mosaicos, velocidades en pares, todo en una fila.",
+  "Text: Beschriftungen und Werte in zwei Zeilen. Grafisch: CPU, RAM, GPU, Datenträger und Laufwerke als Kreise in den Farben der Diagramme, Temperaturen als Kacheln, Geschwindigkeiten paarweise, alles in einer Zeile.",
+  "Texte : libellés et valeurs sur deux lignes. Graphique : CPU, RAM, GPU, disque et lecteurs en camemberts aux couleurs des graphiques, températures en tuiles, débits par paires, le tout sur une ligne.",
+  "Testo: etichette e valori su due righe. Grafico: CPU, RAM, GPU, disco e unità come torte nei colori dei grafici, temperature come riquadri, velocità a coppie, tutto su una riga."),
+"Disk read speed": ("Rychlost čtení disku", "Velocidad de lectura del disco", "Lesegeschwindigkeit Datenträger", "Vitesse de lecture du disque", "Velocità di lettura del disco"),
+"Disk write speed": ("Rychlost zápisu disku", "Velocidad de escritura del disco", "Schreibgeschwindigkeit Datenträger", "Vitesse d'écriture du disque", "Velocità di scrittura del disco"),
+"Drives (space used)": ("Jednotky (obsazené místo)", "Unidades (espacio usado)", "Laufwerke (belegter Platz)", "Lecteurs (espace utilisé)", "Unità (spazio usato)"),
 # ---- TOP NET (3.5.0) ----
 "TOP NET": ("TOP SÍŤ", "TOP RED", "TOP NETZ", "TOP RÉSEAU", "TOP RETE"),
 "Top network": ("Top síť", "Top red", "Top Netz", "Top réseau", "Top rete"),

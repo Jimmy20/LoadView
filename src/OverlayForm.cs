@@ -509,7 +509,7 @@ namespace LoadView
         private void ApplyMeter()
         {
             _meter.Apply(_settings.MeterOn, _settings.MeterPlace, _settings.MeterTextSize,
-                _settings.MeterItems.Count > 0);
+                _settings.MeterItems.Count > 0, _settings.MeterStyle);
             if (_meterItem != null) _meterItem.Checked = _settings.MeterOn;
             if (_trayMeterItem != null) _trayMeterItem.Checked = _settings.MeterOn;
         }
@@ -1775,17 +1775,18 @@ namespace LoadView
         {
             switch (item)
             {
+                // In the graphic style the percentages are pies in their graph's colour.
                 case TaskbarMeter.Cpu:
-                    if (s.CpuValid) Cell("CPU", Pct(s.CpuPercent), "100%", Over(s.CpuPercent, _settings.CpuAlert), Color.Empty);
+                    if (s.CpuValid) PieCell("CPU", s.CpuPercent, _settings.CpuAlert, _settings.CpuColor);
                     break;
                 case TaskbarMeter.Mem:
-                    if (s.RamValid) Cell("RAM", Pct(s.RamPercent), "100%", Over(s.RamPercent, _settings.MemAlert), Color.Empty);
+                    if (s.RamValid) PieCell("RAM", s.RamPercent, _settings.MemAlert, _settings.MemColor);
                     break;
                 case TaskbarMeter.Gpu:
-                    if (s.GpuValid) Cell("GPU", Pct(s.GpuPercent), "100%", Over(s.GpuPercent, _settings.GpuAlert), Color.Empty);
+                    if (s.GpuValid) PieCell("GPU", s.GpuPercent, _settings.GpuAlert, _settings.GpuColor);
                     break;
                 case TaskbarMeter.Disk:
-                    if (s.DiskValid) Cell(Lang.T("DISK"), Pct(s.DiskPercent), "100%", Over(s.DiskPercent, _settings.DiskAlert), Color.Empty);
+                    if (s.DiskValid) PieCell(Lang.T("DISK"), s.DiskPercent, _settings.DiskAlert, _settings.DiskColor);
                     break;
                 case TaskbarMeter.CpuTemp: TempCell("CPU", SensorClass.Cpu); break;
                 case TaskbarMeter.GpuTemp: TempCell("GPU", SensorClass.Gpu); break;
@@ -1795,10 +1796,30 @@ namespace LoadView
                 case TaskbarMeter.Up:
                     if (s.NetValid) NetCell("↑", s.NetUpBps, _settings.NetUpColor);
                     break;
+                // Disk speeds in MB/s whatever the network unit, as the DISK graph shows them.
+                case TaskbarMeter.DiskRead:
+                    if (s.DiskValid) Cell("R", Units.Rate(s.DiskReadBps, false), "999.9 MB/s", false, Color.Empty, MeterShape.Rate);
+                    break;
+                case TaskbarMeter.DiskWrite:
+                    if (s.DiskValid) Cell("W", Units.Rate(s.DiskWriteBps, false), "999.9 MB/s", false, Color.Empty, MeterShape.Rate);
+                    break;
+                // Every drive of the DRIVES section, red from 90 % as there.
+                case TaskbarMeter.Drives:
+                    DriveLine[] drives = _drives.Drives ?? new DriveLine[0];
+                    for (int i = 0; i < drives.Length; i++)
+                        Cell(drives[i].Label, Pct(drives[i].Pct), "100%", drives[i].Pct >= 90, Color.Empty,
+                            MeterShape.Pie, drives[i].Pct / 100.0, _drives.Accent);
+                    break;
             }
         }
 
-        private void Cell(string label, string value, string widest, bool alert, Color labelInk)
+        private void PieCell(string label, double percent, double alertAt, Color fill)
+        {
+            Cell(label, Pct(percent), "100%", Over(percent, alertAt), Color.Empty, MeterShape.Pie, percent / 100.0, fill);
+        }
+
+        private void Cell(string label, string value, string widest, bool alert, Color labelInk,
+            MeterShape shape = MeterShape.Text, double fraction = 0, Color fill = default(Color), string shortValue = null)
         {
             MeterCell c = new MeterCell();
             c.Label = label;
@@ -1806,6 +1827,10 @@ namespace LoadView
             c.Widest = widest;
             c.Alert = alert;
             c.LabelInk = labelInk;
+            c.Shape = shape;
+            c.Fraction = fraction;
+            c.Fill = fill;
+            c.Short = shortValue;
             _meterCells.Add(c);
         }
 
@@ -1826,14 +1851,15 @@ namespace LoadView
             if (!found) return;
             bool f = _settings.TempFahrenheit;
             double shown = f ? c * 9.0 / 5.0 + 32.0 : c;
-            Cell(label, shown.ToString("0", CultureInfo.InvariantCulture) + (f ? "°F" : "°C"),
-                f ? "212°F" : "100°C", Over(c, _settings.HotFor(cls)), Color.Empty);
+            string deg = shown.ToString("0", CultureInfo.InvariantCulture);
+            Cell(label, deg + (f ? "°F" : "°C"), f ? "212°F" : "100°C", Over(c, _settings.HotFor(cls)), Color.Empty,
+                MeterShape.Tile, 0, default(Color), deg + "°");   // a tile is too small for the unit letter
         }
 
         private void NetCell(string arrow, double bytesPerSec, Color ink)
         {
             Cell(arrow, RateText(bytesPerSec), _settings.NetUnitBytes ? "999.9 MB/s" : "999.9 Mbps",
-                Over(ToUnit(bytesPerSec), _settings.NetAlert), ink);
+                Over(ToUnit(bytesPerSec), _settings.NetAlert), ink, MeterShape.Rate);
         }
 
         // bytes/sec -> graph value in the selected unit (MB/s or Mbps)

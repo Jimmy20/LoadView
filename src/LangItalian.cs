@@ -32,7 +32,7 @@ namespace LoadView
             d["Check for new versions"] = "Cerca aggiornamenti";
             d["Check the components to show as tiles.  ▲ ▼ sets their order."] = "Spunta i componenti da mostrare come riquadri.  ▲ ▼ ne stabilisce l'ordine.";
             d["Check the fans to show.  ▲ ▼ sets their order."] = "Spunta le ventole da mostrare.  ▲ ▼ ne stabilisce l'ordine.";
-            d["Check what to show.  ▲ ▼ sets the order: two rows, filled column by column."] = "Spunta cosa mostrare.  ▲ ▼ ne stabilisce l'ordine: due righe, riempite colonna per colonna.";
+            d["Check what to show.  ▲ ▼ sets the order: in text, two rows filled column by column; graphical, one row."] = "Spunta cosa mostrare.  ▲ ▼ ne stabilisce l'ordine: in testo due righe riempite colonna per colonna, in grafico una riga.";
             d["Chipset & others"] = "Chipset e altri";
             d["Clock"] = "Orologio";
             d["Clock & date"] = "Orologio e data";
@@ -51,6 +51,8 @@ namespace LoadView
             d["DISK"] = "DISCO";
             d["Disk activity"] = "Attività disco";
             d["DISK graph"] = "Grafico disco";
+            d["Disk read speed"] = "Velocità di lettura del disco";
+            d["Disk write speed"] = "Velocità di scrittura del disco";
             d["Disks"] = "Dischi";
             d["Disks need no driver; GPU works where the graphics driver reports it."] = "I dischi non richiedono driver; la GPU funziona dove il driver grafico la segnala.";
             d["Display"] = "Visualizzazione";
@@ -63,6 +65,7 @@ namespace LoadView
             d["DRIVES"] = "UNITÀ";
             d["Drives"] = "Unità";
             d["Drives & processes"] = "Unità e processi";
+            d["Drives (space used)"] = "Unità (spazio usato)";
             d["Each section's own options live on the matching page."] = "Le opzioni di ogni sezione si trovano nella pagina corrispondente.";
             d["Exit"] = "Esci";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Le velocità delle ventole si trovano sul chip di controllo della scheda madre, quindi richiedono il driver dei sensori e l'opzione qui sotto. Molti portatili non le espongono nemmeno così; la sezione resta nascosta se non c'è nulla da mostrare.";
@@ -79,6 +82,7 @@ namespace LoadView
             d["GPU temperature"] = "Temperatura GPU";
             d["GPU usage"] = "Utilizzo GPU";
             d["Graph height (px)"] = "Altezza grafici (px)";
+            d["Graphical: pies and tiles"] = "Grafico: torte e riquadri";
             d["Graphs"] = "Grafici";
             d["Graphs above the taskbar: dock the overlay to the bottom, on the Window page."] = "Grafici sopra la barra delle applicazioni: aggancia il pannello in basso, nella pagina Finestra.";
             d["Height of each drive row, including its usage bar."] = "Altezza di ogni riga unità, barra di utilizzo compresa.";
@@ -203,10 +207,12 @@ namespace LoadView
             d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Allarga i riquadri su tutta la riga invece di lasciarli quadrati. Condiviso con Ventole.";
             d["Strip above the taskbar"] = "Striscia sopra la barra applicazioni";
             d["strip above the taskbar"] = "striscia sopra la barra delle applicazioni";
+            d["Style"] = "Stile";
             d["Taskbar"] = "Barra applicazioni";
             d["Taskbar meter"] = "Indicatore sulla barra applicazioni";
             d["Temperatures"] = "Temperature";
             d["TEMPERATURES"] = "TEMPERATURE";
+            d["Text"] = "Testo";
             d["Text size (pt)"] = "Dimensione testo (pt)";
             d["Text size of the big clock."] = "Dimensione del testo dell'orologio grande.";
             d["Text size of the date line."] = "Dimensione del testo della riga della data.";
@@ -217,6 +223,7 @@ namespace LoadView
             d["Text size of the tile labels. Shared with Fans."] = "Dimensione del testo delle etichette dei riquadri. Condiviso con Ventole.";
             d["Text size of the top-process lists."] = "Dimensione del testo degli elenchi dei processi.";
             d["Text size of the weekday line."] = "Dimensione del testo della riga del giorno.";
+            d["Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in the graphs' colours, temperatures as tiles, speeds in pairs, all in one row."] = "Testo: etichette e valori su due righe. Grafico: CPU, RAM, GPU, disco e unità come torte nei colori dei grafici, temperature come riquadri, velocità a coppie, tutto su una riga.";
             d["The graph goes red at or above this value."] = "Il grafico diventa rosso da questo valore in su.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "L'assistente conta solo i byte che ogni programma invia e riceve: niente indirizzi, niente contenuti. Disattivarlo lo ferma.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "L'assistente conta solo i byte che ogni programma invia e riceve: niente indirizzi, niente contenuti, e nulla viene inviato da nessuna parte.";

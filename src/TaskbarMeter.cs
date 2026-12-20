@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Globalization;
@@ -13,6 +14,13 @@ namespace LoadView
 {
     internal enum MeterPlace { InTaskbar, Strip }
 
+    // Text: labels and values in two rows (one in the strip). Graphic: one row of pies in the graphs'
+    // colours, temperature tiles and speeds in pairs.
+    internal enum MeterStyle { Text, Graphic }
+
+    // What a reading is drawn as in the graphic style; the text style draws every one as text.
+    internal enum MeterShape { Text, Pie, Tile, Rate }
+
     // One reading on the meter: a short label and its value. Widest is the longest text the value
     // can take ("100%"), so a column keeps its width while the number changes and the meter does not
     // shuffle sideways every second.
@@ -23,6 +31,10 @@ namespace LoadView
         public string Widest;
         public Color LabelInk;   // Color.Empty = the ordinary dim label colour
         public bool Alert;
+        public MeterShape Shape;
+        public double Fraction;  // Pie: how full, 0..1
+        public Color Fill;       // Pie: its colour, the graph's
+        public string Short;     // Tile: the value as it fits in a tile ("64°")
     }
 
     // A compact, XMeters-style readout on the taskbar: a few readings in two rows, filled column by
@@ -53,10 +65,11 @@ namespace LoadView
         // ---- what can be shown ----
 
         public const string Cpu = "cpu", Mem = "mem", Gpu = "gpu", Disk = "disk",
-            CpuTemp = "cputemp", GpuTemp = "gputemp", Down = "netdown", Up = "netup";
+            CpuTemp = "cputemp", GpuTemp = "gputemp", Down = "netdown", Up = "netup",
+            DiskRead = "diskread", DiskWrite = "diskwrite", Drives = "drives";
 
         // The order Settings lists them in.
-        public static readonly string[] AllItems = { Cpu, Mem, Gpu, CpuTemp, Down, Up, Disk, GpuTemp };
+        public static readonly string[] AllItems = { Cpu, Mem, Gpu, CpuTemp, Down, Up, Disk, GpuTemp, DiskRead, DiskWrite, Drives };
 
         // Two rows, filled column by column: CPU over RAM, GPU over the CPU temperature, download over
         // upload.
@@ -76,6 +89,9 @@ namespace LoadView
                 case GpuTemp: return "GPU temperature";
                 case Down: return "Download speed";
                 case Up: return "Upload speed";
+                case DiskRead: return "Disk read speed";
+                case DiskWrite: return "Disk write speed";
+                case Drives: return "Drives (space used)";
             }
             return item;
         }
@@ -109,6 +125,8 @@ namespace LoadView
         private bool _on;
         private bool _disposed;          // final: nothing brings the meter back after Dispose
         private MeterPlace _place = MeterPlace.InTaskbar;
+        private MeterStyle _style = MeterStyle.Text;
+        private bool _graphicNow;        // the graphic style, where it applies (not on a vertical taskbar)
         private float _pt = 9f;
         private bool _hasItems = true;
         private Color _stripBack, _stripInk, _stripDim, _stripAlert;
@@ -131,11 +149,17 @@ namespace LoadView
         // the app's own theme (it has its own background), so its colours come in here too.
         public void Apply(bool on, MeterPlace place, float pt, bool hasItems)
         {
+            Apply(on, place, pt, hasItems, _style);
+        }
+
+        public void Apply(bool on, MeterPlace place, float pt, bool hasItems, MeterStyle style)
+        {
             if (_disposed) return;
             if (on != _on || place != _place) Teardown();
             _on = on;
             _place = place;
             _pt = pt;
+            _style = style;
             _hasItems = hasItems;
             _stripDark = Theme.IsDark;
             _stripBack = Theme.WindowBack;
@@ -429,7 +453,7 @@ namespace LoadView
 
         // ---- layout and drawing ----
 
-        private Font _labelFont, _valueFont;
+        private Font _labelFont, _valueFont, _tileLabelFont, _tileValueFont;
         private float _fontPx;
 
         private void Fonts(int dpi)
@@ -440,22 +464,28 @@ namespace LoadView
             _fontPx = px;
             _labelFont = new Font("Segoe UI", px, FontStyle.Regular, GraphicsUnit.Pixel);
             _valueFont = new Font("Segoe UI", px, FontStyle.Bold, GraphicsUnit.Pixel);
+            // A tile holds a small label over its value, as the overlay's tiles do.
+            _tileLabelFont = new Font("Segoe UI", px * 0.78f, FontStyle.Regular, GraphicsUnit.Pixel);
+            _tileValueFont = new Font("Segoe UI", px * 1.02f, FontStyle.Bold, GraphicsUnit.Pixel);
         }
 
         private void DisposeFonts()
         {
             if (_labelFont != null) { _labelFont.Dispose(); _labelFont = null; }
             if (_valueFont != null) { _valueFont.Dispose(); _valueFont = null; }
+            if (_tileLabelFont != null) { _tileLabelFont.Dispose(); _tileLabelFont = null; }
+            if (_tileValueFont != null) { _tileValueFont.Dispose(); _tileValueFont = null; }
         }
 
         // Row pitch: the font's own line spacing (the font is sized in pixels, so the dpi passed here
         // does not rescale it).
         private int Pitch() { return (int)Math.Ceiling(_valueFont.GetHeight(96f)); }
 
+        // One line of text; in the graphic style two, the label over the value beside a pie.
         private int StripThickness(int dpi)
         {
             Fonts(dpi);
-            return Pitch() + 2 * Scale(3, dpi);
+            return (_style == MeterStyle.Graphic ? 2 : 1) * Pitch() + 2 * Scale(3, dpi);
         }
 
         private static int Scale(int px, int dpi) { return (int)Math.Round(px * dpi / 96.0); }
@@ -521,6 +551,181 @@ namespace LoadView
             return (int)Math.Ceiling(g.MeasureString(s, f, PointF.Empty, Typo).Width);
         }
 
+        // ---- the graphic style: one row of pieces ----
+
+        // A piece of the row: one pie, one tile, a pair of speeds (down over up, read over write), or a
+        // reading drawn as text.
+        internal sealed class Piece
+        {
+            public MeterShape Shape;
+            public int First, Count, X, Width;
+            public int LabelW;   // a pair: its labels' column
+        }
+
+        internal sealed class Row
+        {
+            public List<Piece> Pieces = new List<Piece>();
+            public int Width, Height, Pitch, Pie, Tile;
+            public bool TwoLines;   // tall enough for a label over a value
+        }
+
+        internal Row MeasureRow(List<MeterCell> cells, int height, int dpi)
+        {
+            Row r = new Row();
+            r.Pitch = Pitch();
+            r.Height = height;
+            r.TwoLines = height >= 2 * r.Pitch;
+            r.Pie = Math.Max(Scale(8, dpi), Math.Min(height - Scale(4, dpi), Scale(26, dpi)));
+            if (!r.TwoLines) r.Pie = Math.Max(Scale(6, dpi), Math.Min(r.Pie, r.Pitch));
+            r.Tile = Math.Max(r.Pitch, Math.Min(height, Scale(32, dpi)));
+            int gap = Scale(5, dpi), pieceGap = Scale(12, dpi);
+
+            using (Bitmap probe = new Bitmap(1, 1))
+            using (Graphics g = Graphics.FromImage(probe))
+            {
+                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                int x = 0;
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    MeterCell c = cells[i];
+                    Piece p = new Piece();
+                    p.Shape = c.Shape;
+                    p.First = i;
+                    p.Count = 1;
+                    int vw = Math.Max(Width(g, c.Widest, _valueFont), Width(g, c.Value, _valueFont));
+                    switch (c.Shape)
+                    {
+                        case MeterShape.Pie:
+                            p.Width = r.Pie + gap + (r.TwoLines
+                                ? Math.Max(Width(g, c.Label, _labelFont), vw)
+                                : Width(g, c.Label, _labelFont) + gap + vw);
+                            break;
+                        case MeterShape.Tile:
+                            p.Width = Math.Max(r.Tile, Width(g, c.Short ?? c.Value, _tileValueFont) + Scale(8, dpi));
+                            break;
+                        case MeterShape.Rate:
+                            // Two speeds in a row share a piece, one over the other.
+                            if (r.TwoLines && i + 1 < cells.Count && cells[i + 1].Shape == MeterShape.Rate) p.Count = 2;
+                            for (int k = i; k < i + p.Count; k++)
+                            {
+                                MeterCell ck = cells[k];
+                                p.LabelW = Math.Max(p.LabelW, Width(g, ck.Label, _labelFont));
+                                vw = Math.Max(vw, Math.Max(Width(g, ck.Widest, _valueFont), Width(g, ck.Value, _valueFont)));
+                            }
+                            p.Width = p.LabelW + Scale(4, dpi) + vw;
+                            break;
+                        default:
+                            p.LabelW = Width(g, c.Label, _labelFont);
+                            p.Width = p.LabelW + Scale(4, dpi) + vw;
+                            break;
+                    }
+                    if (r.Pieces.Count > 0) x += pieceGap;
+                    p.X = x;
+                    x += p.Width;
+                    r.Pieces.Add(p);
+                    i += p.Count - 1;
+                }
+                r.Width = x;
+            }
+            return r;
+        }
+
+        private void DrawRow(Graphics g, Row r, int x0, int top, int dpi, bool dark, Color ink, Color dim, Color alert)
+        {
+            Color track = dark ? Color.FromArgb(70, 70, 78) : Color.FromArgb(200, 200, 208);
+            Color tileBack = dark ? Color.FromArgb(52, 52, 60) : Color.FromArgb(222, 222, 230);
+            float cy = top + r.Height / 2f;
+            int gap = Scale(5, dpi);
+            // Two lines meet in the middle; one line sits centred.
+            float line1 = cy - r.Pitch, line2 = cy, single = cy - r.Pitch / 2f;
+
+            foreach (Piece p in r.Pieces)
+            {
+                int x = x0 + p.X;
+                MeterCell c = _cells[p.First];
+                Color lc = (c.LabelInk != Color.Empty && dark) ? c.LabelInk : dim;
+                switch (p.Shape)
+                {
+                    case MeterShape.Pie:
+                    {
+                        Rectangle pr = new Rectangle(x, (int)Math.Round(cy - r.Pie / 2f), r.Pie, r.Pie);
+                        Fold.DrawPie(g, pr, c.Fraction, c.Alert ? alert : (c.Fill.IsEmpty ? ink : c.Fill), track);
+                        int tx = x + r.Pie + gap;
+                        if (r.TwoLines)
+                        {
+                            Text(g, c.Label, _labelFont, dim, tx, line1);
+                            Text(g, c.Value, _valueFont, c.Alert ? alert : ink, tx, line2);
+                        }
+                        else
+                        {
+                            Text(g, c.Label, _labelFont, dim, tx, single);
+                            Text(g, c.Value, _valueFont, c.Alert ? alert : ink, tx + Width(g, c.Label, _labelFont) + gap, single);
+                        }
+                        break;
+                    }
+                    case MeterShape.Tile:
+                    {
+                        RectangleF tr = new RectangleF(x, cy - r.Tile / 2f, p.Width, r.Tile);
+                        SmoothingMode was = g.SmoothingMode;
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        using (GraphicsPath path = Rounded(tr, Scale(4, dpi)))
+                        using (SolidBrush b = new SolidBrush(tileBack)) g.FillPath(b, path);
+                        g.SmoothingMode = was;
+                        string v = c.Short ?? c.Value;
+                        float lh = _tileLabelFont.GetHeight(96f), vh = _tileValueFont.GetHeight(96f);
+                        bool both = lh + vh <= r.Tile + 1;
+                        float y = both ? tr.Top + (r.Tile - lh - vh) / 2f : tr.Top + (r.Tile - vh) / 2f;
+                        if (both)
+                        {
+                            Centered(g, c.Label, _tileLabelFont, dim, tr.Left, tr.Width, y);
+                            y += lh;
+                        }
+                        Centered(g, v, _tileValueFont, c.Alert ? alert : ink, tr.Left, tr.Width, y);
+                        break;
+                    }
+                    default:
+                    {
+                        // Speeds (and anything else): label and right-aligned value, one or two lines.
+                        int valueRight = x + p.Width;
+                        for (int k = 0; k < p.Count; k++)
+                        {
+                            MeterCell ck = _cells[p.First + k];
+                            Color lk = (ck.LabelInk != Color.Empty && dark) ? ck.LabelInk : dim;
+                            float y = p.Count == 2 ? (k == 0 ? line1 : line2) : single;
+                            Text(g, ck.Label, _labelFont, lk, x, y);
+                            Text(g, ck.Value, _valueFont, ck.Alert ? alert : ink, valueRight - Width(g, ck.Value, _valueFont), y);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        private static void Text(Graphics g, string s, Font f, Color c, float x, float y)
+        {
+            if (string.IsNullOrEmpty(s)) return;
+            using (SolidBrush b = new SolidBrush(c)) g.DrawString(s, f, b, x, y, Typo);
+        }
+
+        private static void Centered(Graphics g, string s, Font f, Color c, float left, float width, float y)
+        {
+            if (string.IsNullOrEmpty(s)) return;
+            float w = Width(g, s, f);
+            Text(g, s, f, c, left + (width - w) / 2f, y);
+        }
+
+        private static GraphicsPath Rounded(RectangleF r, float radius)
+        {
+            GraphicsPath p = new GraphicsPath();
+            float d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
         // Where the meter goes and how big it is, for the current mode, in the coordinates that mode
         // positions in (taskbar client coordinates for Inside, screen coordinates otherwise).
         private bool Geometry(int dpi, out Rectangle win, out Rectangle content, out int rows, out bool hide)
@@ -530,6 +735,9 @@ namespace LoadView
             if (!GetWindowRect(_tray, out tr)) return false;
             Rectangle tray = Rectangle.FromLTRB(tr.L, tr.T, tr.R, tr.B);
             bool vertical = tray.Height > tray.Width;
+
+            // The graphic style needs a row it can lay out sideways; a vertical taskbar gets text.
+            _graphicNow = _style == MeterStyle.Graphic && (_where == Where.Strip || !vertical);
 
             if (_where == Where.Strip)
             {
@@ -553,6 +761,17 @@ namespace LoadView
             if (vertical) rows = Math.Max(1, _cells.Count);
             else rows = Math.Max(1, Math.Min(2, (tray.Height - 2 * padV) / Math.Max(1, pitch)));
 
+            if (_graphicNow)
+            {
+                rows = 1;
+                int h = tray.Height - 2 * padV;
+                Row gr = MeasureRow(_cells, h, dpi);
+                int w = gr.Width + 2 * Scale(4, dpi);
+                win = new Rectangle(note.Left - w - gap, tray.Top, w, tray.Height);
+                content = new Rectangle(Scale(4, dpi), padV, gr.Width, h);
+            }
+            else
+            {
             Block b = Measure(_cells, rows, dpi);
             if (vertical)
             {
@@ -565,6 +784,7 @@ namespace LoadView
                 int w = b.Width + 2 * Scale(4, dpi);
                 win = new Rectangle(note.Left - w - gap, tray.Top, w, tray.Height);
                 content = new Rectangle(Scale(4, dpi), (tray.Height - b.Height) / 2, b.Width, b.Height);
+            }
             }
 
             if (_where == Where.Over)
@@ -654,12 +874,16 @@ namespace LoadView
         {
             StringBuilder sb = new StringBuilder();
             sb.Append(_where).Append('|').Append(win).Append('|').Append(rows).Append('|').Append(dpi)
-              .Append('|').Append(dark).Append('|').Append(hide).Append('|').Append(_pt);
+              .Append('|').Append(dark).Append('|').Append(hide).Append('|').Append(_pt)
+              .Append('|').Append(_graphicNow);
             for (int i = 0; i < _cells.Count; i++)
             {
                 MeterCell c = _cells[i];
                 sb.Append('|').Append(c.Label).Append('=').Append(c.Value).Append('/').Append(c.Widest)
                   .Append(c.Alert ? "!" : "").Append(c.LabelInk.ToArgb());
+                if (_graphicNow)
+                    sb.Append(c.Shape).Append(c.Fill.ToArgb()).Append(c.Short)
+                      .Append(c.Fraction.ToString("0.000", CultureInfo.InvariantCulture));
             }
             if (_where == Where.Strip) sb.Append('|').Append(_stripBack.ToArgb()).Append(_stripInk.ToArgb());
             return sb.ToString();
@@ -684,6 +908,14 @@ namespace LoadView
                 g.Clear(_where == Where.Strip ? _stripBack : Color.FromArgb(1, 0, 0, 0));
                 // Grayscale antialiasing: ClearType needs an opaque background to blend against.
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+
+                if (_graphicNow)
+                {
+                    Row gr = MeasureRow(_cells, content.Height, dpi);
+                    int gx = _where == Where.Strip ? content.Right - gr.Width : content.Left;   // the strip: near the clock
+                    DrawRow(g, gr, gx, content.Top, dpi, dark, ink, dim, alert);
+                    return bmp;
+                }
 
                 Block b = Measure(_cells, rows, dpi);
                 int x0 = content.Left, y0 = content.Top;

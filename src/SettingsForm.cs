@@ -58,7 +58,7 @@ namespace LoadView
         private ComboBox _netUnit, _tempUnit, _theme, _language, _dayLang, _dockSide;
         private CheckBox _dockReserve, _dockAll;
         private CheckBox _meterOn, _hideOverlay;
-        private ComboBox _meterPlace;
+        private ComboBox _meterPlace, _meterStyle;
         private NumericUpDown _meterSize;
         private CheckedListBox _meterList;
         private Label _meterNow;
@@ -360,6 +360,10 @@ namespace LoadView
                 (int)_working.MeterPlace,
                 "In the taskbar puts it inside the taskbar itself. The strip reserves a thin band above "
                 + "the taskbar, so maximized windows stop above it.");
+            _meterStyle = AddChoice("Style", new string[] { "Text", "Graphical: pies and tiles" },
+                (int)_working.MeterStyle,
+                "Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in "
+                + "the graphs' colours, temperatures as tiles, speeds in pairs, all in one row.");
             // Says what actually happened, which is not always what was asked for: Windows can refuse
             // the inside spot, and then the meter is laid over the taskbar instead.
             _meterNow = Hint("", 1);
@@ -375,7 +379,8 @@ namespace LoadView
             Hint("Graphs above the taskbar: dock the overlay to the bottom, on the Window page.");
 
             GroupHeader("Readings");
-            Hint("Check what to show.  ▲ ▼ sets the order: two rows, filled column by column.");
+            Hint("Check what to show.  ▲ ▼ sets the order: in text, two rows filled column by column; "
+                + "graphical, one row.");
             _meterList = BuildMeterList();
         }
 
@@ -1212,6 +1217,7 @@ namespace LoadView
             _working.MeterOn = _meterOn.Checked;
             _working.MeterPlace = _meterPlace.SelectedIndex == 1 ? MeterPlace.Strip : MeterPlace.InTaskbar;
             _working.MeterTextSize = (float)_meterSize.Value;
+            _working.MeterStyle = _meterStyle.SelectedIndex == 1 ? MeterStyle.Graphic : MeterStyle.Text;
             _working.HideOverlay = _hideOverlay.Checked;
             List<string> items = new List<string>();
             for (int i = 0; i < _meterList.Items.Count; i++)

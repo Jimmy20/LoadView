@@ -4,11 +4,20 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "3.5.0";
+        public const string Version = "3.6.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "3.6.0",
+            "  - New: a graphical style for the taskbar meter (Settings -> Taskbar -> Style): CPU,",
+            "    RAM, GPU, disk and drives as pies in the graphs' colours with their value beside",
+            "    them, temperatures as tiles like the overlay's, speeds in pairs (down over up, read",
+            "    over write), all in one row. In the taskbar and in the strip above it, which grows",
+            "    to two lines for it. The text style stays the default",
+            "  - New meter readings: disk read and write speed, and drives - the used space of every",
+            "    drive in the DRIVES section, red from 90 % as there",
+            "",
             "3.5.0",
             "  - New: TOP NET - the programs using the network most, received and sent together,",
             "    with an arrow for the direction most of it went. Windows tells this only to",

@@ -79,6 +79,7 @@ namespace LoadView
         public MeterPlace MeterPlace = MeterPlace.InTaskbar;
         public List<string> MeterItems = new List<string>(TaskbarMeter.DefaultItems);
         public float MeterTextSize = 9f;
+        public MeterStyle MeterStyle = MeterStyle.Text;
         public bool HideOverlay = false;
 
         // clock / date / weekday
@@ -390,6 +391,8 @@ namespace LoadView
                 ? MeterPlace.Strip : MeterPlace.InTaskbar;
             s.MeterItems = MeterList(GetString(kv, "meteritems", null));
             s.MeterTextSize = GetFloat(kv, "metertextsize", s.MeterTextSize);
+            s.MeterStyle = GetString(kv, "meterstyle", "text").Trim().ToLowerInvariant() == "graphic"
+                ? MeterStyle.Graphic : MeterStyle.Text;
             s.HideOverlay = GetBool(kv, "hideoverlay", s.HideOverlay);
             s.Width = GetInt(kv, "width", s.Width);
             s.GraphHeight = GetInt(kv, "graphheight", s.GraphHeight);
@@ -596,6 +599,7 @@ namespace LoadView
                 l.Add("meterplace=" + (MeterPlace == MeterPlace.Strip ? "strip" : "taskbar"));
                 l.Add("meteritems=" + string.Join(",", MeterItems.ToArray()));
                 l.Add("metertextsize=" + F(MeterTextSize));
+                l.Add("meterstyle=" + (MeterStyle == MeterStyle.Graphic ? "graphic" : "text"));
                 l.Add("hideoverlay=" + B(HideOverlay));
                 l.Add("width=" + Width.ToString(CultureInfo.InvariantCulture));
                 l.Add("graphheight=" + GraphHeight.ToString(CultureInfo.InvariantCulture));

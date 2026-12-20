@@ -71,7 +71,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
 - **Window** — theme, language, width, opacity; *Always on top*; *Lock position*; **Start with
   Windows**; **Dock to edge** (side, whether to reserve the space, and whether it applies to every
   display setup).
-- **Taskbar** — the **taskbar meter**: on/off, where (in the taskbar, or a strip above it), text
+- **Taskbar** — the **taskbar meter**: on/off, style (text, or graphical with pies and tiles), where (in
+  the taskbar, or a strip above it), text
   size, which readings in which order, and *Hide the overlay window*.
 - **Sections** — a checklist that controls both **visibility** (the checkbox) and **order**
   (the ▲▼ buttons) for every section: clock, temperatures, fans, each graph, net totals, top CPU,
@@ -347,12 +348,20 @@ video on that monitor is not covered. Settings from 3.1.0 carry over as a reserv
 
 Right-click → **Taskbar meter** puts a compact, XMeters-style readout on the taskbar, just left of the
 notification icons: two rows filled column by column, by default **CPU / RAM**, **GPU / CPU
-temperature** and **download / upload** (disk activity and GPU temperature can be added). A value
-turns red past the same thresholds the graphs and tiles use. **Click** it to show or hide the overlay;
+temperature** and **download / upload**. Disk activity, GPU temperature, **disk read and write speed**
+and **drives** (the used space of every drive in the DRIVES section) can be added. A value turns red past
+the same thresholds the graphs and tiles use, a drive from 90 %. **Click** it to show or hide the overlay;
 **right-click** it for the menu. Tick *Settings → Taskbar → Hide the overlay window* to keep just the
 meter.
 
-*Settings → Taskbar → Where* offers two placements:
+*Settings → Taskbar → Style* offers two looks:
+
+- **Text** (the default) — labels and values, as described above.
+- **Graphical: pies and tiles** — one row: CPU, RAM, GPU, disk activity and drives as **pies** in the
+  graphs' colours with their label and value beside them, temperatures as **tiles** like the overlay's,
+  and speeds as **pairs** (download over upload, read over write). On a vertical taskbar it stays text.
+
+*Settings → Taskbar → Where* offers two placements, for either look:
 
 - **In the taskbar (experimental)** — inside the taskbar itself, so it moves, auto-hides and steps
   behind fullscreen apps along with it, and follows the taskbar's light/dark colour. Windows 11 removed
@@ -360,7 +369,8 @@ meter.
   current Windows 10 and 11 but that a Windows update could break. If Windows refuses, LoadView lays the
   meter **over** the taskbar instead; the Settings page says which one you got.
 - **Strip above the taskbar** — the documented way: a thin band reserved above the taskbar (the same
-  mechanism as *Reserve screen space*), so maximized windows stop above it.
+  mechanism as *Reserve screen space*), so maximized windows stop above it. In the graphical look it is
+  two lines tall, to fit the pies.
 
 Only the main taskbar gets a meter. On a very crowded taskbar the meter can cover the last buttons;
 untick a reading or two, or use the strip.

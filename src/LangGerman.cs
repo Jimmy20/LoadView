@@ -32,7 +32,7 @@ namespace LoadView
             d["Check for new versions"] = "Nach Updates suchen";
             d["Check the components to show as tiles.  ▲ ▼ sets their order."] = "Komponenten ankreuzen, die als Kacheln erscheinen.  ▲ ▼ legt die Reihenfolge fest.";
             d["Check the fans to show.  ▲ ▼ sets their order."] = "Lüfter ankreuzen, die angezeigt werden.  ▲ ▼ legt die Reihenfolge fest.";
-            d["Check what to show.  ▲ ▼ sets the order: two rows, filled column by column."] = "Ankreuzen, was angezeigt wird.  ▲ ▼ legt die Reihenfolge fest: zwei Zeilen, Spalte für Spalte gefüllt.";
+            d["Check what to show.  ▲ ▼ sets the order: in text, two rows filled column by column; graphical, one row."] = "Ankreuzen, was angezeigt wird.  ▲ ▼ legt die Reihenfolge fest: als Text zwei Zeilen, Spalte für Spalte gefüllt; grafisch eine Zeile.";
             d["Chipset & others"] = "Chipsatz & andere";
             d["Clock"] = "Uhr";
             d["Clock & date"] = "Uhr & Datum";
@@ -51,6 +51,8 @@ namespace LoadView
             d["DISK"] = "DISK";
             d["Disk activity"] = "Datenträgeraktivität";
             d["DISK graph"] = "Disk-Diagramm";
+            d["Disk read speed"] = "Lesegeschwindigkeit Datenträger";
+            d["Disk write speed"] = "Schreibgeschwindigkeit Datenträger";
             d["Disks"] = "Laufwerke";
             d["Disks need no driver; GPU works where the graphics driver reports it."] = "Laufwerke brauchen keinen Treiber; die GPU funktioniert, wo der Grafiktreiber sie meldet.";
             d["Display"] = "Anzeige";
@@ -63,6 +65,7 @@ namespace LoadView
             d["DRIVES"] = "LAUFWERKE";
             d["Drives"] = "Laufwerke";
             d["Drives & processes"] = "Laufwerke & Prozesse";
+            d["Drives (space used)"] = "Laufwerke (belegter Platz)";
             d["Each section's own options live on the matching page."] = "Die Optionen jedes Abschnitts stehen auf der passenden Seite.";
             d["Exit"] = "Beenden";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Lüfterdrehzahlen liegen auf dem Controller-Chip des Mainboards und brauchen daher den Sensortreiber und den Schalter unten. Viele Notebooks liefern selbst dann keine; der Abschnitt bleibt ausgeblendet, wenn es nichts anzuzeigen gibt.";
@@ -79,6 +82,7 @@ namespace LoadView
             d["GPU temperature"] = "GPU-Temperatur";
             d["GPU usage"] = "GPU-Auslastung";
             d["Graph height (px)"] = "Diagrammhöhe (px)";
+            d["Graphical: pies and tiles"] = "Grafisch: Kreise und Kacheln";
             d["Graphs"] = "Diagramme";
             d["Graphs above the taskbar: dock the overlay to the bottom, on the Window page."] = "Diagramme über der Taskleiste: Overlay unten andocken, auf der Seite Fenster.";
             d["Height of each drive row, including its usage bar."] = "Höhe jeder Laufwerkszeile samt Belegungsbalken.";
@@ -203,10 +207,12 @@ namespace LoadView
             d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Streckt die Kacheln über die ganze Zeile, statt sie quadratisch zu lassen. Gilt auch für Lüfter.";
             d["Strip above the taskbar"] = "Streifen über der Taskleiste";
             d["strip above the taskbar"] = "Streifen über der Taskleiste";
+            d["Style"] = "Stil";
             d["Taskbar"] = "Taskleiste";
             d["Taskbar meter"] = "Taskleisten-Anzeige";
             d["Temperatures"] = "Temperaturen";
             d["TEMPERATURES"] = "TEMPERATUREN";
+            d["Text"] = "Text";
             d["Text size (pt)"] = "Textgröße (pt)";
             d["Text size of the big clock."] = "Textgröße der großen Uhr.";
             d["Text size of the date line."] = "Textgröße der Datumszeile.";
@@ -217,6 +223,7 @@ namespace LoadView
             d["Text size of the tile labels. Shared with Fans."] = "Textgröße der Kachelbeschriftungen. Gilt auch für Lüfter.";
             d["Text size of the top-process lists."] = "Textgröße der Prozesslisten.";
             d["Text size of the weekday line."] = "Textgröße der Wochentagszeile.";
+            d["Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in the graphs' colours, temperatures as tiles, speeds in pairs, all in one row."] = "Text: Beschriftungen und Werte in zwei Zeilen. Grafisch: CPU, RAM, GPU, Datenträger und Laufwerke als Kreise in den Farben der Diagramme, Temperaturen als Kacheln, Geschwindigkeiten paarweise, alles in einer Zeile.";
             d["The graph goes red at or above this value."] = "Das Diagramm wird ab diesem Wert rot.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Der Helfer zählt nur die Bytes, die jedes Programm sendet und empfängt: keine Adressen, keine Inhalte. Aus beendet ihn.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Der Helfer zählt nur die Bytes, die jedes Programm sendet und empfängt: keine Adressen, keine Inhalte, und nichts wird irgendwohin gesendet.";
