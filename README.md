@@ -334,6 +334,27 @@ because it is the one word that followed Windows' *regional format* rather than 
 **Windows regional format** (the default, as before), **Same as the interface**, or any of the six
 languages — for instance English weekdays on a Czech Windows. The date itself is always `dd.MM.yyyy`.
 
+## Privacy
+
+LoadView collects no personal data, keeps everything on your own PC and has **no telemetry or analytics**.
+On its **first start** — and once after updating to 3.2.0 — it asks which of its internet connections you
+want; the answer is saved, and from then on each one is an ordinary switch in Settings. It talks to these
+services, always over HTTPS, and to nothing else:
+
+| Service | What for | When | Switch |
+|---|---|---|---|
+| `api.ipify.org` | Your public (WAN) IP | Every 10 minutes (adjustable); **Refresh WAN now** on demand | *Settings → Network & IP → Show public (WAN) IP* |
+| `ipwho.is`, `flagcdn.com` | Country and flag of that IP | Once per address; off by default | *Show country* / *Show flag* on the same page |
+| `api.github.com` | Is there a newer LoadView? | A little after start, twice a day, when Settings opens | *Settings → Advanced → Check for new versions* |
+| `github.com` (LibreHardwareMonitor, PawnIO releases) | Sensor library and driver | Only when you turn on *Accurate CPU temperature*, which asks first | Leave that option off (the default) |
+
+A request carries nothing beyond what any web request does: the service sees your IP address and a
+`LoadView` User-Agent. Replies are treated as untrusted input — size-capped, and only the fields used are
+read (a country code is only accepted as two letters, since it becomes part of a file name; a release link
+is only followed if it points at this project's releases). The flag images are cached in
+`%APPDATA%\LoadView\flags`. LoadView never downloads or installs a new version of itself: when one is out,
+**Settings opens on a page saying so**, with the release notes and a link to the download.
+
 ## Notes
 
 - Metrics refresh once per second; drives, top processes and IPs are sampled on background
@@ -342,19 +363,6 @@ languages — for instance English weekdays on a Czech Windows. The date itself 
   last value while the performance counters re-baseline — this avoids a false 100% CPU spike.
 - Disk and network values are aggregated across all physical disks / real network
   adapters (loopback and tunnel pseudo-interfaces are excluded).
-- **New versions:** a little after start and twice a day, LoadView asks GitHub
-  (`api.github.com`, the project's public release list) whether there is a newer release. If there
-  is, **Settings opens on a page saying so**, with the release notes and a link to the download;
-  nothing is downloaded or installed by itself. The request carries nothing but a `LoadView/<version>`
-  User-Agent. *Settings → Advanced → Check for new versions* turns it off.
-- The **external IP** is fetched periodically from a public service (`api.ipify.org` over
-  HTTPS); turn it off in Settings if you prefer no IP lookups. It shows `—` when offline.
-  **Refresh WAN now** (right-click menu) re-fetches it on demand.
-- Optionally the **WAN country + flag** can be shown under it (Settings → Network, off by default):
-  the country is looked up from the IP via `ipwho.is` and a small flag image is fetched from
-  `flagcdn.com` and cached in `%APPDATA%\LoadView\flags` — both only when the option is enabled.
-  Replies from those services are treated as untrusted input: size-capped, and the country code is
-  only accepted as two letters, since it becomes part of a file name.
 - **Where you run it from matters.** Windows looks for a program's libraries next to the program
   first, so a file named `pdh.dll`, `nvml.dll`, `atiadlxx.dll` or `ControlLib.dll` sitting beside
   `LoadView.exe` could otherwise be loaded as part of the app. LoadView refuses to use any of those

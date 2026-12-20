@@ -16,8 +16,12 @@ namespace LoadView
             d["Accurate CPU temperature"] = "Přesná teplota CPU";
             d["Add a shortcut to your Startup folder."] = "Přidá zástupce do složky Po spuštění.";
             d["Advanced"] = "Pokročilé";
+            d["Also show its country and flag"] = "Zobrazovat i její zemi a vlajku";
             d["Always on top"] = "Vždy navrchu";
+            d["Asks api.ipify.org every 10 minutes. Off: only your local network address is shown."] = "Ptá se api.ipify.org každých 10 minut. Vypnuto: zobrazí se jen adresa v místní síti.";
+            d["Asks GitHub (api.github.com) a little after start and twice a day. Nothing is downloaded or installed by itself."] = "Ptá se GitHubu (api.github.com) chvíli po startu a dvakrát denně. Nic se samo nestahuje ani neinstaluje.";
             d["Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent, and nothing is downloaded or installed: a newer version shows up here, on a page of its own."] = "Zeptá se GitHubu (api.github.com) na nejnovější vydání LoadView chvíli po startu, dvakrát denně a při otevření Nastavení. Nic dalšího se neposílá a nic se nestahuje ani neinstaluje: novější verze se objeví tady, na vlastní stránce.";
+            d["Asks ipwho.is once per address and fetches the flag from flagcdn.com."] = "Zeptá se ipwho.is jednou za každou adresu a vlajku stáhne z flagcdn.com.";
             d["At"] = "Od";
             d["Bold"] = "Tučně";
             d["Bottom"] = "Dole";
@@ -100,6 +104,8 @@ namespace LoadView
             d["Lets the reader probe the motherboard and its controller chip, which is what exposes fan speeds and chipset temperatures. Needs the sensor driver from the Temperatures page. Separate switch because this probes more of your hardware than a CPU temperature does."] = "Dovolí čtecí komponentě prozkoumat základní desku a její řídicí čip, které vystavují otáčky ventilátorů a teploty čipsetu. Vyžaduje ovladač senzorů ze stránky Teploty. Samostatný přepínač, protože zkoumá víc hardwaru než teplota CPU.";
             d["Light"] = "Světlý";
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Načte vaše uložené výchozí nastavení, nebo vestavěné, pokud jste žádné neuložili.";
+            d["LoadView - internet connections"] = "LoadView – připojení k internetu";
+            d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView může internet použít na věci níže. Vyberte, co chcete; v Nastavení to můžete kdykoli změnit.";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže přesná teplota CPU potřebuje znovu jednorázové nastavení (čtecí komponenta, která běží se systémovými právy, se musí obnovit).";
             d["LoadView Settings"] = "Nastavení LoadView";
             d["LoadView {0} is out - you have {1}."] = "Vyšel LoadView {0} – vy máte {1}.";
@@ -130,6 +136,7 @@ namespace LoadView
             d["New versions"] = "Nové verze";
             d["No fan speeds are readable right now."] = "Momentálně nejdou přečíst žádné otáčky ventilátorů.";
             d["No temperature sensors are readable right now."] = "Momentálně nejde přečíst žádný teplotní senzor.";
+            d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "Nic o vás ani o vašem počítači se neposílá a žádná telemetrie není. Volitelná přesná teplota CPU stahuje svůj ovladač, jen když ji zapnete, a nejdřív se zeptá.";
             d["nothing selected to show"] = "není vybráno nic k zobrazení";
             d["Now: {0}"] = "Teď: {0}";
             d["Off"] = "Vypnuto";
@@ -140,6 +147,7 @@ namespace LoadView
             d["Opens the release on GitHub in your browser."] = "Otevře vydání na GitHubu v prohlížeči.";
             d["over the taskbar (Windows did not let it inside)"] = "přes hlavní panel (Windows ho dovnitř nepustil)";
             d["Overall width of the overlay panel."] = "Celková šířka panelu.";
+            d["Privacy details"] = "Podrobnosti o soukromí";
             d["Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate CPU temperature, Windows asks for administrator permission once for the new version."] = "Nový LoadView.exe dejte na místo tohoto; nastavení zůstane. Pokud používáte přesnou teplotu CPU, Windows se u nové verze jednou zeptá na oprávnění správce.";
             d["Read chipset + fan sensors"] = "Číst čipset a ventilátory";
             d["Reading size (pt)"] = "Velikost hodnot (pt)";
@@ -168,6 +176,7 @@ namespace LoadView
             d["Show country"] = "Zobrazit zemi";
             d["Show flag"] = "Zobrazit vlajku";
             d["Show HH:mm:ss instead of HH:mm."] = "Zobrazit HH:mm:ss místo HH:mm.";
+            d["Show my public IP address"] = "Zobrazovat mou veřejnou IP adresu";
             d["Show only the taskbar meter. A click on the meter, or Show / Hide in the tray menu, brings the overlay back."] = "Zobrazí jen měřič na hlavním panelu. Panel LoadView vrátí kliknutí na měřič nebo „Zobrazit / skrýt“ v menu ikony v oznamovací oblasti.";
             d["Show public (WAN) IP"] = "Zobrazit veřejnou IP";
             d["Show seconds"] = "Zobrazit sekundy";

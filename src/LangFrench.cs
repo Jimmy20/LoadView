@@ -16,8 +16,12 @@ namespace LoadView
             d["Accurate CPU temperature"] = "Température CPU précise";
             d["Add a shortcut to your Startup folder."] = "Ajoute un raccourci dans le dossier Démarrage.";
             d["Advanced"] = "Avancé";
+            d["Also show its country and flag"] = "Afficher aussi son pays et son drapeau";
             d["Always on top"] = "Toujours au premier plan";
+            d["Asks api.ipify.org every 10 minutes. Off: only your local network address is shown."] = "Interroge api.ipify.org toutes les 10 minutes. Désactivé : seule votre adresse réseau locale est affichée.";
+            d["Asks GitHub (api.github.com) a little after start and twice a day. Nothing is downloaded or installed by itself."] = "Interroge GitHub (api.github.com) peu après le démarrage et deux fois par jour. Rien n'est téléchargé ni installé tout seul.";
             d["Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent, and nothing is downloaded or installed: a newer version shows up here, on a page of its own."] = "Demande à GitHub (api.github.com) la dernière version de LoadView peu après le démarrage, deux fois par jour et à l'ouverture des réglages. Rien d'autre n'est envoyé, rien n'est téléchargé ni installé : une version plus récente apparaît ici, sur sa propre page.";
+            d["Asks ipwho.is once per address and fetches the flag from flagcdn.com."] = "Interroge ipwho.is une fois par adresse et télécharge le drapeau depuis flagcdn.com.";
             d["At"] = "Dès";
             d["Bold"] = "Gras";
             d["Bottom"] = "En bas";
@@ -100,6 +104,8 @@ namespace LoadView
             d["Lets the reader probe the motherboard and its controller chip, which is what exposes fan speeds and chipset temperatures. Needs the sensor driver from the Temperatures page. Separate switch because this probes more of your hardware than a CPU temperature does."] = "Permet au lecteur d'interroger la carte mère et sa puce de contrôle, qui fournissent les vitesses des ventilateurs et les températures du chipset. Nécessite le pilote de capteurs de la page Températures. Option séparée car elle sonde davantage de matériel que la température du CPU.";
             d["Light"] = "Clair";
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Charge vos valeurs par défaut enregistrées, ou celles d'origine si vous n'en avez jamais enregistré.";
+            d["LoadView - internet connections"] = "LoadView – connexions à Internet";
+            d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView peut utiliser Internet pour ce qui suit. Choisissez ce que vous voulez ; vous pourrez le modifier à tout moment dans les réglages.";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView a été mis à jour : la température CPU précise doit refaire sa configuration unique (le lecteur qui s'exécute avec les droits système doit être renouvelé).";
             d["LoadView Settings"] = "Paramètres de LoadView";
             d["LoadView {0} is out - you have {1}."] = "LoadView {0} est sorti – vous avez la {1}.";
@@ -130,6 +136,7 @@ namespace LoadView
             d["New versions"] = "Nouvelles versions";
             d["No fan speeds are readable right now."] = "Aucune vitesse de ventilateur n'est lisible pour l'instant.";
             d["No temperature sensors are readable right now."] = "Aucun capteur de température n'est lisible pour l'instant.";
+            d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "Rien sur vous ni sur votre PC n'est envoyé, et il n'y a aucune télémétrie. La température CPU précise, facultative, ne télécharge son pilote que si vous l'activez, et demande d'abord.";
             d["nothing selected to show"] = "rien n'est sélectionné";
             d["Now: {0}"] = "État : {0}";
             d["Off"] = "Désactivé";
@@ -140,6 +147,7 @@ namespace LoadView
             d["Opens the release on GitHub in your browser."] = "Ouvre la version sur GitHub dans votre navigateur.";
             d["over the taskbar (Windows did not let it inside)"] = "par-dessus la barre des tâches (Windows ne l'a pas laissé entrer)";
             d["Overall width of the overlay panel."] = "Largeur totale du panneau.";
+            d["Privacy details"] = "Détails sur la confidentialité";
             d["Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate CPU temperature, Windows asks for administrator permission once for the new version."] = "Remplacez ce LoadView.exe par le nouveau ; vos réglages sont conservés. Si vous utilisez la température CPU précise, Windows demandera une fois l'autorisation administrateur pour la nouvelle version.";
             d["Read chipset + fan sensors"] = "Lire chipset et ventilos";
             d["Reading size (pt)"] = "Taille des valeurs (pt)";
@@ -168,6 +176,7 @@ namespace LoadView
             d["Show country"] = "Afficher le pays";
             d["Show flag"] = "Afficher le drapeau";
             d["Show HH:mm:ss instead of HH:mm."] = "Afficher HH:mm:ss au lieu de HH:mm.";
+            d["Show my public IP address"] = "Afficher mon adresse IP publique";
             d["Show only the taskbar meter. A click on the meter, or Show / Hide in the tray menu, brings the overlay back."] = "N'affiche que l'indicateur. Un clic dessus, ou « Afficher / masquer » dans le menu de l'icône de notification, fait revenir le panneau.";
             d["Show public (WAN) IP"] = "Afficher l'IP publique";
             d["Show seconds"] = "Afficher les secondes";

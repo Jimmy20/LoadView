@@ -478,6 +478,41 @@ T = {
   "Fragt GitHub (api.github.com) kurz nach dem Start, zweimal täglich und beim Öffnen der Einstellungen nach der neuesten LoadView-Version. Sonst wird nichts gesendet und nichts heruntergeladen oder installiert: Eine neuere Version erscheint hier auf einer eigenen Seite.",
   "Demande à GitHub (api.github.com) la dernière version de LoadView peu après le démarrage, deux fois par jour et à l'ouverture des réglages. Rien d'autre n'est envoyé, rien n'est téléchargé ni installé : une version plus récente apparaît ici, sur sa propre page.",
   "Chiede a GitHub (api.github.com) l'ultima versione di LoadView poco dopo l'avvio, due volte al giorno e all'apertura delle impostazioni. Non viene inviato altro e non si scarica né installa nulla: una versione più recente compare qui, in una pagina tutta sua."),
+# ---- first-start internet question (3.2.0) ----
+"LoadView - internet connections": ("LoadView – připojení k internetu", "LoadView: conexiones a internet", "LoadView – Internetverbindungen", "LoadView – connexions à Internet", "LoadView – connessioni a internet"),
+"LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings.": (
+  "LoadView může internet použít na věci níže. Vyberte, co chcete; v Nastavení to můžete kdykoli změnit.",
+  "LoadView puede usar internet para lo siguiente. Elige lo que quieras; puedes cambiarlo cuando quieras en la configuración.",
+  "LoadView kann das Internet für Folgendes nutzen. Wählen Sie, was Sie möchten; in den Einstellungen lässt es sich jederzeit ändern.",
+  "LoadView peut utiliser Internet pour ce qui suit. Choisissez ce que vous voulez ; vous pourrez le modifier à tout moment dans les réglages.",
+  "LoadView può usare internet per quanto segue. Scegli cosa vuoi; puoi cambiarlo in qualsiasi momento nelle impostazioni."),
+"Show my public IP address": ("Zobrazovat mou veřejnou IP adresu", "Mostrar mi dirección IP pública", "Meine öffentliche IP-Adresse anzeigen", "Afficher mon adresse IP publique", "Mostra il mio indirizzo IP pubblico"),
+"Asks api.ipify.org every 10 minutes. Off: only your local network address is shown.": (
+  "Ptá se api.ipify.org každých 10 minut. Vypnuto: zobrazí se jen adresa v místní síti.",
+  "Pregunta a api.ipify.org cada 10 minutos. Desactivado: solo se muestra tu dirección de red local.",
+  "Fragt alle 10 Minuten api.ipify.org. Aus: Es wird nur Ihre Adresse im lokalen Netz angezeigt.",
+  "Interroge api.ipify.org toutes les 10 minutes. Désactivé : seule votre adresse réseau locale est affichée.",
+  "Interroga api.ipify.org ogni 10 minuti. Disattivato: viene mostrato solo l'indirizzo della rete locale."),
+"Also show its country and flag": ("Zobrazovat i její zemi a vlajku", "Mostrar también su país y bandera", "Auch Land und Flagge anzeigen", "Afficher aussi son pays et son drapeau", "Mostra anche paese e bandiera"),
+"Asks ipwho.is once per address and fetches the flag from flagcdn.com.": (
+  "Zeptá se ipwho.is jednou za každou adresu a vlajku stáhne z flagcdn.com.",
+  "Pregunta a ipwho.is una vez por dirección y descarga la bandera de flagcdn.com.",
+  "Fragt ipwho.is einmal pro Adresse und lädt die Flagge von flagcdn.com.",
+  "Interroge ipwho.is une fois par adresse et télécharge le drapeau depuis flagcdn.com.",
+  "Interroga ipwho.is una volta per indirizzo e scarica la bandiera da flagcdn.com."),
+"Asks GitHub (api.github.com) a little after start and twice a day. Nothing is downloaded or installed by itself.": (
+  "Ptá se GitHubu (api.github.com) chvíli po startu a dvakrát denně. Nic se samo nestahuje ani neinstaluje.",
+  "Pregunta a GitHub (api.github.com) poco después de iniciarse y dos veces al día. No se descarga ni instala nada por sí solo.",
+  "Fragt GitHub (api.github.com) kurz nach dem Start und zweimal täglich. Nichts wird von selbst heruntergeladen oder installiert.",
+  "Interroge GitHub (api.github.com) peu après le démarrage et deux fois par jour. Rien n'est téléchargé ni installé tout seul.",
+  "Interroga GitHub (api.github.com) poco dopo l'avvio e due volte al giorno. Nulla viene scaricato o installato da solo."),
+"Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first.": (
+  "Nic o vás ani o vašem počítači se neposílá a žádná telemetrie není. Volitelná přesná teplota CPU stahuje svůj ovladač, jen když ji zapnete, a nejdřív se zeptá.",
+  "No se envía nada sobre ti ni tu PC, y no hay telemetría. La temperatura de CPU precisa, opcional, descarga su controlador solo cuando la activas, y antes pregunta.",
+  "Nichts über Sie oder Ihren PC wird gesendet, und es gibt keine Telemetrie. Die optionale genaue CPU-Temperatur lädt ihren Treiber nur, wenn Sie sie einschalten, und fragt vorher.",
+  "Rien sur vous ni sur votre PC n'est envoyé, et il n'y a aucune télémétrie. La température CPU précise, facultative, ne télécharge son pilote que si vous l'activez, et demande d'abord.",
+  "Non viene inviato nulla su di te o sul tuo PC e non c'è telemetria. La temperatura CPU precisa, facoltativa, scarica il suo driver solo quando la attivi, e prima chiede."),
+"Privacy details": ("Podrobnosti o soukromí", "Detalles de privacidad", "Details zum Datenschutz", "Détails sur la confidentialité", "Dettagli sulla privacy"),
 # ---- dock to edge (3.2.0) ----
 "Dock to edge": ("Ukotvit k okraji", "Acoplar al borde", "Am Rand andocken", "Ancrer au bord", "Aggancia al bordo"),
 "Top": ("Nahoře", "Arriba", "Oben", "En haut", "In alto"),

@@ -16,8 +16,12 @@ namespace LoadView
             d["Accurate CPU temperature"] = "Temperatura de CPU precisa";
             d["Add a shortcut to your Startup folder."] = "Añade un acceso directo a la carpeta Inicio.";
             d["Advanced"] = "Avanzado";
+            d["Also show its country and flag"] = "Mostrar también su país y bandera";
             d["Always on top"] = "Siempre visible";
+            d["Asks api.ipify.org every 10 minutes. Off: only your local network address is shown."] = "Pregunta a api.ipify.org cada 10 minutos. Desactivado: solo se muestra tu dirección de red local.";
+            d["Asks GitHub (api.github.com) a little after start and twice a day. Nothing is downloaded or installed by itself."] = "Pregunta a GitHub (api.github.com) poco después de iniciarse y dos veces al día. No se descarga ni instala nada por sí solo.";
             d["Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent, and nothing is downloaded or installed: a newer version shows up here, on a page of its own."] = "Pregunta a GitHub (api.github.com) por la última versión de LoadView poco después de iniciarse, dos veces al día y al abrir la configuración. No se envía nada más ni se descarga o instala nada: una versión nueva aparece aquí, en su propia página.";
+            d["Asks ipwho.is once per address and fetches the flag from flagcdn.com."] = "Pregunta a ipwho.is una vez por dirección y descarga la bandera de flagcdn.com.";
             d["At"] = "En";
             d["Bold"] = "Negrita";
             d["Bottom"] = "Abajo";
@@ -100,6 +104,8 @@ namespace LoadView
             d["Lets the reader probe the motherboard and its controller chip, which is what exposes fan speeds and chipset temperatures. Needs the sensor driver from the Temperatures page. Separate switch because this probes more of your hardware than a CPU temperature does."] = "Permite al lector sondear la placa base y su chip controlador, que es lo que expone las velocidades de los ventiladores y las temperaturas del chipset. Requiere el controlador de sensores de la página Temperaturas. Es un interruptor aparte porque sondea más hardware que la temperatura de la CPU.";
             d["Light"] = "Claro";
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Carga tus valores predeterminados guardados, o los de fábrica si nunca guardaste ninguno.";
+            d["LoadView - internet connections"] = "LoadView: conexiones a internet";
+            d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView puede usar internet para lo siguiente. Elige lo que quieras; puedes cambiarlo cuando quieras en la configuración.";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView se ha actualizado, así que la temperatura precisa de la CPU necesita de nuevo su configuración única (hay que renovar el lector que se ejecuta con permisos de sistema).";
             d["LoadView Settings"] = "Configuración de LoadView";
             d["LoadView {0} is out - you have {1}."] = "Ya está LoadView {0}; tú tienes la {1}.";
@@ -130,6 +136,7 @@ namespace LoadView
             d["New versions"] = "Nuevas versiones";
             d["No fan speeds are readable right now."] = "Ahora mismo no se puede leer ninguna velocidad de ventilador.";
             d["No temperature sensors are readable right now."] = "Ahora mismo no se puede leer ningún sensor de temperatura.";
+            d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "No se envía nada sobre ti ni tu PC, y no hay telemetría. La temperatura de CPU precisa, opcional, descarga su controlador solo cuando la activas, y antes pregunta.";
             d["nothing selected to show"] = "no hay nada seleccionado";
             d["Now: {0}"] = "Ahora: {0}";
             d["Off"] = "Desactivado";
@@ -140,6 +147,7 @@ namespace LoadView
             d["Opens the release on GitHub in your browser."] = "Abre la versión en GitHub en tu navegador.";
             d["over the taskbar (Windows did not let it inside)"] = "encima de la barra de tareas (Windows no lo dejó entrar)";
             d["Overall width of the overlay panel."] = "Ancho total del panel.";
+            d["Privacy details"] = "Detalles de privacidad";
             d["Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate CPU temperature, Windows asks for administrator permission once for the new version."] = "Pon el nuevo LoadView.exe en lugar de este; tu configuración se conserva. Si usas la temperatura de CPU precisa, Windows pedirá permiso de administrador una vez para la nueva versión.";
             d["Read chipset + fan sensors"] = "Leer chipset y ventiladores";
             d["Reading size (pt)"] = "Tamaño de lectura (pt)";
@@ -168,6 +176,7 @@ namespace LoadView
             d["Show country"] = "Mostrar país";
             d["Show flag"] = "Mostrar bandera";
             d["Show HH:mm:ss instead of HH:mm."] = "Mostrar HH:mm:ss en lugar de HH:mm.";
+            d["Show my public IP address"] = "Mostrar mi dirección IP pública";
             d["Show only the taskbar meter. A click on the meter, or Show / Hide in the tray menu, brings the overlay back."] = "Muestra solo el medidor. Un clic en el medidor, o «Mostrar / ocultar» en el menú del icono de notificación, recupera el panel.";
             d["Show public (WAN) IP"] = "Mostrar IP pública";
             d["Show seconds"] = "Mostrar segundos";

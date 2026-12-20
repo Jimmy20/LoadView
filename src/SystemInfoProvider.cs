@@ -25,7 +25,10 @@ namespace LoadView
         private string _wanCountry = "";
         private string _wanCc = "";
 
-        public volatile bool ExternalIpEnabled = true;
+        // Off until the overlay passes the setting on. It used to start out on, and the worker's first
+        // pass runs straight away - before the setting arrived - so even with the public IP switched off
+        // every start made one request to api.ipify.org.
+        public volatile bool ExternalIpEnabled = false;
         public volatile int LanRefreshSec = 10;
         public volatile int WanRefreshSec = 600;
         public volatile bool GeoEnabled = false;   // resolve the country of the WAN IP

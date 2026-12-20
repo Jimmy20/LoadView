@@ -1010,7 +1010,9 @@ namespace LoadView
         {
             BeginInvoke(new MethodInvoker(delegate
             {
+                bool asked = _working.NetworkAsked;   // answered on this PC; defaults cannot un-ask it
                 _working = Settings.LoadDefaults();
+                _working.NetworkAsked = asked;
                 Lang.Apply(_working.Language);
                 RebuildPages();
                 if (_preview != null) _preview(_working.Clone());

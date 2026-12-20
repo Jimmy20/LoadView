@@ -1096,6 +1096,18 @@ namespace LoadView
         {
             base.OnLoad(e);
 
+            // Before ApplyVisuals hands the settings to anything that goes online.
+            bool asked = false;
+            if (!_settings.NetworkAsked)
+            {
+                using (NetworkPrompt p = new NetworkPrompt(_settings))
+                {
+                    p.ShowDialog();
+                    p.ApplyTo(_settings);
+                }
+                asked = true;
+            }
+
             RefreshDrives(false);
             _overlaySuppressed = OverlaySuppressed;   // before ApplyDock: a hidden overlay stays undocked
             ApplyVisuals();
@@ -1110,6 +1122,7 @@ namespace LoadView
             OnTick(null, null);
             _timer.Start();
             if (_settings.AlwaysOnTop) AssertTopmost();
+            if (asked) SaveSettings();   // the answer; before the opacity trick below, which would be saved too
 
             // Started with only the taskbar meter wanted. The form still has to be shown once - that is
             // what runs this Load - so it goes up fully transparent and is hidden as soon as it is.

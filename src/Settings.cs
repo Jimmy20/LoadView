@@ -168,6 +168,9 @@ namespace LoadView
         public int RefreshMs = 1000;
         public bool DebugLog = false;
         public bool CheckUpdates = true;   // ask GitHub for a newer release (see UpdateCheck)
+        // The internet connections have been put to the user once (see NetworkPrompt). Per machine,
+        // like the position: a defaults.ini carried to another PC does not answer for its user.
+        public bool NetworkAsked = false;
 
         // section visibility
         public bool ShowClock = true;
@@ -429,6 +432,7 @@ namespace LoadView
             s.RefreshMs = GetInt(kv, "refreshms", s.RefreshMs);
             s.DebugLog = GetBool(kv, "debuglog", s.DebugLog);
             s.CheckUpdates = GetBool(kv, "checkupdates", s.CheckUpdates);
+            s.NetworkAsked = GetBool(kv, "networkasked", s.NetworkAsked);
             s.IpLanRefreshSec = GetInt(kv, "iplanrefreshsec", s.IpLanRefreshSec);
             s.IpWanRefreshSec = GetInt(kv, "ipwanrefreshsec", s.IpWanRefreshSec);
             s.ShowWanCountry = GetBool(kv, "showwancountry", s.ShowWanCountry);
@@ -545,6 +549,7 @@ namespace LoadView
                 {
                     l.Add("x=" + X.ToString(CultureInfo.InvariantCulture));
                     l.Add("y=" + Y.ToString(CultureInfo.InvariantCulture));
+                    l.Add("networkasked=" + B(NetworkAsked));
                 }
                 l.Add("opacity=" + Opacity.ToString("0.00", CultureInfo.InvariantCulture));
                 l.Add("theme=" + ThemeName(Theme));
