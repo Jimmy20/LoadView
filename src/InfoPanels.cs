@@ -329,6 +329,23 @@ namespace LoadView
         public float TextSize = 9f;
         public int MaxRows = 5;                      // Settings -> Drives & processes -> Processes shown
 
+        // Folding (see Fold): the list shrinks to one row - its heading, then the busiest process and
+        // its value, "TOP CPU  chrome  23%".
+        public readonly Fold Fold;
+        public bool Collapsed { get { return Fold.Collapsed; } set { Fold.Collapsed = value; } }
+        public bool Collapsible { get { return Fold.Collapsible; } set { Fold.Collapsible = value; } }
+        public event EventHandler ToggleRequested { add { Fold.ToggleRequested += value; } remove { Fold.ToggleRequested -= value; } }
+        public bool OverChevron(Point p) { return Fold.OverChevron(p); }
+
+        public ListPanel()
+        {
+            Fold = new Fold(this, delegate
+            {
+                int hh = LineH(Hdr());
+                return new Rectangle(0, 0, Math.Max(4, Width / 24) + hh, hh + 2);
+            });
+        }
+
         private Font _hdr, _row;
         private float _builtRow = -1;
 
@@ -353,6 +370,9 @@ namespace LoadView
 
         public int PreferredHeight() { return LineH(Hdr()) + MaxRows * LineH(Row()) + Pad(); }
 
+        // One row: the heading and the busiest process side by side.
+        public int CollapsedHeight() { return Math.Max(LineH(Hdr()), LineH(Row())) + Pad() / 2; }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -361,11 +381,32 @@ namespace LoadView
             int contentW = Width - 2 * pad;
             int hh = LineH(Hdr());
             int lh = LineH(Row());
+            ProcEntry[] rows = Rows == null ? new ProcEntry[0] : Rows;
+            bool folded = Collapsed && Collapsible;
+            int rowH = folded ? Math.Max(hh, lh) : hh;
 
-            TextRenderer.DrawText(g, Header, Hdr(), new Rectangle(pad, 0, contentW, hh), DimColor,
+            int cx = Fold.DrawChevron(g, pad, (rowH - hh) / 2, hh, DimColor);
+            Rectangle hr = new Rectangle(pad + cx, 0, contentW - cx, rowH);
+            TextRenderer.DrawText(g, Header, Hdr(), hr, DimColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
-            ProcEntry[] rows = Rows == null ? new ProcEntry[0] : Rows;
+            if (folded)
+            {
+                // The busiest process after the heading, its value at the right edge.
+                if (rows.Length == 0 || Row() == null) return;
+                int after = pad + cx + TextRenderer.MeasureText(g, Header, Hdr(), Size.Empty, TextFormatFlags.NoPadding).Width
+                            + Math.Max(6, hh / 2);
+                string top = Value(rows[0].Value);
+                Size tsz = TextRenderer.MeasureText(g, top, _row);
+                Rectangle tv = new Rectangle(pad + contentW - tsz.Width, 0, tsz.Width, rowH);
+                Rectangle tn = new Rectangle(after, 0, Math.Max(0, tv.Left - 6 - after), rowH);
+                TextRenderer.DrawText(g, rows[0].Name, _row, tn, TextColor,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, top, _row, tv, TextColor,
+                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                return;
+            }
+
             for (int i = 0; i < MaxRows && i < rows.Length; i++)
             {
                 int y = hh + i * lh;

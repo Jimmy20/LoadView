@@ -180,10 +180,11 @@ namespace LoadView
             _drives = new DrivesPanel();
             _ip = new IpPanel();
             _footer = new FooterPanel();
-            foreach (string key in Settings.GraphSections)
+            foreach (string key in Settings.FoldableSections)
             {
                 string k = key;   // a fresh variable per pass, for the closure
-                ((GraphPanel)PanelFor(k)).ToggleRequested += delegate { ToggleCollapsed(k); };
+                Fold f = FoldOf(PanelFor(k));
+                if (f != null) f.ToggleRequested += delegate { ToggleCollapsed(k); };
             }
 
             _tempTiles = new TilePanel();
@@ -357,8 +358,8 @@ namespace LoadView
         private void DragDown(object sender, MouseEventArgs e)
         {
             if (_settings.Locked || Docked) return;   // a docked overlay does not move
-            GraphPanel gp = sender as GraphPanel;
-            if (gp != null && gp.OverChevron(e.Location)) return;   // a click on the fold chevron
+            Fold fold = FoldOf(sender);
+            if (fold != null && fold.OverChevron(e.Location)) return;   // a click on the fold chevron
             if (e.Button == MouseButtons.Left)
             {
                 _dragging = true;
@@ -463,12 +464,31 @@ namespace LoadView
             SaveSettings();
         }
 
-        // The chevron on a graph: fold it to its title row, or back. Remembered like the other choices.
+        // The fold of a graph or a process list; null for sections that do not fold.
+        private static Fold FoldOf(object panel)
+        {
+            GraphPanel g = panel as GraphPanel;
+            if (g != null) return g.Fold;
+            ListPanel l = panel as ListPanel;
+            return l != null ? l.Fold : null;
+        }
+
+        private void SetFoldable(bool on)
+        {
+            foreach (string key in Settings.FoldableSections)
+            {
+                Fold f = FoldOf(PanelFor(key));
+                if (f != null) f.Collapsible = on;
+            }
+        }
+
+        // The chevron on a graph or a list: fold it to one row, or back. Remembered like the other choices.
         private void ToggleCollapsed(string key)
         {
-            if (_settings.CollapsedGraphs.Contains(key)) _settings.CollapsedGraphs.Remove(key);
-            else _settings.CollapsedGraphs.Add(key);
-            ((GraphPanel)PanelFor(key)).Collapsed = _settings.CollapsedGraphs.Contains(key);
+            if (_settings.Collapsed.Contains(key)) _settings.Collapsed.Remove(key);
+            else _settings.Collapsed.Add(key);
+            Fold f = FoldOf(PanelFor(key));
+            if (f != null) f.Collapsed = _settings.Collapsed.Contains(key);
             DoLayout();
             ApplyRegion();
             SaveSettings();
@@ -802,8 +822,11 @@ namespace LoadView
                 }
             }
 
-            foreach (string key in Settings.GraphSections)
-                ((GraphPanel)PanelFor(key)).Collapsed = _settings.CollapsedGraphs.Contains(key);
+            foreach (string key in Settings.FoldableSections)
+            {
+                Fold f = FoldOf(PanelFor(key));
+                if (f != null) f.Collapsed = _settings.Collapsed.Contains(key);
+            }
 
             _ip.ShowWan = _settings.ExternalIpEnabled;
             _sysinfo.ExternalIpEnabled = _settings.ExternalIpEnabled;
@@ -942,7 +965,7 @@ namespace LoadView
             _tempTiles.BandRows = 0;
             _fanTiles.BandRows = 0;
             _drives.RowsPerColumn = 0;
-            foreach (string key in Settings.GraphSections) ((GraphPanel)PanelFor(key)).Collapsible = true;
+            SetFoldable(true);
 
             int y = 0;
             foreach (string key in _settings.Order)
@@ -971,7 +994,7 @@ namespace LoadView
         private void LayoutBand(Rectangle band, int w, int gap, int driveCount)
         {
             int h = band.Height;
-            foreach (string key in Settings.GraphSections) ((GraphPanel)PanelFor(key)).Collapsible = false;
+            SetFoldable(false);
             List<Control> cs = new List<Control>();
             List<int> widths = new List<int>();
             List<bool> flex = new List<bool>();
@@ -1064,10 +1087,12 @@ namespace LoadView
                     GraphPanel gp = (GraphPanel)PanelFor(key);
                     return gp.Collapsed ? gp.CollapsedHeight(w) : graphH;
                 case Settings.SecNetTotals: return _netTotals.PreferredHeight();
-                case Settings.SecTopCpu: return _topCpu.PreferredHeight();
-                case Settings.SecTopRam: return _topRam.PreferredHeight();
-                case Settings.SecTopGpu: return _topGpu.PreferredHeight();
-                case Settings.SecTopDisk: return _topDisk.PreferredHeight();
+                case Settings.SecTopCpu:
+                case Settings.SecTopRam:
+                case Settings.SecTopGpu:
+                case Settings.SecTopDisk:
+                    ListPanel lp = (ListPanel)PanelFor(key);
+                    return lp.Collapsed ? lp.CollapsedHeight() : lp.PreferredHeight();
                 case Settings.SecDrives: return _drives.ContentHeight(driveCount);
                 case Settings.SecIp: return _ip.PreferredHeight();
                 case Settings.SecFooter: return _footer.PreferredHeight();

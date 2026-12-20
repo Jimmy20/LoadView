@@ -104,9 +104,11 @@ namespace LoadView
         public float TileValueSize = 13f;
         public bool TilesFill = false;       // stretch the tiles to fill the row instead of squares
 
-        // Graphs folded to their title row (see GraphPanel), by section key.
-        public List<string> CollapsedGraphs = new List<string>();
+        // Sections folded to a single row (see Fold), by section key: graphs and process lists.
+        public List<string> Collapsed = new List<string>();
         public static readonly string[] GraphSections = { SecCpu, SecGpu, SecMem, SecDisk, SecNet };
+        public static readonly string[] FoldableSections =
+            { SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecTopCpu, SecTopRam, SecTopGpu, SecTopDisk };
 
         // drives
         public float DriveLabelSize = 9f;
@@ -213,7 +215,7 @@ namespace LoadView
                 s.Positions[e.Key] = new int[] { e.Value[0], e.Value[1] };
             s.Docks = new Dictionary<string, DockChoice>(Docks);
             s.MeterItems = new List<string>(MeterItems);
-            s.CollapsedGraphs = new List<string>(CollapsedGraphs);
+            s.Collapsed = new List<string>(Collapsed);
             return s;
         }
 
@@ -405,8 +407,8 @@ namespace LoadView
             s.TileValueSize = GetFloat(kv, "tilevaluesize", s.TileValueSize);
             s.TilesFill = GetBool(kv, "tilesfill", s.TilesFill);
             foreach (string k in SplitList(GetString(kv, "collapsed", "")))
-                if (Array.IndexOf(GraphSections, k.ToLowerInvariant()) >= 0 && !s.CollapsedGraphs.Contains(k.ToLowerInvariant()))
-                    s.CollapsedGraphs.Add(k.ToLowerInvariant());
+                if (Array.IndexOf(FoldableSections, k.ToLowerInvariant()) >= 0 && !s.Collapsed.Contains(k.ToLowerInvariant()))
+                    s.Collapsed.Add(k.ToLowerInvariant());
 
             s.DriveLabelSize = GetFloat(kv, "drivelabelsize", s.DriveLabelSize);
             s.DriveLabelBold = GetBool(kv, "drivelabelbold", s.DriveLabelBold);
@@ -610,7 +612,7 @@ namespace LoadView
                 l.Add("tilelabelsize=" + F(TileLabelSize));
                 l.Add("tilevaluesize=" + F(TileValueSize));
                 l.Add("tilesfill=" + B(TilesFill));
-                l.Add("collapsed=" + string.Join(",", CollapsedGraphs.ToArray()));
+                l.Add("collapsed=" + string.Join(",", Collapsed.ToArray()));
 
                 l.Add("drivelabelsize=" + F(DriveLabelSize));
                 l.Add("drivelabelbold=" + B(DriveLabelBold));

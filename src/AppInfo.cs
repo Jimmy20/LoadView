@@ -10,9 +10,11 @@ namespace LoadView
         public static readonly string[] Changelog = new string[]
         {
             "3.4.0",
-            "  - New: fold a graph down to its title row. Hover it and a small arrow appears left",
-            "    of the title; a click folds it to one line (title and value) or back. The graph",
-            "    keeps recording while folded, and the choice is remembered",
+            "  - New: fold a graph or a process list to a single line. Hover it and a small arrow",
+            "    appears left of the title; a click folds it or back. A folded graph keeps its",
+            "    value with a small pie of it (the network graph: a tiny line of the last minute);",
+            "    a folded TOP list shows its busiest process. Graphs keep recording while folded,",
+            "    and LoadView remembers what is folded",
             "  - New: temperature and fan tiles can fill the row instead of staying square",
             "    (Settings -> Temperatures -> Fill the row)",
             "",

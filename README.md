@@ -55,9 +55,10 @@ This produces `bin\LoadView.exe`.
   *Reserve screen space*, *Taskbar meter*, *Refresh WAN now*, *Reset position*, *Settings…*,
   *Contact me*, *About*, *Exit*.
 - **Left-click the tray icon** to bring the overlay to the front (even in background mode).
-- **Fold a graph:** hover it and a small ▾ appears left of its title; click it to fold the graph down
-  to one line (title and value) and ▸ to unfold it. It keeps recording while folded, and LoadView
-  remembers which graphs are folded.
+- **Fold a graph or a process list:** hover it and a small ▾ appears left of its title; click it to
+  fold it down to one line and ▸ to unfold it. A folded graph keeps its value with a small pie of it
+  (the network graph shows a tiny line of the last minute instead); a folded TOP list shows its busiest
+  process. Graphs keep recording while folded, and LoadView remembers what is folded.
 
 All settings are stored in `%APPDATA%\LoadView\settings.ini` (delete it to reset to defaults).
 

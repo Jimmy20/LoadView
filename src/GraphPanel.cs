@@ -79,17 +79,15 @@ namespace LoadView
         public double FixedMax = 0;          // 0 = auto (or 100 for percent graphs)
         public double AlertThreshold = 0;    // 0 = off; when latest sample >= this, the graph turns red
 
-        // Collapsing: a small chevron left of the title, drawn only while the mouse is over the graph,
-        // folds the graph down to its title row (title + value) and back. The overlay owns the state
-        // and remembers it; collapsed, the history keeps being recorded, so unfolding shows the last
-        // minute as usual. Not offered in a band docked at the top or bottom, where every section is
-        // as tall as the band anyway.
-        public bool Collapsed;
-        public bool Collapsible = true;
-        public event EventHandler ToggleRequested;
-        private bool _hover;
-        private bool _pressOnChevron;
-        private Point _pressAt;
+        // Folding (see Fold): the graph shrinks to its title row - title, a small pie of the current
+        // value (a mini line for the network, which has no percentage), and the value. Folded, the
+        // history keeps being recorded, so unfolding shows the last minute as usual. Not offered in a
+        // band docked at the top or bottom, where every section is as tall as the band anyway.
+        public readonly Fold Fold;
+        public bool Collapsed { get { return Fold.Collapsed; } set { Fold.Collapsed = value; } }
+        public bool Collapsible { get { return Fold.Collapsible; } set { Fold.Collapsible = value; } }
+        public event EventHandler ToggleRequested { add { Fold.ToggleRequested += value; } remove { Fold.ToggleRequested -= value; } }
+        public bool OverChevron(Point p) { return Fold.OverChevron(p); }
         // Read from Theme at paint time: a theme switch is then a repaint, not a restart.
         private static Color PanelBack { get { return Theme.PanelBack; } }
         private static Color GridColor { get { return Theme.Grid; } }
@@ -104,6 +102,12 @@ namespace LoadView
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
                      | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             BackColor = PanelBack;
+            // The target is the whole corner left of the title, bigger than the chevron drawn in it.
+            Fold = new Fold(this, delegate
+            {
+                int pad = Pad(), h = TitleFont().Height;
+                return new Rectangle(0, 0, pad + h, pad + h + 2);
+            });
         }
 
         protected override void OnFontChanged(EventArgs e)
@@ -127,35 +131,6 @@ namespace LoadView
             return TitleFont().Height + 2 + 2 * pad;
         }
 
-        // The target is the whole corner left of the title, bigger than the chevron drawn in it.
-        private Rectangle ChevronZone()
-        {
-            int pad = Pad(), h = TitleFont().Height;
-            return new Rectangle(0, 0, pad + h, pad + h + 2);
-        }
-
-        // True where a press means "fold or unfold" rather than "drag the overlay".
-        public bool OverChevron(Point p) { return Collapsible && _hover && ChevronZone().Contains(p); }
-
-        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _hover = true; Invalidate(); }
-        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hover = false; Invalidate(); }
-
-        protected override void OnMouseDown(MouseEventArgs e)
-        {
-            _pressOnChevron = e.Button == MouseButtons.Left && OverChevron(e.Location);
-            _pressAt = e.Location;
-            base.OnMouseDown(e);
-        }
-
-        // A click: pressed and released on the chevron without moving off it.
-        protected override void OnMouseUp(MouseEventArgs e)
-        {
-            bool click = _pressOnChevron && e.Button == MouseButtons.Left && ChevronZone().Contains(e.Location)
-                         && Math.Abs(e.X - _pressAt.X) <= 4 && Math.Abs(e.Y - _pressAt.Y) <= 4;
-            _pressOnChevron = false;
-            base.OnMouseUp(e);
-            if (click && ToggleRequested != null) ToggleRequested(this, EventArgs.Empty);
-        }
 
         public void Add(double value) { Add(value, 0); }
 
@@ -192,19 +167,7 @@ namespace LoadView
             Color seriesB = alert ? AlertColor : Accent2;
 
             // Under the mouse the title makes room for the chevron: ▾ to fold, ▸ to unfold.
-            int tx = pad;
-            if (Collapsible && _hover)
-            {
-                int th = TitleFont().Height;
-                float half = Math.Max(3f, th / 4f), cx = pad + half, cy = pad + th / 2f;
-                PointF[] tri = Collapsed
-                    ? new PointF[] { new PointF(cx - half * 0.6f, cy - half), new PointF(cx + half * 0.7f, cy), new PointF(cx - half * 0.6f, cy + half) }
-                    : new PointF[] { new PointF(cx - half, cy - half * 0.6f), new PointF(cx + half, cy - half * 0.6f), new PointF(cx, cy + half * 0.7f) };
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (SolidBrush b = new SolidBrush(DimColor)) g.FillPolygon(b, tri);
-                g.SmoothingMode = SmoothingMode.Default;
-                tx = pad + (int)(half * 2) + Math.Max(3, th / 4);
-            }
+            int tx = pad + Fold.DrawChevron(g, pad, pad, TitleFont().Height, DimColor);
             TextRenderer.DrawText(g, Title, TitleFont(), new Point(tx, pad),
                 Available ? seriesA : DimColor, TextFormatFlags.NoPadding);
 
@@ -214,6 +177,12 @@ namespace LoadView
             Size vsz = TextRenderer.MeasureText(g, ValueText, Font);
             TextRenderer.DrawText(g, ValueText, Font, new Point(right - vsz.Width, pad),
                 ValueColor, TextFormatFlags.NoPadding);
+
+            if (Collapsed && Collapsible)
+            {
+                DrawFolded(g, right - vsz.Width, pad, seriesA, seriesB);
+                return;
+            }
 
             Rectangle gr = new Rectangle(pad, pad + headerH, r.Width - 2 * pad, r.Height - headerH - 2 * pad);
             if (gr.Width < 4 || gr.Height < 4) return;
@@ -238,6 +207,46 @@ namespace LoadView
             DrawSeries(g, gr, _a, max, seriesA, true, 0);
             if (_two) DrawSeries(g, gr, _b, max, seriesB, false, 1);
             // Nothing is drawn inside the plot area itself — the title/value live in the header above.
+        }
+
+        // The picture a folded graph keeps, just left of its value: a pie of the current share of the
+        // scale for a percentage graph, or the last minute as a small line for the network graph,
+        // whose figures have no 100 % to be a share of.
+        private void DrawFolded(Graphics g, int valueLeft, int top, Color seriesA, Color seriesB)
+        {
+            if (!Available || _count < 1) return;
+            int th = TitleFont().Height;
+            int d = Math.Max(8, th - 3);
+            int gap = Math.Max(4, th / 3);
+            if (!_two)
+            {
+                double max = FixedMax > 0 ? FixedMax : 100.0;
+                Rectangle pie = new Rectangle(valueLeft - gap - d, top + (th - d) / 2, d, d);
+                Fold.DrawPie(g, pie, _a[Capacity - 1] / max, seriesA, Theme.BarTrack);
+                return;
+            }
+            int w = d * 3;
+            Rectangle box = new Rectangle(valueLeft - gap - w, top + (th - d) / 2, w, d);
+            double top2 = FixedMax > 0 ? FixedMax : NiceMax(VisibleMax());
+            int start = Capacity - _count;
+            float denom = (_count > 1) ? (_count - 1) : 1f;
+            SmoothingMode was = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            for (int series = 1; series >= 0; series--)
+            {
+                double[] data = series == 0 ? _a : _b;
+                PointF[] pts = new PointF[_count];
+                for (int i = start; i < Capacity; i++)
+                {
+                    double f = top2 > 0 ? data[i] / top2 : 0;
+                    if (f < 0) f = 0; else if (f > 1) f = 1;
+                    pts[i - start] = new PointF(box.Left + (box.Width - 1) * (i - start) / denom,
+                                                box.Bottom - 1 - (float)(f * (box.Height - 1)));
+                }
+                if (pts.Length >= 2)
+                    using (Pen pen = new Pen(series == 0 ? seriesA : seriesB, 1.2f)) g.DrawLines(pen, pts);
+            }
+            g.SmoothingMode = was;
         }
 
         // The most recent sample (max of both series for the two-series network graph).
