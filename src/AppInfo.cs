@@ -4,11 +4,19 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "3.2.0";
+        public const string Version = "3.3.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "3.3.0",
+            "  - New: TOP GPU - the programs using the GPU most, each by its busiest engine, the",
+            "    way Task Manager counts it. Read from the counters the GPU graph already uses",
+            "  - New: TOP DISK - the programs reading and writing the most, in MB/s. No admin",
+            "    needed; it counts what each program reads and writes, cache hits included",
+            "  - New: how many processes the TOP lists show (1-15), under Drives & processes",
+            "  - The New version page shows the download address as a link under its button",
+            "",
             "3.2.0",
             "  - New: Taskbar meter - a compact, XMeters-style readout right on the taskbar, beside",
             "    the notification icons: CPU, RAM, GPU, CPU temperature, download and upload (disk",

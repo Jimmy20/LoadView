@@ -21,6 +21,8 @@ namespace LoadView
         public const string SecNetTotals = "nettotals";
         public const string SecTopCpu = "topcpu";
         public const string SecTopRam = "topram";
+        public const string SecTopGpu = "topgpu";
+        public const string SecTopDisk = "topdisk";
         public const string SecDrives = "drives";
         public const string SecIp = "ip";
         public const string SecFooter = "footer";
@@ -30,13 +32,15 @@ namespace LoadView
         public static readonly string[] AllSections = new string[]
         {
             SecClock, SecTemps, SecFans, SecCpu, SecGpu, SecMem, SecDisk, SecNet,
-            SecNetTotals, SecTopCpu, SecTopRam, SecDrives, SecIp, SecFooter
+            SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopDisk, SecDrives, SecIp, SecFooter
         };
 
         // Sections added after a release: an existing settings.ini has an order= line without them,
         // and appending would bury them at the bottom. These go in right after the clock instead,
         // which is where they belong by default.
         private static readonly string[] AfterClock = new string[] { SecTemps, SecFans };
+        // Likewise the 3.3.0 process lists go in after TOP RAM, with the other two.
+        private static readonly string[] AfterTopRam = new string[] { SecTopGpu, SecTopDisk };
 
         // window / position
         public bool HasPosition;
@@ -105,6 +109,7 @@ namespace LoadView
 
         // process lists / IP / net-totals text size
         public float ListSize = 11f;
+        public int TopRows = 5;                // rows in each top-process list
         public float IpSize = 11f;
         public float NetTotalsSize = 12f;
 
@@ -182,6 +187,8 @@ namespace LoadView
         public bool ShowNetTotals = true;
         public bool ShowTopCpu = true;
         public bool ShowTopRam = true;
+        public bool ShowTopGpu = true;
+        public bool ShowTopDisk = true;
         public bool ShowDrives = true;
         public bool ShowIp = true;
         public bool ShowFooter = true;
@@ -245,6 +252,8 @@ namespace LoadView
                 case SecNetTotals: return ShowNetTotals;
                 case SecTopCpu: return ShowTopCpu;
                 case SecTopRam: return ShowTopRam;
+                case SecTopGpu: return ShowTopGpu;
+                case SecTopDisk: return ShowTopDisk;
                 case SecDrives: return ShowDrives;
                 case SecIp: return ShowIp;
                 case SecFooter: return ShowFooter;
@@ -267,6 +276,8 @@ namespace LoadView
                 case SecNetTotals: ShowNetTotals = v; break;
                 case SecTopCpu: ShowTopCpu = v; break;
                 case SecTopRam: ShowTopRam = v; break;
+                case SecTopGpu: ShowTopGpu = v; break;
+                case SecTopDisk: ShowTopDisk = v; break;
                 case SecDrives: ShowDrives = v; break;
                 case SecIp: ShowIp = v; break;
                 case SecFooter: ShowFooter = v; break;
@@ -293,6 +304,8 @@ namespace LoadView
                 case SecNetTotals: return "Net totals";
                 case SecTopCpu: return "Top CPU";
                 case SecTopRam: return "Top RAM";
+                case SecTopGpu: return "Top GPU";
+                case SecTopDisk: return "Top disk";
                 case SecDrives: return "Drives";
                 case SecIp: return "IP addresses";
                 case SecFooter: return "Date / weekday";
@@ -388,6 +401,7 @@ namespace LoadView
             s.DriveLabelSize = GetFloat(kv, "drivelabelsize", s.DriveLabelSize);
             s.DriveLabelBold = GetBool(kv, "drivelabelbold", s.DriveLabelBold);
             s.ListSize = GetFloat(kv, "listsize", s.ListSize);
+            s.TopRows = GetInt(kv, "toprows", s.TopRows);
             s.IpSize = GetFloat(kv, "ipsize", s.IpSize);
             s.NetTotalsSize = GetFloat(kv, "nettotalssize", s.NetTotalsSize);
 
@@ -506,6 +520,7 @@ namespace LoadView
             DaySize = C(DaySize, MinBigPt, MaxBigPt);
             DriveLabelSize = C(DriveLabelSize, MinSmallPt, MaxSmallPt);
             ListSize = C(ListSize, MinSmallPt, MaxSmallPt);
+            TopRows = C(TopRows, 1, ProcessSampler.MaxRows);
             IpSize = C(IpSize, MinSmallPt, MaxSmallPt);
             NetTotalsSize = C(NetTotalsSize, MinSmallPt, MaxSmallPt);
             MeterTextSize = C(MeterTextSize, MinMeterPt, MaxMeterPt);
@@ -588,6 +603,7 @@ namespace LoadView
                 l.Add("drivelabelsize=" + F(DriveLabelSize));
                 l.Add("drivelabelbold=" + B(DriveLabelBold));
                 l.Add("listsize=" + F(ListSize));
+                l.Add("toprows=" + TopRows.ToString(CultureInfo.InvariantCulture));
                 l.Add("ipsize=" + F(IpSize));
                 l.Add("nettotalssize=" + F(NetTotalsSize));
 
@@ -771,6 +787,15 @@ namespace LoadView
             {
                 result[c + 1] = SecTemps;
                 result[c + 2] = SecFans;
+            }
+            // The newer process lists follow TOP RAM (or the one before them, once placed) the same way.
+            // Without TOP RAM in the saved order there is no anchor, and they simply go on the end.
+            string after = SecTopRam;
+            foreach (string k in AfterTopRam)
+            {
+                int at = result.IndexOf(after);
+                if (!result.Contains(k) && at >= 0) result.Insert(at + 1, k);
+                if (result.Contains(k)) after = k;
             }
             foreach (string k in AllSections)
                 if (!result.Contains(k)) result.Add(k);

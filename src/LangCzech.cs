@@ -86,6 +86,7 @@ namespace LoadView
             d["Hide the overlay window"] = "Skrýt panel LoadView";
             d["Highlight when hot"] = "Zvýraznit při přehřátí";
             d["Holds the overlay against an edge of the monitor it is on. Left or right, it becomes a full-height sidebar; top or bottom, its sections line up side by side in a band as tall as a graph - at the bottom, right above the taskbar."] = "Přidrží panel u okraje monitoru, na kterém je. Vlevo nebo vpravo z něj bude postranní panel přes celou výšku; nahoře nebo dole se sekce seřadí vedle sebe do pruhu vysokého jako graf – dole přímo nad hlavním panelem.";
+            d["How many processes each list shows: TOP CPU, RAM, GPU and disk."] = "Kolik procesů ukáže každý seznam: TOP CPU, RAM, GPU a disk.";
             d["How often every graph and readout updates. Lower costs more CPU."] = "Jak často se aktualizují všechny grafy a hodnoty. Nižší hodnota stojí víc CPU.";
             d["How often the local IP is re-read. Cheap: no network traffic."] = "Jak často se znovu načte místní IP. Levné: žádný síťový provoz.";
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Jak často se zjišťuje veřejná IP. Položka „Obnovit WAN teď“ v menu to udělá na požádání.";
@@ -148,6 +149,8 @@ namespace LoadView
             d["over the taskbar (Windows did not let it inside)"] = "přes hlavní panel (Windows ho dovnitř nepustil)";
             d["Overall width of the overlay panel."] = "Celková šířka panelu.";
             d["Privacy details"] = "Podrobnosti o soukromí";
+            d["Process lists"] = "Seznamy procesů";
+            d["Processes shown"] = "Počet procesů";
             d["Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate CPU temperature, Windows asks for administrator permission once for the new version."] = "Nový LoadView.exe dejte na místo tohoto; nastavení zůstane. Pokud používáte přesnou teplotu CPU, Windows se u nové verze jednou zeptá na oprávnění správce.";
             d["Read chipset + fan sensors"] = "Číst čipset a ventilátory";
             d["Reading size (pt)"] = "Velikost hodnot (pt)";
@@ -195,7 +198,6 @@ namespace LoadView
             d["Temperatures"] = "Teploty";
             d["TEMPERATURES"] = "TEPLOTY";
             d["Text size (pt)"] = "Velikost textu (pt)";
-            d["Text size of both top-process lists."] = "Velikost textu obou seznamů procesů.";
             d["Text size of the big clock."] = "Velikost textu velkých hodin.";
             d["Text size of the date line."] = "Velikost textu řádku s datem.";
             d["Text size of the drive labels."] = "Velikost textu popisků jednotek.";
@@ -203,6 +205,7 @@ namespace LoadView
             d["Text size of the readings. Shared with Fans."] = "Velikost textu hodnot. Společné se stránkou Ventilátory.";
             d["Text size of the session download/upload totals."] = "Velikost textu součtů stahování/odesílání za relaci.";
             d["Text size of the tile labels. Shared with Fans."] = "Velikost textu popisků dlaždic. Společné se stránkou Ventilátory.";
+            d["Text size of the top-process lists."] = "Velikost textu seznamů procesů.";
             d["Text size of the weekday line."] = "Velikost textu řádku se dnem v týdnu.";
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Jazyk názvu dne v týdnu. Samotné datum se vždy zobrazuje jako dd.MM.yyyy.";
@@ -218,6 +221,9 @@ namespace LoadView
             d["Tiles per row"] = "Dlaždic na řádek";
             d["To show the real CPU temperature, LoadView needs two things: the small hardware-sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs with system rights — the CPU's temperature register cannot be read without them."] = "K zobrazení skutečné teploty CPU potřebuje LoadView dvě věci: malý ovladač hardwarových senzorů PawnIO (zdarma, open source, digitálně podepsaný) a čtecí komponentu, která běží se systémovými právy — bez nich nejde registr teploty CPU přečíst.";
             d["Top"] = "Nahoře";
+            d["TOP DISK"] = "TOP DISK";
+            d["Top disk"] = "Top disk";
+            d["TOP DISK counts what each program reads and writes, files served from the cache included, so it can run higher than the DISK graph."] = "TOP DISK počítá, co který program čte a zapisuje, včetně souborů z mezipaměti, takže může ukazovat víc než graf DISK.";
             d["Total"] = "Celkem";
             d["Totals text size (pt)"] = "Velikost součtů (pt)";
             d["Turn a disk reading red from this temperature upwards. Drives run cooler than chips and mind heat more, so this belongs well below the CPU figure."] = "Údaj disku zčervená od této teploty výš. Disky běží chladněji než čipy a teplo jim vadí víc, takže sem patří hodnota výrazně nižší než u CPU.";

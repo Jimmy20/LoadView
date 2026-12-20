@@ -318,14 +318,16 @@ namespace LoadView
         }
     }
 
-    // Header + up to 5 "name   value" rows. Used for Top CPU and Top RAM.
+    internal enum ListValue { Percent, Bytes, Rate }
+
+    // Header + "name   value" rows. Used for the top-process lists: CPU, RAM, GPU and disk.
     internal sealed class ListPanel : InfoPanelBase
     {
         public string Header = "";
         public ProcEntry[] Rows = new ProcEntry[0];
-        public bool IsBytes;   // true: value is RAM bytes; false: value is CPU percent
+        public ListValue Kind = ListValue.Percent;   // CPU and GPU %, RAM bytes, disk bytes per second
         public float TextSize = 9f;
-        private const int MaxRows = 5;
+        public int MaxRows = 5;                      // Settings -> Drives & processes -> Processes shown
 
         private Font _hdr, _row;
         private float _builtRow = -1;
@@ -368,8 +370,7 @@ namespace LoadView
             {
                 int y = hh + i * lh;
                 if (y + lh > Height) break;   // a band shorter than five rows shows as many as fit, whole
-                string val = IsBytes ? Bytes(rows[i].Value)
-                                     : string.Format(CultureInfo.InvariantCulture, "{0:0}%", rows[i].Value);
+                string val = Value(rows[i].Value);
                 Size vsz = TextRenderer.MeasureText(g, val, _row);
                 Rectangle vr = new Rectangle(pad + contentW - vsz.Width, y, vsz.Width, lh);
                 Rectangle nr = new Rectangle(pad, y, contentW - vsz.Width - 6, lh);
@@ -378,6 +379,19 @@ namespace LoadView
                 TextRenderer.DrawText(g, val, _row, vr, TextColor,
                     TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
+        }
+
+        private string Value(double v)
+        {
+            switch (Kind)
+            {
+                case ListValue.Bytes: return Bytes(v);
+                case ListValue.Rate:
+                    if (v >= 1e6) return string.Format(CultureInfo.InvariantCulture, "{0:0.0} MB/s", v / 1e6);
+                    if (v >= 1e3) return string.Format(CultureInfo.InvariantCulture, "{0:0} kB/s", v / 1e3);
+                    return string.Format(CultureInfo.InvariantCulture, "{0:0} B/s", v);
+            }
+            return string.Format(CultureInfo.InvariantCulture, "{0:0}%", v);
         }
 
         protected override void Dispose(bool disposing)

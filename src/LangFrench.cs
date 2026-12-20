@@ -86,6 +86,7 @@ namespace LoadView
             d["Hide the overlay window"] = "Masquer le panneau";
             d["Highlight when hot"] = "Signaler si chaud";
             d["Holds the overlay against an edge of the monitor it is on. Left or right, it becomes a full-height sidebar; top or bottom, its sections line up side by side in a band as tall as a graph - at the bottom, right above the taskbar."] = "Maintient le panneau contre un bord de l'écran où il se trouve. À gauche ou à droite, il devient une barre latérale pleine hauteur ; en haut ou en bas, ses sections s'alignent côte à côte dans une bande aussi haute qu'un graphique – en bas, juste au-dessus de la barre des tâches.";
+            d["How many processes each list shows: TOP CPU, RAM, GPU and disk."] = "Nombre de processus affichés par chaque liste : TOP CPU, RAM, GPU et disque.";
             d["How often every graph and readout updates. Lower costs more CPU."] = "Fréquence de mise à jour des graphiques et valeurs. Plus bas coûte plus de CPU.";
             d["How often the local IP is re-read. Cheap: no network traffic."] = "Fréquence de relecture de l'IP locale. Peu coûteux : aucun trafic réseau.";
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Fréquence de recherche de l'IP publique. « Actualiser le WAN » dans le menu le fait à la demande.";
@@ -148,6 +149,8 @@ namespace LoadView
             d["over the taskbar (Windows did not let it inside)"] = "par-dessus la barre des tâches (Windows ne l'a pas laissé entrer)";
             d["Overall width of the overlay panel."] = "Largeur totale du panneau.";
             d["Privacy details"] = "Détails sur la confidentialité";
+            d["Process lists"] = "Listes de processus";
+            d["Processes shown"] = "Processus affichés";
             d["Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate CPU temperature, Windows asks for administrator permission once for the new version."] = "Remplacez ce LoadView.exe par le nouveau ; vos réglages sont conservés. Si vous utilisez la température CPU précise, Windows demandera une fois l'autorisation administrateur pour la nouvelle version.";
             d["Read chipset + fan sensors"] = "Lire chipset et ventilos";
             d["Reading size (pt)"] = "Taille des valeurs (pt)";
@@ -195,7 +198,6 @@ namespace LoadView
             d["Temperatures"] = "Températures";
             d["TEMPERATURES"] = "TEMPÉRATURES";
             d["Text size (pt)"] = "Taille du texte (pt)";
-            d["Text size of both top-process lists."] = "Taille du texte des deux listes de processus.";
             d["Text size of the big clock."] = "Taille du texte de la grande horloge.";
             d["Text size of the date line."] = "Taille du texte de la ligne de date.";
             d["Text size of the drive labels."] = "Taille du texte des libellés des lecteurs.";
@@ -203,6 +205,7 @@ namespace LoadView
             d["Text size of the readings. Shared with Fans."] = "Taille du texte des valeurs. Partagé avec Ventilateurs.";
             d["Text size of the session download/upload totals."] = "Taille du texte des totaux de téléchargement/envoi de la session.";
             d["Text size of the tile labels. Shared with Fans."] = "Taille du texte des libellés des tuiles. Partagé avec Ventilateurs.";
+            d["Text size of the top-process lists."] = "Taille du texte des listes de processus.";
             d["Text size of the weekday line."] = "Taille du texte de la ligne du jour.";
             d["The graph goes red at or above this value."] = "Le graphique passe au rouge à partir de cette valeur.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Langue du nom du jour. La date elle-même s'affiche toujours au format dd.MM.yyyy.";
@@ -218,6 +221,9 @@ namespace LoadView
             d["Tiles per row"] = "Tuiles par ligne";
             d["To show the real CPU temperature, LoadView needs two things: the small hardware-sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs with system rights — the CPU's temperature register cannot be read without them."] = "Pour afficher la vraie température du CPU, LoadView a besoin de deux choses : le petit pilote de capteurs matériels PawnIO (gratuit, open source, signé numériquement) et un lecteur qui s'exécute avec les droits système — sans eux, le registre de température du CPU est illisible.";
             d["Top"] = "En haut";
+            d["TOP DISK"] = "TOP DISQUE";
+            d["Top disk"] = "Top disque";
+            d["TOP DISK counts what each program reads and writes, files served from the cache included, so it can run higher than the DISK graph."] = "TOP DISQUE compte ce que chaque programme lit et écrit, fichiers servis depuis le cache compris, et peut donc dépasser le graphique DISQUE.";
             d["Total"] = "Total";
             d["Totals text size (pt)"] = "Taille des totaux (pt)";
             d["Turn a disk reading red from this temperature upwards. Drives run cooler than chips and mind heat more, so this belongs well below the CPU figure."] = "La valeur d'un disque passe au rouge à partir de cette température. Les disques chauffent moins que les puces et supportent moins la chaleur : ce seuil doit être bien inférieur à celui du CPU.";

@@ -43,7 +43,7 @@ namespace LoadView
 
         // controls
         private NumericUpDown _width, _graphH, _driveH, _refreshMs, _clockSize, _dateSize, _daySize,
-            _driveLblSize, _listSize, _ipSize, _netTotalsSize, _ipLanSec, _ipWanSec,
+            _driveLblSize, _listSize, _topRows, _ipSize, _netTotalsSize, _ipLanSec, _ipWanSec,
             _tileH, _tileCols, _tileLabel, _tileValue;
         private CheckedListBox _tiles, _fans;
         private Label _fansEmptyHint, _fansNeedDriver;
@@ -297,7 +297,26 @@ namespace LoadView
                 catch (Exception ex) { Log.Write("open release page", ex); }
             };
             _panel.Controls.Add(get);
-            _y += 40;
+            _y += 36;
+
+            // The address itself as well, so it is plain where the button goes.
+            LinkLabel link = new LinkLabel();
+            link.Text = url;
+            link.AutoSize = false;
+            link.AutoEllipsis = true;
+            link.UseMnemonic = false;
+            link.LinkColor = Accent;
+            link.ActiveLinkColor = Accent;
+            link.VisitedLinkColor = Accent;
+            link.SetBounds(LabelX, _y, HintW, 20);
+            Tip(link, "Opens the release on GitHub in your browser.");
+            link.LinkClicked += delegate
+            {
+                try { System.Diagnostics.Process.Start(url); }
+                catch (Exception ex) { Log.Write("open release page", ex); }
+            };
+            _panel.Controls.Add(link);
+            _y += 28;
             Hint("Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate "
                 + "CPU temperature, Windows asks for administrator permission once for the new version.");
 
@@ -564,9 +583,13 @@ namespace LoadView
                 (int)_working.DriveLabelSize, "Text size of the drive labels.");
             _driveLblBold = AddCheck("Label bold", _working.DriveLabelBold, "Draw the drive labels in bold.");
 
-            GroupHeader("Top CPU / Top RAM");
+            GroupHeader("Process lists");
+            _topRows = AddNum("Processes shown", 1, ProcessSampler.MaxRows, _working.TopRows,
+                "How many processes each list shows: TOP CPU, RAM, GPU and disk.");
             _listSize = AddNum("Text size (pt)", (int)Settings.MinSmallPt, (int)Settings.MaxSmallPt,
-                (int)_working.ListSize, "Text size of both top-process lists.");
+                (int)_working.ListSize, "Text size of the top-process lists.");
+            Hint("TOP DISK counts what each program reads and writes, files served from the cache included, "
+                + "so it can run higher than the DISK graph.");
         }
 
         private void BuildNetwork()
@@ -1112,6 +1135,7 @@ namespace LoadView
             _working.DriveLabelSize = (float)_driveLblSize.Value;
             _working.DriveLabelBold = _driveLblBold.Checked;
             _working.ListSize = (float)_listSize.Value;
+            _working.TopRows = (int)_topRows.Value;
             _working.IpSize = (float)_ipSize.Value;
 
             _working.TempTiles = ListFrom(_tiles);

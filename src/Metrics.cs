@@ -226,12 +226,25 @@ namespace LoadView
             new Dictionary<EngKey, double>(EngKeyComparer.Instance);
         private readonly Dictionary<int, double> _physMax = new Dictionary<int, double>();
 
+        // Per process: its busiest engine, the way Task Manager's GPU column counts it. Filled from the
+        // same instances as the headline figure, so the TOP GPU list costs no extra counter query.
+        private readonly Dictionary<int, double> _gpuPid = new Dictionary<int, double>();
+
+        public Dictionary<int, double> GpuByProcess() { return new Dictionary<int, double>(_gpuPid); }
+
         private double ComputeGpu(List<NamedValue> items)
         {
             _engSums.Clear();
+            _gpuPid.Clear();
             foreach (NamedValue nv in items)
             {
                 string name = nv.Name == null ? "" : nv.Name;
+                int pid = ParseIndex(name, "pid_");
+                if (pid > 0 && nv.Value > 0)
+                {
+                    double top;
+                    if (!_gpuPid.TryGetValue(pid, out top) || nv.Value > top) _gpuPid[pid] = nv.Value;
+                }
                 EngKey k;
                 k.Name = name;
                 k.Phys = ParseIndex(name, "phys_");

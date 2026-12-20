@@ -51,7 +51,7 @@ namespace LoadView
         private ClockPanel _clock;
         private GraphPanel _cpu, _gpu, _ram, _disk, _net;
         private NetTotalsPanel _netTotals;
-        private ListPanel _topCpu, _topRam;
+        private ListPanel _topCpu, _topRam, _topGpu, _topDisk;
         private DrivesPanel _drives;
         private TilePanel _tempTiles, _fanTiles;
         private string _tileSig = "";     // relayout only when the set of tiles changes
@@ -173,8 +173,10 @@ namespace LoadView
             _net.Percent = false;
 
             _netTotals = new NetTotalsPanel();
-            _topCpu = new ListPanel(); _topCpu.Header = "TOP CPU"; _topCpu.IsBytes = false;
-            _topRam = new ListPanel(); _topRam.Header = "TOP RAM"; _topRam.IsBytes = true;
+            _topCpu = new ListPanel(); _topCpu.Header = "TOP CPU"; _topCpu.Kind = ListValue.Percent;
+            _topRam = new ListPanel(); _topRam.Header = "TOP RAM"; _topRam.Kind = ListValue.Bytes;
+            _topGpu = new ListPanel(); _topGpu.Header = "TOP GPU"; _topGpu.Kind = ListValue.Percent;
+            _topDisk = new ListPanel(); _topDisk.Header = "TOP DISK"; _topDisk.Kind = ListValue.Rate;
             _drives = new DrivesPanel();
             _ip = new IpPanel();
             _footer = new FooterPanel();
@@ -186,7 +188,7 @@ namespace LoadView
             Control[] all = new Control[]
             {
                 _clock, _tempTiles, _fanTiles, _cpu, _gpu, _ram, _disk, _net,
-                _netTotals, _topCpu, _topRam, _drives, _ip, _footer
+                _netTotals, _topCpu, _topRam, _topGpu, _topDisk, _drives, _ip, _footer
             };
             foreach (Control c in all)
             {
@@ -216,6 +218,8 @@ namespace LoadView
                 case Settings.SecNetTotals: return _netTotals;
                 case Settings.SecTopCpu: return _topCpu;
                 case Settings.SecTopRam: return _topRam;
+                case Settings.SecTopGpu: return _topGpu;
+                case Settings.SecTopDisk: return _topDisk;
                 case Settings.SecDrives: return _drives;
                 case Settings.SecIp: return _ip;
                 case Settings.SecFooter: return _footer;
@@ -686,6 +690,8 @@ namespace LoadView
             _fanTiles.Header = Lang.T("FANS (RPM)");
             _topCpu.Header = Lang.T("TOP CPU");
             _topRam.Header = Lang.T("TOP RAM");
+            _topGpu.Header = Lang.T("TOP GPU");
+            _topDisk.Header = Lang.T("TOP DISK");
             _cpu.Title = Lang.T("CPU");
             _gpu.Title = Lang.T("GPU");
             _ram.Title = Lang.T("MEM");
@@ -716,8 +722,11 @@ namespace LoadView
             _drives.LabelSize = _settings.DriveLabelSize;
             _drives.LabelBold = _settings.DriveLabelBold;
 
-            _topCpu.TextSize = _settings.ListSize;
-            _topRam.TextSize = _settings.ListSize;
+            foreach (ListPanel lp in new ListPanel[] { _topCpu, _topRam, _topGpu, _topDisk })
+            {
+                lp.TextSize = _settings.ListSize;
+                lp.MaxRows = _settings.TopRows;
+            }
             _ip.TextSize = _settings.IpSize;
 
             _cpu.Accent = _settings.CpuColor;  _cpu.FixedMax = _settings.CpuMax;  _cpu.AlertThreshold = _settings.CpuAlert;
@@ -1030,6 +1039,8 @@ namespace LoadView
                 case Settings.SecNetTotals: return _netTotals.PreferredHeight();
                 case Settings.SecTopCpu: return _topCpu.PreferredHeight();
                 case Settings.SecTopRam: return _topRam.PreferredHeight();
+                case Settings.SecTopGpu: return _topGpu.PreferredHeight();
+                case Settings.SecTopDisk: return _topDisk.PreferredHeight();
                 case Settings.SecDrives: return _drives.ContentHeight(driveCount);
                 case Settings.SecIp: return _ip.PreferredHeight();
                 case Settings.SecFooter: return _footer.PreferredHeight();
@@ -1498,6 +1509,12 @@ namespace LoadView
 
             _topCpu.Rows = _procs.TopCpu(); _topCpu.Invalidate();
             _topRam.Rows = _procs.TopRam(); _topRam.Invalidate();
+            _topDisk.Rows = _procs.TopDisk(); _topDisk.Invalidate();
+            if (_settings.ShowTopGpu)
+            {
+                _topGpu.Rows = _procs.TopByPid(_sampler.GpuByProcess(), 100.0);
+                _topGpu.Invalidate();
+            }
 
             _ip.Lan = _sysinfo.InternalIp();
             _ip.Wan = _sysinfo.ExternalIp();

@@ -289,7 +289,6 @@ T = {
 "Temperatures": ("Teploty", "Temperaturas", "Temperaturen", "Températures", "Temperature"),
 "TEMPERATURES": ("TEPLOTY", "TEMPERATURAS", "TEMPERATUREN", "TEMPÉRATURES", "TEMPERATURE"),
 "Text size (pt)": ("Velikost textu (pt)", "Tamaño de texto (pt)", "Textgröße (pt)", "Taille du texte (pt)", "Dimensione testo (pt)"),
-"Text size of both top-process lists.": ("Velikost textu obou seznamů procesů.", "Tamaño del texto de ambas listas de procesos.", "Textgröße beider Prozesslisten.", "Taille du texte des deux listes de processus.", "Dimensione del testo di entrambi gli elenchi di processi."),
 "Text size of the big clock.": ("Velikost textu velkých hodin.", "Tamaño del texto del reloj grande.", "Textgröße der großen Uhr.", "Taille du texte de la grande horloge.", "Dimensione del testo dell'orologio grande."),
 "Text size of the date line.": ("Velikost textu řádku s datem.", "Tamaño del texto de la línea de fecha.", "Textgröße der Datumszeile.", "Taille du texte de la ligne de date.", "Dimensione del testo della riga della data."),
 "Text size of the drive labels.": ("Velikost textu popisků jednotek.", "Tamaño del texto de las etiquetas de unidad.", "Textgröße der Laufwerksbezeichnungen.", "Taille du texte des libellés des lecteurs.", "Dimensione del testo delle etichette delle unità."),
@@ -454,6 +453,24 @@ T = {
 "GPU temperature": ("Teplota GPU", "Temperatura de GPU", "GPU-Temperatur", "Température GPU", "Temperatura GPU"),
 "Download speed": ("Rychlost stahování", "Velocidad de descarga", "Download-Geschwindigkeit", "Débit descendant", "Velocità di download"),
 "Upload speed": ("Rychlost odesílání", "Velocidad de subida", "Upload-Geschwindigkeit", "Débit montant", "Velocità di upload"),
+# ---- process lists (3.3.0) ----
+"TOP DISK": ("TOP DISK", "TOP DISCO", "TOP DISK", "TOP DISQUE", "TOP DISCO"),
+"Top disk": ("Top disk", "Top disco", "Top Datenträger", "Top disque", "Top disco"),
+"Process lists": ("Seznamy procesů", "Listas de procesos", "Prozesslisten", "Listes de processus", "Elenchi dei processi"),
+"Processes shown": ("Počet procesů", "Procesos mostrados", "Angezeigte Prozesse", "Processus affichés", "Processi mostrati"),
+"How many processes each list shows: TOP CPU, RAM, GPU and disk.": (
+  "Kolik procesů ukáže každý seznam: TOP CPU, RAM, GPU a disk.",
+  "Cuántos procesos muestra cada lista: TOP CPU, RAM, GPU y disco.",
+  "Wie viele Prozesse jede Liste zeigt: TOP CPU, RAM, GPU und Datenträger.",
+  "Nombre de processus affichés par chaque liste : TOP CPU, RAM, GPU et disque.",
+  "Quanti processi mostra ogni elenco: TOP CPU, RAM, GPU e disco."),
+"Text size of the top-process lists.": ("Velikost textu seznamů procesů.", "Tamaño del texto de las listas de procesos.", "Textgröße der Prozesslisten.", "Taille du texte des listes de processus.", "Dimensione del testo degli elenchi dei processi."),
+"TOP DISK counts what each program reads and writes, files served from the cache included, so it can run higher than the DISK graph.": (
+  "TOP DISK počítá, co který program čte a zapisuje, včetně souborů z mezipaměti, takže může ukazovat víc než graf DISK.",
+  "TOP DISCO cuenta lo que cada programa lee y escribe, incluidos los archivos servidos desde la caché, así que puede superar al gráfico DISCO.",
+  "TOP DISK zählt, was jedes Programm liest und schreibt, auch aus dem Cache bediente Dateien; daher kann es über dem DISK-Diagramm liegen.",
+  "TOP DISQUE compte ce que chaque programme lit et écrit, fichiers servis depuis le cache compris, et peut donc dépasser le graphique DISQUE.",
+  "TOP DISCO conta ciò che ogni programma legge e scrive, compresi i file serviti dalla cache, quindi può superare il grafico DISCO."),
 # ---- new-version check (3.2.0) ----
 "New version": ("Nová verze", "Nueva versión", "Neue Version", "Nouvelle version", "Nuova versione"),
 "New version available": ("K dispozici je nová verze", "Hay una nueva versión", "Neue Version verfügbar", "Nouvelle version disponible", "Nuova versione disponibile"),
@@ -545,8 +562,8 @@ T = {
 }
 
 # Deliberately the same in every language.
-IDENTITY = {"CPU", "GPU", "IP", "OK", "Auto", "TOP CPU", "TOP RAM", "Top CPU", "Top RAM",
-            "Top CPU / Top RAM", "English", "Čeština", "Español", "Deutsch", "Français", "Italiano",
+IDENTITY = {"CPU", "GPU", "IP", "OK", "Auto", "TOP CPU", "TOP RAM", "TOP GPU", "Top CPU", "Top RAM", "Top GPU",
+            "English", "Čeština", "Español", "Deutsch", "Français", "Italiano",
             "°C  Celsius", "°F  Fahrenheit"}
 
 LANGS = [("Czech", 0), ("Spanish", 1), ("German", 2), ("French", 3), ("Italian", 4)]

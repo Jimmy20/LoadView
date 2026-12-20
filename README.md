@@ -77,7 +77,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   selected unit; the NET graph's download / upload colours are here too.
 - **Clock & date** — show-seconds; size + colour for clock/date/weekday; **bold** toggles for
   date and weekday; the weekday's language.
-- **Drives & processes** — drive row height, label size + bold; Top CPU/RAM text size.
+- **Drives & processes** — drive row height, label size + bold; how many processes the TOP lists
+  show, and their text size.
 - **Network & IP** — unit (**MB/s** bytes or **Mbps** bits); net-totals text size; IP text size;
   **LAN / WAN IP refresh** intervals (seconds); public IP on/off; **show WAN country** and
   **flag** under the public IP (off by default).
@@ -174,8 +175,10 @@ and `SIGN_PFX_PASSWORD`; otherwise that step is skipped.
 | DISK        | % active time across **all** disks + `R / W MB/s`                    |
 | NET         | down + up graph, in MB/s or Mbps                                      |
 | Net totals  | session download / upload volume, e.g. `Total ↓ 1.2 GB  ↑ 350 MB`     |
-| Top CPU     | top 5 processes by CPU (aggregated by name)                           |
-| Top RAM     | top 5 processes by memory                                             |
+| Top CPU     | top processes by CPU (aggregated by name; 5 by default, 1–15)         |
+| Top RAM     | top processes by memory                                               |
+| Top GPU     | top processes by GPU, each by its busiest engine, as Task Manager counts it |
+| Top disk    | top processes by disk read + write (MB/s) — what each program reads and writes, cache hits included, so it can exceed the DISK graph |
 | Drives      | per drive: usage bar (red ≥90%), used/total, **free space** on the right; includes mapped network drives |
 | IP          | `LAN:` internal + `WAN:` public address, optionally with the WAN country + flag |
 | Date        | `29.06.2026` then the weekday below                                   |
