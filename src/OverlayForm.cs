@@ -51,7 +51,7 @@ namespace LoadView
         private ClockPanel _clock;
         private GraphPanel _cpu, _gpu, _ram, _disk, _net;
         private NetTotalsPanel _netTotals;
-        private ListPanel _topCpu, _topRam, _topGpu, _topDisk;
+        private ListPanel _topCpu, _topRam, _topGpu, _topDisk, _topNet;
         private DrivesPanel _drives;
         private TilePanel _tempTiles, _fanTiles;
         private string _tileSig = "";     // relayout only when the set of tiles changes
@@ -177,6 +177,7 @@ namespace LoadView
             _topRam = new ListPanel(); _topRam.Header = "TOP RAM"; _topRam.Kind = ListValue.Bytes;
             _topGpu = new ListPanel(); _topGpu.Header = "TOP GPU"; _topGpu.Kind = ListValue.Percent;
             _topDisk = new ListPanel(); _topDisk.Header = "TOP DISK"; _topDisk.Kind = ListValue.Rate;
+            _topNet = new ListPanel(); _topNet.Header = "TOP NET"; _topNet.Kind = ListValue.Net;
             _drives = new DrivesPanel();
             _ip = new IpPanel();
             _footer = new FooterPanel();
@@ -195,7 +196,7 @@ namespace LoadView
             Control[] all = new Control[]
             {
                 _clock, _tempTiles, _fanTiles, _cpu, _gpu, _ram, _disk, _net,
-                _netTotals, _topCpu, _topRam, _topGpu, _topDisk, _drives, _ip, _footer
+                _netTotals, _topCpu, _topRam, _topGpu, _topDisk, _topNet, _drives, _ip, _footer
             };
             foreach (Control c in all)
             {
@@ -227,6 +228,7 @@ namespace LoadView
                 case Settings.SecTopRam: return _topRam;
                 case Settings.SecTopGpu: return _topGpu;
                 case Settings.SecTopDisk: return _topDisk;
+                case Settings.SecTopNet: return _topNet;
                 case Settings.SecDrives: return _drives;
                 case Settings.SecIp: return _ip;
                 case Settings.SecFooter: return _footer;
@@ -418,6 +420,7 @@ namespace LoadView
             }
             finally { _inSettings = false; _openSettings = null; }
             ApplyOverlayVisibility();   // "Hide the overlay window" waits for the dialog to close
+            if (_helperEngaged && NeedsSetup()) PromptAndSetup();   // so does asking for a setup
         }
 
         // On the checker's worker thread.
@@ -731,6 +734,7 @@ namespace LoadView
             _topRam.Header = Lang.T("TOP RAM");
             _topGpu.Header = Lang.T("TOP GPU");
             _topDisk.Header = Lang.T("TOP DISK");
+            _topNet.Header = Lang.T("TOP NET");
             _cpu.Title = Lang.T("CPU");
             _gpu.Title = Lang.T("GPU");
             _ram.Title = Lang.T("MEM");
@@ -761,7 +765,8 @@ namespace LoadView
             _drives.LabelSize = _settings.DriveLabelSize;
             _drives.LabelBold = _settings.DriveLabelBold;
 
-            foreach (ListPanel lp in new ListPanel[] { _topCpu, _topRam, _topGpu, _topDisk })
+            _topNet.Bits = !_settings.NetUnitBytes;
+            foreach (ListPanel lp in new ListPanel[] { _topCpu, _topRam, _topGpu, _topDisk, _topNet })
             {
                 lp.TextSize = _settings.ListSize;
                 lp.MaxRows = _settings.TopRows;
@@ -802,22 +807,21 @@ namespace LoadView
             _tempTiles.HotDiskC = _settings.TempHotDiskC;
             _tempTiles.HotOtherC = _settings.TempHotOtherC;
 
-            // The helper reads this on startup, so a change only takes effect when it restarts —
-            // hence clearing the heartbeat to make it exit and come back.
+            // The helper reads this when it opens the sensors, so a change only takes effect when it
+            // restarts.
             //
             // The first pass always writes the flag, even when the setting matches the field's
             // initial value: otherwise a flag file left behind by a crash (or by an earlier session
             // that had the option on) would keep the helper probing hardware the settings say to
-            // leave alone.
+            // leave alone. (It is also rewritten with every heartbeat - see SyncHelperFlags.)
             if (!_wideSensorsSynced || _wideSensorsApplied != _settings.WideSensors)
             {
                 _wideSensorsSynced = true;
                 _wideSensorsApplied = _settings.WideSensors;
                 TempIpc.SetWideSensors(_settings.WideSensors);
-                if (_helperEngaged)
+                if (_helperEngaged && _engagedTemp)
                 {
-                    TempIpc.ClearHeartbeat();
-                    _lastTaskRunUtc = DateTime.MinValue;   // let OnTick start it again promptly
+                    RestartHelper();
                     if (!_settings.WideSensors) _sampler.ClearExtraSensors();
                 }
             }
@@ -849,99 +853,290 @@ namespace LoadView
             UpdateHelper();
         }
 
-        // ---------- accurate CPU temp helper (opt-in, PawnIO + scheduled task) ----------
+        // ---------- the helper: accurate CPU temperature and TOP NET (opt-in, scheduled task) ----------
+        //
+        // Both jobs need administrator rights - the temperature for the PawnIO driver, TOP NET to start
+        // an event trace - so both run in the same helper, a SYSTEM task set up once with one UAC
+        // prompt. The overlay itself never runs elevated: it asks for a job through a flag file,
+        // keeps the helper alive with a heartbeat, and reads what it publishes.
 
-        private bool _helperEngaged;      // driver path active this session
-        private bool _setupPrompted;      // asked to install PawnIO this session
-        private bool _pawnReady;          // cached: PawnIO installed + task registered
+        private bool _helperEngaged;      // some job is wanted this session
+        private bool _engagedTemp, _engagedNet;
+        private bool _promptedTemp, _promptedNet;   // asked for the setup this session, per job
+        private bool _tempReady, _netReady;         // cached: set up for that job (temperature implies TOP NET)
+        private DateTime _setupLaunchedUtc = DateTime.MinValue;   // a setup we started may still be running
         private DateTime _lastReadyCheckUtc = DateTime.MinValue;
         private DateTime _lastTaskRunUtc = DateTime.MinValue;
         private DateTime _lastHeartbeatUtc = DateTime.MinValue;
         private DateTime _lastTempReadUtc = DateTime.MinValue;
+        private DateTime _lastNetReadUtc = DateTime.MinValue;
+        private DateTime _helperRestartUtc = DateTime.MinValue;  // set while a restart is pending
         private int _readyChecks;         // drives the Ready() back-off
         private bool _wideSensorsApplied; // last value pushed to the helper's request flag
         private bool _wideSensorsSynced;  // false until the flag file has been made to match once
+
+        // TOP NET's latest reading: received/sent bytes per second by process ID, or why there is none.
+        private Dictionary<int, double[]> _netRates;
+        private int _netError;
 
         // How old a published reading may be before it is ignored. Generous on purpose: the reader
         // publishes every ~2 s but can miss a cycle, and a tile that disappears for a few seconds is
         // worse than one showing a value a few seconds old.
         private const double SensorMaxAgeSec = 30.0;
+        // Network rates are only worth showing while they are current: the helper writes them every
+        // second.
+        private const double NetMaxAgeSec = 5.0;
 
-        // Engage/disengage the driver path to match the AccurateCpuTempDriver setting.
+        private bool WantTemp { get { return _settings.AccurateCpuTempDriver; } }
+        private bool WantNet { get { return _settings.ShowTopNet; } }
+
+        // Something wanted can run now.
+        private bool HelperUsable() { return (WantTemp && _tempReady) || (WantNet && _netReady); }
+        // Something wanted still waits for its setup.
+        private bool NeedsSetup() { return (WantTemp && !_tempReady) || (WantNet && !_netReady); }
+
+        // Engage/disengage the helper to match the settings.
         private void UpdateHelper()
         {
-            if (_settings.AccurateCpuTempDriver)
+            bool temp = WantTemp, net = WantNet;
+            // Switching a job off and on again asks for its setup again, if it is still missing.
+            if (!temp) _promptedTemp = false;
+            if (!net) { _promptedNet = false; _netRates = null; _netError = 0; }
+
+            if (temp || net)
             {
-                if (!_helperEngaged)
-                {
-                    _helperEngaged = true;
-                    TempIpc.WriteHeartbeat();
-                    EngageDriver();
-                }
+                bool changed = !_helperEngaged || temp != _engagedTemp || net != _engagedNet;
+                _helperEngaged = true;
+                _engagedTemp = temp;
+                _engagedNet = net;
+                if (changed) EngageHelper();
             }
             else if (_helperEngaged)
             {
                 _helperEngaged = false;
+                _engagedTemp = _engagedNet = false;
+                TempIpc.SetWants(false, false);
                 TempIpc.ClearHeartbeat();   // helper self-exits within a few seconds
             }
         }
 
-        private void EngageDriver()
+        private void EngageHelper()
         {
-            _pawnReady = PawnIoSetup.Ready();
+            CheckHelperReady();
             _lastReadyCheckUtc = DateTime.UtcNow;
-            if (_pawnReady)
+            _readyChecks = 0;
+            if (HelperUsable()) KickHelper();   // no UAC — runs elevated via the task
+            // Not over the open Settings dialog, whose checkboxes apply live: OpenSettings asks once
+            // it has closed with OK, and a Cancel never asks at all.
+            if (NeedsSetup() && !_inSettings) PromptAndSetup();
+        }
+
+        private void CheckHelperReady()
+        {
+            _tempReady = WantTemp && PawnIoSetup.Ready(true);
+            _netReady = _tempReady || (WantNet && PawnIoSetup.Ready(false));
+        }
+
+        // Tell the helper what to do. Only jobs that are set up: a request the helper cannot serve
+        // would only fill its log. Rewritten with every heartbeat, because setup wipes the folder.
+        private void SyncHelperFlags()
+        {
+            TempIpc.SetWants(WantTemp && _tempReady, WantNet && _netReady);
+            TempIpc.SetWideSensors(_settings.WideSensors);
+        }
+
+        private void KickHelper()
+        {
+            SyncHelperFlags();
+            TempIpc.WriteHeartbeat();
+            _lastHeartbeatUtc = _lastTaskRunUtc = DateTime.UtcNow;
+            PawnIoSetup.RunHelperTask();
+        }
+
+        // Stop the helper and start it again a moment later. Without the pause the next heartbeat
+        // could land before the old helper noticed the missing one, and it would carry on unchanged.
+        private void RestartHelper()
+        {
+            TempIpc.ClearHeartbeat();
+            _helperRestartUtc = DateTime.UtcNow.AddSeconds(2);
+        }
+
+        // One-time, one-UAC setup: stage the helper into an admin-only folder and register the SYSTEM
+        // task that runs it - and for the temperature also install the PawnIO driver and the sensor
+        // library. A temperature setup covers TOP NET too.
+        private void PromptAndSetup()
+        {
+            // Each job is offered once per session. A temperature setup covers TOP NET as well, so
+            // after it has been declined, switching TOP NET on still offers TOP NET's own.
+            bool askTemp = WantTemp && !_tempReady && !_promptedTemp;
+            bool askNet = WantNet && !_netReady && !_promptedNet;
+            if (!askTemp && !askNet) return;
+            bool full = askTemp;
+            if (full) _promptedTemp = true;
+            if (WantNet) _promptedNet = true;
+
+            // What the installed setup was for tells a first install from a re-run after an update.
+            string[] old = TempIpc.InstalledStamp();
+            int oldSchema = 0;
+            if (old != null) int.TryParse(old[0], out oldSchema);
+            bool hadTemp = old != null && old.Length == 3 && old[2] != "none";
+            bool hadNet = oldSchema >= 3;   // a helper from before 3.5.0 never did TOP NET
+            string msg, title;
+            if (full)
             {
-                PawnIoSetup.RunHelperTask();   // no UAC — runs elevated via the task
-                _lastTaskRunUtc = DateTime.UtcNow;
+                bool update = hadTemp;
+                title = Lang.T("LoadView — accurate CPU temperature");
+                msg = !update
+                    ? Lang.T("To show the real CPU temperature, LoadView needs two things: the small hardware-"
+                      + "sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs "
+                      + "with system rights — the CPU's temperature register cannot be read without "
+                      + "them.") + "\r\n\r\n"
+                      + Lang.T("Windows will ask for administrator permission once. After that the "
+                      + "temperature appears silently on every launch, with no further prompts, and it "
+                      + "keeps working even if your Windows account is not an administrator. It also works "
+                      + "with Windows Memory Integrity turned on.") + "\r\n\r\n"
+                      + Lang.T("Set it up now?")
+                    : (WantNet && hadNet
+                        ? Lang.T("LoadView has been updated, so the accurate CPU temperature and TOP NET need "
+                          + "their one-time setup again (the helper that runs with system rights has to be "
+                          + "refreshed).")
+                        : Lang.T("LoadView has been updated, so the accurate CPU temperature needs its one-time "
+                          + "setup again (the reader that runs with system rights has to be refreshed)."))
+                      + "\r\n\r\n" + Lang.T("Windows will ask for administrator permission once. Run it now?");
             }
             else
             {
-                PromptAndSetup();
+                title = Lang.T("LoadView — TOP NET");
+                msg = hadNet
+                    ? Lang.T("LoadView has been updated, so TOP NET needs its one-time setup again (the "
+                      + "helper that runs with system rights has to be refreshed).") + "\r\n\r\n"
+                      + Lang.T("Windows will ask for administrator permission once. Run it now?")
+                    : Lang.T("TOP NET shows which programs use the network. Windows tells that only to "
+                      + "programs with administrator rights, so LoadView sets up a small helper that runs "
+                      + "with system rights while LoadView is open. LoadView itself keeps running without "
+                      + "them.") + "\r\n\r\n"
+                      + Lang.T("The helper only counts the bytes each program sends and receives: no "
+                      + "addresses, no content, and nothing is sent anywhere.") + "\r\n\r\n"
+                      + Lang.T("Windows will ask for administrator permission once, and again after each "
+                      + "LoadView update. Set it up now?");
             }
-        }
 
-        // One-time, one-UAC setup: install the PawnIO driver, stage the reader into an admin-only
-        // folder, and register the SYSTEM task that runs it.
-        private void PromptAndSetup()
-        {
-            if (_setupPrompted) return;
-            _setupPrompted = true;
-
-            // An existing staged copy means this is a re-run after an app update, not a first install.
-            bool update = System.IO.File.Exists(TempIpc.StagedExePath());
-            string msg = update
-                ? Lang.T("LoadView has been updated, so the accurate CPU temperature needs its one-time "
-                  + "setup again (the reader that runs with system rights has to be refreshed).") + "\r\n\r\n"
-                  + Lang.T("Windows will ask for administrator permission once. Run it now?")
-                : Lang.T("To show the real CPU temperature, LoadView needs two things: the small hardware-"
-                  + "sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs "
-                  + "with system rights — the CPU's temperature register cannot be read without "
-                  + "them.") + "\r\n\r\n"
-                  + Lang.T("Windows will ask for administrator permission once. After that the "
-                  + "temperature appears silently on every launch, with no further prompts, and it "
-                  + "keeps working even if your Windows account is not an administrator. It also works "
-                  + "with Windows Memory Integrity turned on.") + "\r\n\r\n"
-                  + Lang.T("Set it up now?");
-
-            DialogResult r = MessageBox.Show(this, msg, Lang.T("LoadView — accurate CPU temperature"),
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            DialogResult r = MessageBox.Show(this, msg, title, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (r != DialogResult.Yes) return;
 
-            // Fetch the sensor library here, as the logged-on user: this process is the one that has
-            // the proxy credentials. The elevated side verifies the hash, so it isn't trusting us.
-            string zip = TempIpc.DownloadLhmZipAsUser();
+            string args = "--net-setup";
+            if (full)
+            {
+                // Fetch the sensor library here, as the logged-on user: this process is the one that
+                // has the proxy credentials. The elevated side verifies the hash, so it isn't trusting us.
+                string zip = TempIpc.DownloadLhmZipAsUser();
+                args = "--temp-setup";
+                if (!string.IsNullOrEmpty(zip)) args += " \"" + zip + "\"";
+            }
             try
             {
-                string args = "--temp-setup";
-                if (!string.IsNullOrEmpty(zip)) args += " \"" + zip + "\"";
                 System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo(
                     Application.ExecutablePath, args);
                 psi.UseShellExecute = true;
-                psi.Verb = "runas";   // one UAC: installs PawnIO + stages the reader + registers the task
+                psi.Verb = "runas";   // the one UAC prompt
                 System.Diagnostics.Process.Start(psi);
+                _setupLaunchedUtc = DateTime.UtcNow;
+                _readyChecks = 0;     // check again soon: it takes seconds, not minutes
             }
-            catch (Exception ex) { Log.Write("temp-setup launch (UAC declined?)", ex); }
+            catch (Exception ex) { Log.Write("helper setup launch (UAC declined?)", ex); }
+        }
+
+        private void HelperTick()
+        {
+            DateTime utc = DateTime.UtcNow;
+
+            // A restart in progress: no heartbeat until the old helper has gone, then a fresh start.
+            bool restarting = _helperRestartUtc != DateTime.MinValue;
+            if (restarting && utc >= _helperRestartUtc)
+            {
+                _helperRestartUtc = DateTime.MinValue;
+                restarting = false;
+                if (HelperUsable()) KickHelper();
+            }
+            if (!restarting && (utc - _lastHeartbeatUtc).TotalSeconds >= 3)
+            {
+                _lastHeartbeatUtc = utc;
+                SyncHelperFlags();
+                TempIpc.WriteHeartbeat();
+            }
+
+            // Back off while waiting for the one-time setup: Ready() ends in a late-bound COM
+            // round-trip to Task Scheduler, and if the user declines the UAC prompt this would
+            // otherwise repeat every 4 s for the rest of the session.
+            double readyGap = _readyChecks < 5 ? 4.0 : (_readyChecks < 10 ? 30.0 : 60.0);
+            if (NeedsSetup() && (utc - _lastReadyCheckUtc).TotalSeconds >= readyGap)
+            {
+                bool was = HelperUsable();
+                bool wasTemp = _tempReady, wasNet = _netReady;
+                CheckHelperReady();
+                _lastReadyCheckUtc = utc;
+                _readyChecks++;
+                // Just set up: start it now rather than at the next liveness check.
+                if (!restarting && HelperUsable() && (!was || _tempReady != wasTemp || _netReady != wasNet))
+                    KickHelper();
+            }
+
+            if (restarting || !HelperUsable()) return;
+
+            // TOP NET every second (the helper publishes that often), so the list keeps pace with the
+            // NET graph beside it. A small file, read off a share-friendly handle.
+            if (WantNet && _netReady && (utc - _lastNetReadUtc).TotalSeconds >= 0.9)
+            {
+                _lastNetReadUtc = utc;
+                DateTime nw; int err;
+                Dictionary<int, double[]> rates = TempIpc.ReadNet(out nw, out err);
+                bool fresh = nw != DateTime.MinValue && (utc - nw).TotalSeconds < NetMaxAgeSec;
+                _netRates = fresh ? rates : null;
+                _netError = fresh ? err : 0;
+            }
+
+            if ((utc - _lastTempReadUtc).TotalSeconds < 2) return;
+            _lastTempReadUtc = utc;
+            bool alive = WantNet && _netReady && (_netRates != null || _netError != 0);
+
+            if (WantTemp && _tempReady)
+            {
+                // Chipset + fan readings, if the wider probing is switched on. Only what actually
+                // arrived is merged in: a read that failed, or data old enough that the helper is
+                // plainly gone, says nothing about whether a given fan still exists, and the
+                // readings expire by themselves — so there is deliberately nothing to clear here.
+                if (_settings.WideSensors)
+                {
+                    DateTime sw;
+                    SensorReading[] extra = TempIpc.ReadSensors(out sw);
+                    if (sw != DateTime.MinValue && (utc - sw).TotalSeconds < SensorMaxAgeSec)
+                        _sampler.SetExtraSensors(extra);
+                }
+
+                double hc; DateTime hw;
+                if (TempIpc.TryReadCpuTemp(out hc, out hw) && (utc - hw).TotalSeconds < SensorMaxAgeSec)
+                {
+                    _sampler.SetCpuTempOverride(hc);
+                    alive = true;
+                }
+            }
+
+            // Nothing current from the helper: (re)start it via the task. Most of these calls are
+            // refused by the task's IgnoreNew while one is still running, which is harmless.
+            if (!alive && (utc - _lastTaskRunUtc).TotalSeconds >= 15) KickHelper();
+        }
+
+        // What TOP NET says while it has no list to show, or null when it has one.
+        private string TopNetMessage()
+        {
+            if (!_netReady)
+                return (DateTime.UtcNow - _setupLaunchedUtc).TotalMinutes < 3
+                    ? Lang.T("Setting up…")
+                    : Lang.T("Not set up yet: switch TOP NET off and on in Settings to set it up.");
+            if (_netError != 0)
+                return Lang.F("Windows did not allow the network trace (error {0}).", _netError);
+            if (_netRates == null) return Lang.T("Starting…");
+            return null;
         }
 
         // ---------- sizing / layout ----------
@@ -1091,6 +1286,7 @@ namespace LoadView
                 case Settings.SecTopRam:
                 case Settings.SecTopGpu:
                 case Settings.SecTopDisk:
+                case Settings.SecTopNet:
                     ListPanel lp = (ListPanel)PanelFor(key);
                     return lp.Collapsed ? lp.CollapsedHeight() : lp.PreferredHeight();
                 case Settings.SecDrives: return _drives.ContentHeight(driveCount);
@@ -1314,7 +1510,7 @@ namespace LoadView
             _timer.Stop();
             SaveSettings();
             ReleaseScreen();
-            if (_helperEngaged) TempIpc.ClearHeartbeat(); // let the elevated helper exit
+            if (_helperEngaged) TempIpc.ClearHeartbeat(); // let the elevated helper exit (and its trace stop)
             if (_tray != null) _tray.Visible = false;
             base.OnFormClosing(e);
         }
@@ -1457,54 +1653,14 @@ namespace LoadView
 
         private void OnTick(object sender, EventArgs e)
         {
-            // Accurate CPU temp (opt-in): keep the helper alive and feed its reading to the sampler.
+            // The helper (opt-in): keep it alive, and feed what it publishes to the sampler and to
+            // TOP NET.
             //
             // Everything here is throttled below the tick rate. Both the heartbeat write and the
-            // temperature read are synchronous file I/O on the UI thread, and the helper only
-            // publishes every 2 s against an 8 s staleness budget, so doing either every tick was
-            // just putting the drawing thread on the disk three times as often as needed.
-            if (_settings.AccurateCpuTempDriver)
-            {
-                DateTime utc = DateTime.UtcNow;
-                if ((utc - _lastHeartbeatUtc).TotalSeconds >= 3)
-                { _lastHeartbeatUtc = utc; TempIpc.WriteHeartbeat(); }
-
-                // Back off while waiting for the one-time setup: Ready() ends in a late-bound COM
-                // round-trip to Task Scheduler, and if the user declines the UAC prompt this would
-                // otherwise repeat every 4 s for the rest of the session.
-                double readyGap = _readyChecks < 5 ? 4.0 : (_readyChecks < 10 ? 30.0 : 60.0);
-                if (!_pawnReady && (utc - _lastReadyCheckUtc).TotalSeconds >= readyGap)
-                {
-                    _pawnReady = PawnIoSetup.Ready();
-                    _lastReadyCheckUtc = utc;
-                    _readyChecks++;
-                }
-                if (_pawnReady && (utc - _lastTempReadUtc).TotalSeconds >= 2)
-                {
-                    _lastTempReadUtc = utc;
-
-                    // Chipset + fan readings, if the wider probing is switched on. Only what actually
-                    // arrived is merged in: a read that failed, or data old enough that the helper is
-                    // plainly gone, says nothing about whether a given fan still exists, and the
-                    // readings expire by themselves — so there is deliberately nothing to clear here.
-                    if (_settings.WideSensors)
-                    {
-                        DateTime sw;
-                        SensorReading[] extra = TempIpc.ReadSensors(out sw);
-                        if (sw != DateTime.MinValue && (utc - sw).TotalSeconds < SensorMaxAgeSec)
-                            _sampler.SetExtraSensors(extra);
-                    }
-
-                    double hc; DateTime hw;
-                    if (TempIpc.TryReadCpuTemp(out hc, out hw) && (utc - hw).TotalSeconds < SensorMaxAgeSec)
-                        _sampler.SetCpuTempOverride(hc);
-                    else if ((utc - _lastTaskRunUtc).TotalSeconds >= 15)
-                    {
-                        _lastTaskRunUtc = utc;   // (re)start the helper via the task
-                        PawnIoSetup.RunHelperTask();
-                    }
-                }
-            }
+            // reads are synchronous file I/O on the UI thread, and the helper only publishes every
+            // 2 s against an 8 s staleness budget, so doing either every tick was just putting the
+            // drawing thread on the disk three times as often as needed.
+            if (_helperEngaged) HelperTick();
 
             MetricsSnapshot s = _sampler.Sample();
             _lastSnapshot = s;
@@ -1562,6 +1718,14 @@ namespace LoadView
             _topCpu.Rows = _procs.TopCpu(); _topCpu.Invalidate();
             _topRam.Rows = _procs.TopRam(); _topRam.Invalidate();
             _topDisk.Rows = _procs.TopDisk(); _topDisk.Invalidate();
+            if (_settings.ShowTopNet)
+            {
+                string msg = TopNetMessage();
+                _topNet.Rows = msg == null ? _procs.TopNet(_netRates) : new ProcEntry[0];
+                // A quiet moment is a real answer, not a missing one, and says so.
+                _topNet.Message = msg ?? (_topNet.Rows.Length == 0 ? Lang.T("No network traffic") : null);
+                _topNet.Invalidate();
+            }
             if (_settings.ShowTopGpu)
             {
                 _topGpu.Rows = _procs.TopByPid(_sampler.GpuByProcess(), 100.0);
@@ -1680,17 +1844,7 @@ namespace LoadView
 
         private string RateText(double bytesPerSec)
         {
-            if (_settings.NetUnitBytes)
-            {
-                double b = bytesPerSec;
-                if (b >= 1e6) return string.Format(CultureInfo.InvariantCulture, "{0:0.0} MB/s", b / 1e6);
-                if (b >= 1e3) return string.Format(CultureInfo.InvariantCulture, "{0:0} kB/s", b / 1e3);
-                return string.Format(CultureInfo.InvariantCulture, "{0:0} B/s", b);
-            }
-            double bits = bytesPerSec * 8.0;
-            if (bits >= 1e6) return string.Format(CultureInfo.InvariantCulture, "{0:0.0} Mbps", bits / 1e6);
-            if (bits >= 1e3) return string.Format(CultureInfo.InvariantCulture, "{0:0} Kbps", bits / 1e3);
-            return string.Format(CultureInfo.InvariantCulture, "{0:0} bps", bits);
+            return Units.Rate(bytesPerSec, !_settings.NetUnitBytes);
         }
 
         private static string Volume(double bytes)

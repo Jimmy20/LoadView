@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -10,10 +11,18 @@ using System.Threading;
 namespace LoadView
 {
     // Runs as SYSTEM via the scheduled task ("LoadView.exe --temp-helper"), started on demand by
-    // the overlay. Reflection-loads the LibreHardwareMonitor library that the elevated setup staged
-    // (so the normal build needs no extra reference), reads the true CPU package temperature —
-    // which requires SYSTEM/admin, since that goes through the PawnIO device — and publishes it to
-    // the unprivileged overlay through TempIpc. Exits once the overlay's heartbeat goes stale.
+    // the overlay, and exits once the overlay's heartbeat goes stale. It does what the overlay asks
+    // for through the flags in in\ (see TempIpc), each on its own:
+    //
+    //  * the CPU temperature: reflection-loads the LibreHardwareMonitor library that the elevated
+    //    setup staged (so the normal build needs no extra reference) and reads the true package
+    //    temperature, which requires SYSTEM/admin since it goes through the PawnIO device - plus,
+    //    when asked, the chipset and fans;
+    //  * TOP NET: counts each program's network traffic from Windows' event tracing (NetTrace),
+    //    which only an administrator may start.
+    //
+    // Both are published to the unprivileged overlay through TempIpc, and both follow the flags
+    // while running, so switching one on or off takes effect within a pass.
     //
     // This process is fully privileged, so it treats everything around it as untrusted: it verifies
     // that the folders it loads code from are admin-only, never downloads anything itself, and never
@@ -27,6 +36,10 @@ namespace LoadView
 
         private const uint LoadLibrarySearchSystem32 = 0x00000800;
         private const uint LoadLibrarySearchDefaultDirs = 0x00001000;
+
+        // After a trace that would not start, or one that ended by itself, wait this long before the
+        // next try: a refusal is not going to change from one pass to the next, and each try is logged.
+        private const double NetRetrySec = 60;
 
         // No process-wide mutex on purpose: a Global\ name is creatable by any interactive user, who
         // could either squat it (leaving this helper to exit instantly, killing the feature) or
@@ -47,122 +60,265 @@ namespace LoadView
             // search path before loading any assembly.
             HardenDllSearch();
 
-            string libDir = TempIpc.LibDir();
-            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
-
             // Fail closed rather than trust that setup got the ACLs right: if a non-admin can write
-            // where we load code from, this privileged process must not load it.
+            // where this privileged process runs from, it must not run.
+            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
             if (!SecureDir.IsAdminOnly(exeDir))
             { TempIpc.HelperLog("helper: exe folder is not admin-only -> refusing to run"); return; }
-            if (!SecureDir.IsAdminOnly(libDir))
-            { TempIpc.HelperLog("helper: lib folder is not admin-only -> refusing to run"); return; }
 
-            // Provisioning belongs to the elevated setup. A SYSTEM process must not download a zip
-            // and load the DLLs it extracts.
-            if (!TempIpc.LibraryReady())
-            { TempIpc.HelperLog("helper: sensor library missing -> run setup again"); return; }
-
-            ResolveEventHandler resolver = delegate(object s, ResolveEventArgs e)
-            {
-                try
-                {
-                    string name = new AssemblyName(e.Name).Name + ".dll";
-                    string path = Path.Combine(libDir, name);
-                    return File.Exists(path) ? Assembly.LoadFrom(path) : null;
-                }
-                catch { return null; }
-            };
-            AppDomain.CurrentDomain.AssemblyResolve += resolver;
-
-            object computer = null;
-            Type computerType = null;
+            SensorReader sensors = null;
+            bool sensorsFailed = false;          // tried and could not: not again in this run
+            NetTrace net = null;
+            DateTime netRetryUtc = DateTime.MinValue;
+            int netError = 0;                    // why the last start failed, until one succeeds
+            Stopwatch netWindow = new Stopwatch();
+            int netPasses = 0;
             try
             {
-                Assembly lhm = Assembly.LoadFrom(TempIpc.LhmDllPath());
-                computerType = lhm.GetType("LibreHardwareMonitor.Hardware.Computer");
-                if (computerType == null) { TempIpc.HelperLog("Computer type not found"); return; }
-
-                computer = Activator.CreateInstance(computerType);
-                computerType.GetProperty("IsCpuEnabled").SetValue(computer, true, null);
-
-                // Chipset temperatures and fan speeds live on the SuperIO / embedded controller, and
-                // getting at them means letting the library probe those chips — which on some boards
-                // involves writing to their registers. That is a bigger step than reading the CPU's
-                // temperature register, so it has its own switch and is off unless asked for.
-                bool wide = WideSensorsRequested();
-                if (wide)
-                {
-                    // Motherboard and its controller only. Storage is deliberately NOT enabled: the
-                    // overlay reads disk temperatures itself with no driver and no elevation, and
-                    // measuring showed the library reporting the same NVMe drive again with worse
-                    // labels ("Composite Te" against "C:"), so this would only duplicate tiles while
-                    // giving a privileged process more to touch.
-                    SetIfPresent(computerType, computer, "IsMotherboardEnabled");
-                    SetIfPresent(computerType, computer, "IsControllerEnabled");
-                }
-                computerType.GetMethod("Open", Type.EmptyTypes).Invoke(computer, null);
-                TempIpc.HelperLog("LHM opened" + (wide ? " (chipset + fan sensors enabled)" : ""));
-
-                PropertyInfo hardwareProp = computerType.GetProperty("Hardware");
-                int idle = 0;
-                bool logged = false;
-
                 while (true)
                 {
                     if (!TempIpc.HeartbeatFresh(8.0)) { TempIpc.HelperLog("heartbeat stale -> exit"); break; }
 
-                    // Chipset + fan readings, published alongside the CPU temperature.
-                    if (wide)
-                    {
-                        try
-                        {
-                            SensorReading[] w = ReadWideSensors(hardwareProp, computer, !logged);
-                            LogDropped(w);
-                            TempIpc.WriteSensors(w);
-                        }
-                        catch (Exception ex) { TempIpc.HelperLog("wide sensors: " + ex.Message); }
-                    }
+                    bool wantTemp = TempIpc.FlagSet(TempIpc.TempFlagPath());
+                    bool wantNet = TempIpc.FlagSet(TempIpc.NetFlagPath());
 
+                    // ---- CPU temperature (+ chipset and fans) ----
+                    if (wantTemp && sensors == null && !sensorsFailed)
+                    {
+                        sensors = SensorReader.Open();
+                        sensorsFailed = sensors == null;
+                    }
+                    else if (!wantTemp && sensors != null)
+                    {
+                        sensors.Dispose();
+                        sensors = null;
+                        TempIpc.HelperLog("temperature no longer requested -> sensors closed");
+                    }
+                    if (sensors != null) sensors.Pass();
+
+                    // ---- TOP NET ----
+                    if (wantNet && net == null && DateTime.UtcNow >= netRetryUtc)
+                    {
+                        int err;
+                        net = NetTrace.Start(out err);
+                        if (net == null)
+                        {
+                            TempIpc.HelperLog("network trace could not start: error " + err);
+                            netError = err;
+                            netRetryUtc = DateTime.UtcNow.AddSeconds(NetRetrySec);
+                        }
+                        else
+                        {
+                            netError = 0;
+                            TempIpc.HelperLog("network trace started (session \"" + NetTrace.SessionName + "\")");
+                            netWindow.Reset();
+                            netWindow.Start();
+                            netPasses = 0;
+                        }
+                    }
+                    else if (!wantNet && net != null)
+                    {
+                        StopNet(net);
+                        net = null;
+                    }
+                    // Waiting to try again: keep saying why, on every pass, or the overlay would take
+                    // the old answer for a helper that has gone quiet.
+                    if (wantNet && net == null && netError != 0) TempIpc.WriteNetError(netError);
+
+                    PublishNet(ref net, netWindow, ref netPasses, ref netRetryUtc);
+
+                    // 500 ms granularity, not 100: each check is two file-metadata calls, and this
+                    // is a SYSTEM process polling for the whole session. Four checks per 2 s cycle
+                    // still notices a closed overlay well inside the 8 s staleness budget.
+                    //
+                    // The network is published every second rather than every two, half way through
+                    // too: TOP NET is about right now, and two-second windows read every two seconds
+                    // left it up to four seconds behind the NET graph next to it.
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Thread.Sleep(500);
+                        if (!TempIpc.HeartbeatFresh(8.0)) break;
+                        if (i == 1) PublishNet(ref net, netWindow, ref netPasses, ref netRetryUtc);
+                    }
+                }
+            }
+            finally
+            {
+                if (sensors != null) sensors.Dispose();
+                if (net != null) StopNet(net);
+                TempIpc.HelperLog("helper stopped");
+            }
+        }
+
+        // What the trace counted since the last call, as rates; or, if the trace has ended by itself,
+        // let it go and try a new one later.
+        private static void PublishNet(ref NetTrace net, Stopwatch window, ref int passes, ref DateTime retryUtc)
+        {
+            if (net == null) return;
+            if (!net.Running)
+            {
+                TempIpc.HelperLog("network trace ended by itself (ProcessTrace "
+                    + net.ProcessTraceResult + ") -> trying again in " + NetRetrySec + " s");
+                StopNet(net);
+                net = null;
+                retryUtc = DateTime.UtcNow.AddSeconds(NetRetrySec);
+                return;
+            }
+            Dictionary<int, long[]> counted = net.Take();
+            double secs = window.Elapsed.TotalSeconds;
+            window.Reset();
+            window.Start();
+            TempIpc.WriteNet(counted, secs);
+            // Once, a few passes in: proof the events arrive, and whether any are lost.
+            if (++passes == 10)
+                TempIpc.HelperLog("network trace: " + net.Events + " events so far, "
+                    + counted.Count + " programs in the last "
+                    + secs.ToString("0.0", CultureInfo.InvariantCulture) + " s, "
+                    + net.LostSoFar() + " lost");
+        }
+
+        private static void StopNet(NetTrace net)
+        {
+            long events = net.Events;
+            net.Dispose();
+            TempIpc.HelperLog("network trace stopped: " + events + " events, " + net.EventsLost + " lost");
+        }
+
+        // The sensor library, open while the temperature is wanted.
+        private sealed class SensorReader : IDisposable
+        {
+            private ResolveEventHandler _resolver;
+            private object _computer;
+            private Type _computerType;
+            private PropertyInfo _hardwareProp;
+            private bool _wide;
+            private int _idle;
+            private bool _logged;
+            private int _errors;
+
+            public static SensorReader Open()
+            {
+                string libDir = TempIpc.LibDir();
+                // The same rule as for the exe: code is loaded only from a folder no user can write.
+                if (!SecureDir.IsAdminOnly(libDir))
+                { TempIpc.HelperLog("helper: lib folder is not admin-only -> not loading the sensor library"); return null; }
+
+                // Provisioning belongs to the elevated setup. A SYSTEM process must not download a
+                // zip and load the DLLs it extracts.
+                if (!TempIpc.LibraryReady())
+                { TempIpc.HelperLog("helper: sensor library missing -> run setup again"); return null; }
+
+                SensorReader r = new SensorReader();
+                r._resolver = delegate(object s, ResolveEventArgs e)
+                {
+                    try
+                    {
+                        string name = new AssemblyName(e.Name).Name + ".dll";
+                        string path = Path.Combine(libDir, name);
+                        return File.Exists(path) ? Assembly.LoadFrom(path) : null;
+                    }
+                    catch { return null; }
+                };
+                AppDomain.CurrentDomain.AssemblyResolve += r._resolver;
+
+                try
+                {
+                    Assembly lhm = Assembly.LoadFrom(TempIpc.LhmDllPath());
+                    r._computerType = lhm.GetType("LibreHardwareMonitor.Hardware.Computer");
+                    if (r._computerType == null)
+                    { TempIpc.HelperLog("Computer type not found"); r.Dispose(); return null; }
+
+                    r._computer = Activator.CreateInstance(r._computerType);
+                    r._computerType.GetProperty("IsCpuEnabled").SetValue(r._computer, true, null);
+
+                    // Chipset temperatures and fan speeds live on the SuperIO / embedded controller,
+                    // and getting at them means letting the library probe those chips — which on some
+                    // boards involves writing to their registers. That is a bigger step than reading
+                    // the CPU's temperature register, so it has its own switch and is off unless asked
+                    // for.
+                    r._wide = WideSensorsRequested();
+                    if (r._wide)
+                    {
+                        // Motherboard and its controller only. Storage is deliberately NOT enabled:
+                        // the overlay reads disk temperatures itself with no driver and no elevation,
+                        // and measuring showed the library reporting the same NVMe drive again with
+                        // worse labels ("Composite Te" against "C:"), so this would only duplicate
+                        // tiles while giving a privileged process more to touch.
+                        SetIfPresent(r._computerType, r._computer, "IsMotherboardEnabled");
+                        SetIfPresent(r._computerType, r._computer, "IsControllerEnabled");
+                    }
+                    r._computerType.GetMethod("Open", Type.EmptyTypes).Invoke(r._computer, null);
+                    TempIpc.HelperLog("LHM opened" + (r._wide ? " (chipset + fan sensors enabled)" : ""));
+
+                    r._hardwareProp = r._computerType.GetProperty("Hardware");
+                    return r;
+                }
+                catch (Exception ex)
+                {
+                    TempIpc.HelperLog("sensor library: " + ex.GetType().Name + " " + ex.Message);
+                    r.Dispose();
+                    return null;
+                }
+            }
+
+            public void Pass()
+            {
+                // Chipset + fan readings, published alongside the CPU temperature.
+                if (_wide)
+                {
+                    try
+                    {
+                        SensorReading[] w = ReadWideSensors(_hardwareProp, _computer, !_logged);
+                        LogDropped(w);
+                        TempIpc.WriteSensors(w);
+                    }
+                    catch (Exception ex) { TempIpc.HelperLog("wide sensors: " + ex.Message); }
+                }
+
+                try
+                {
                     double c; bool fromPackage;
                     // Collect the sensor inventory on the first pass only — it is fixed for the
                     // life of the process, and it is what proves which sensor the value came from.
-                    System.Text.StringBuilder inv = logged ? null : new System.Text.StringBuilder();
-                    if (TryReadCpu(hardwareProp, computer, out c, out fromPackage, inv))
+                    System.Text.StringBuilder inv = _logged ? null : new System.Text.StringBuilder();
+                    if (TryReadCpu(_hardwareProp, _computer, out c, out fromPackage, inv))
                     {
                         TempIpc.WriteCpuTemp(c);
-                        if (!logged)
+                        if (!_logged)
                         {
                             TempIpc.HelperLog("CPU temperature sensors: " + inv);
                             TempIpc.HelperLog("first CPU temp " + c.ToString("0.0", CultureInfo.InvariantCulture)
                                 + (fromPackage ? " (package sensor)" : " (fallback: hottest sensor)"));
-                            logged = true;
+                            _logged = true;
                         }
-                        idle = 0;
+                        _idle = 0;
                     }
-                    else if (++idle == 3)
+                    else if (++_idle == 3)
                     {
                         // Reaching this as SYSTEM means the sensor really isn't exposed — as a
                         // medium-integrity process it just meant the PawnIO device was denied.
                         TempIpc.HelperLog("no CPU temperature sensor found (identity "
                             + CurrentIdentity() + ", PawnIO device open failed?)");
                     }
-
-                    // 500 ms granularity, not 100: each check is two file-metadata calls, and this
-                    // is a SYSTEM process polling for the whole session. Four checks per 2 s cycle
-                    // still notices a closed overlay well inside the 8 s staleness budget.
-                    for (int i = 0; i < 4; i++) { Thread.Sleep(500); if (!TempIpc.HeartbeatFresh(8.0)) break; }
                 }
+                catch (Exception ex)
+                { if (++_errors <= 5) TempIpc.HelperLog("CPU temperature: " + ex.Message); }
             }
-            finally
+
+            public void Dispose()
             {
                 try
                 {
-                    if (computer != null && computerType != null)
-                        computerType.GetMethod("Close", Type.EmptyTypes).Invoke(computer, null);
+                    if (_computer != null && _computerType != null)
+                        _computerType.GetMethod("Close", Type.EmptyTypes).Invoke(_computer, null);
                 }
                 catch { }
-                AppDomain.CurrentDomain.AssemblyResolve -= resolver;
-                TempIpc.HelperLog("helper stopped");
+                _computer = null;
+                if (_resolver != null)
+                {
+                    AppDomain.CurrentDomain.AssemblyResolve -= _resolver;
+                    _resolver = null;
+                }
             }
         }
 

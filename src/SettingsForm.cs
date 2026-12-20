@@ -47,7 +47,8 @@ namespace LoadView
             _tileH, _tileCols, _tileLabel, _tileValue;
         private CheckedListBox _tiles, _fans;
         private Label _fansEmptyHint, _fansNeedDriver;
-        private CheckBox _checkUpdates, _tilesFill;
+        private CheckBox _checkUpdates, _tilesFill, _topNet;
+        private bool _syncingTopNet;   // the TOP NET checkbox and its row under Sections follow each other
         // A newer release to show on a page of its own, first and selected (null: no such page).
         private UpdateInfo _update;
         private bool _navTouched;   // the user has picked a page; a late update must not take over
@@ -441,6 +442,7 @@ namespace LoadView
                 _order.SetItemChecked(idx, _working.GetShow(key));
             }
             _order.ItemCheck += delegate { BeginInvoke(new MethodInvoker(OnChanged)); };
+            _order.ItemCheck += delegate { BeginInvoke(new MethodInvoker(TopNetFromSections)); };
             _panel.Controls.Add(_order);
 
             Button up = SmallButton("▲", _order.Right + 10, _y);
@@ -585,11 +587,53 @@ namespace LoadView
 
             GroupHeader("Process lists");
             _topRows = AddNum("Processes shown", 1, ProcessSampler.MaxRows, _working.TopRows,
-                "How many processes each list shows: TOP CPU, RAM, GPU and disk.");
+                "How many processes each list shows: TOP CPU, RAM, GPU, disk and network.");
             _listSize = AddNum("Text size (pt)", (int)Settings.MinSmallPt, (int)Settings.MaxSmallPt,
                 (int)_working.ListSize, "Text size of the top-process lists.");
             Hint("TOP DISK counts what each program reads and writes, files served from the cache included, "
                 + "so it can run higher than the DISK graph.");
+
+            // The same switch as "Top network" under Sections, here with what it takes.
+            GroupHeader("TOP NET");
+            _topNet = AddCheck("Show TOP NET", _working.ShowTopNet,
+                "The programs using the network most, the way Resource Monitor shows it.");
+            _topNet.CheckedChanged += delegate { TopNetToSections(); };
+            Hint("Windows tells which program uses the network only to programs with administrator rights. "
+                + "So TOP NET asks for administrator permission once (and again after each update) to set up "
+                + "a small helper that runs with system rights while LoadView is open. LoadView itself keeps "
+                + "running without them.");
+            Hint("The helper counts only the bytes each program sends and receives: no addresses, no content. "
+                + "Off stops it.");
+        }
+
+        private void TopNetToSections()
+        {
+            if (_syncingTopNet || _order == null || _topNet == null) return;
+            _syncingTopNet = true;
+            try
+            {
+                for (int i = 0; i < _order.Items.Count; i++)
+                    if (((SecItem)_order.Items[i]).Key == Settings.SecTopNet
+                        && _order.GetItemChecked(i) != _topNet.Checked)
+                        _order.SetItemChecked(i, _topNet.Checked);
+            }
+            finally { _syncingTopNet = false; }
+        }
+
+        // Runs after the list has applied the click (ItemCheck fires before it does).
+        private void TopNetFromSections()
+        {
+            if (_syncingTopNet || _order == null || _topNet == null) return;
+            for (int i = 0; i < _order.Items.Count; i++)
+            {
+                if (((SecItem)_order.Items[i]).Key != Settings.SecTopNet) continue;
+                bool on = _order.GetItemChecked(i);
+                if (_topNet.Checked == on) return;
+                _syncingTopNet = true;
+                try { _topNet.Checked = on; }
+                finally { _syncingTopNet = false; }
+                return;
+            }
         }
 
         private void BuildNetwork()

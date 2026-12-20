@@ -87,7 +87,7 @@ namespace LoadView
             d["Hide the overlay window"] = "Overlay ausblenden";
             d["Highlight when hot"] = "Hervorheben, wenn heiß";
             d["Holds the overlay against an edge of the monitor it is on. Left or right, it becomes a full-height sidebar; top or bottom, its sections line up side by side in a band as tall as a graph - at the bottom, right above the taskbar."] = "Hält das Overlay an einem Rand des Monitors, auf dem es steht. Links oder rechts wird es zur Seitenleiste über die volle Höhe; oben oder unten stehen seine Abschnitte nebeneinander in einem Band, so hoch wie ein Diagramm – unten direkt über der Taskleiste.";
-            d["How many processes each list shows: TOP CPU, RAM, GPU and disk."] = "Wie viele Prozesse jede Liste zeigt: TOP CPU, RAM, GPU und Datenträger.";
+            d["How many processes each list shows: TOP CPU, RAM, GPU, disk and network."] = "Wie viele Prozesse jede Liste zeigt: TOP CPU, RAM, GPU, Datenträger und Netz.";
             d["How often every graph and readout updates. Lower costs more CPU."] = "Wie oft Diagramme und Werte aktualisiert werden. Niedriger kostet mehr CPU.";
             d["How often the local IP is re-read. Cheap: no network traffic."] = "Wie oft die lokale IP neu gelesen wird. Günstig: kein Netzwerkverkehr.";
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Wie oft die öffentliche IP abgefragt wird. „WAN jetzt aktualisieren“ im Menü erledigt es sofort.";
@@ -108,10 +108,13 @@ namespace LoadView
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Lädt Ihre gespeicherten Standardwerte oder die eingebauten, falls Sie nie welche gespeichert haben.";
             d["LoadView - internet connections"] = "LoadView – Internetverbindungen";
             d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView kann das Internet für Folgendes nutzen. Wählen Sie, was Sie möchten; in den Einstellungen lässt es sich jederzeit ändern.";
+            d["LoadView has been updated, so the accurate CPU temperature and TOP NET need their one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView wurde aktualisiert, daher brauchen die genaue CPU-Temperatur und TOP NETZ ihre einmalige Einrichtung erneut (der Helfer, der mit Systemrechten läuft, muss erneuert werden).";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView wurde aktualisiert, daher braucht die genaue CPU-Temperatur ihre einmalige Einrichtung erneut (der Leser, der mit Systemrechten läuft, muss erneuert werden).";
+            d["LoadView has been updated, so TOP NET needs its one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView wurde aktualisiert, daher braucht TOP NETZ seine einmalige Einrichtung erneut (der Helfer, der mit Systemrechten läuft, muss erneuert werden).";
             d["LoadView Settings"] = "LoadView-Einstellungen";
             d["LoadView {0} is out - you have {1}."] = "LoadView {0} ist erschienen – Sie haben {1}.";
             d["LoadView — accurate CPU temperature"] = "LoadView — genaue CPU-Temperatur";
+            d["LoadView — TOP NET"] = "LoadView — TOP NETZ";
             d["Lock"] = "Sperren";
             d["Lock position"] = "Position sperren";
             d["Log to %APPDATA%\\LoadView\\loadview.log. Off by default; the file self-truncates."] = "Schreibt nach %APPDATA%\\LoadView\\loadview.log. Standardmäßig aus; die Datei kürzt sich selbst.";
@@ -137,7 +140,9 @@ namespace LoadView
             d["New version available"] = "Neue Version verfügbar";
             d["New versions"] = "Neue Versionen";
             d["No fan speeds are readable right now."] = "Derzeit sind keine Lüfterdrehzahlen lesbar.";
+            d["No network traffic"] = "Kein Netzwerkverkehr";
             d["No temperature sensors are readable right now."] = "Derzeit sind keine Temperatursensoren lesbar.";
+            d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Noch nicht eingerichtet: TOP NETZ in den Einstellungen aus- und wieder einschalten.";
             d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "Nichts über Sie oder Ihren PC wird gesendet, und es gibt keine Telemetrie. Die optionale genaue CPU-Temperatur lädt ihren Treiber nur, wenn Sie sie einschalten, und fragt vorher.";
             d["nothing selected to show"] = "nichts zum Anzeigen ausgewählt";
             d["Now: {0}"] = "Jetzt: {0}";
@@ -174,6 +179,7 @@ namespace LoadView
             d["Scale the graph to the highest recent value instead of a fixed maximum."] = "Skaliert auf den höchsten jüngsten Wert statt auf ein festes Maximum.";
             d["Sections"] = "Abschnitte";
             d["Set it up now?"] = "Jetzt einrichten?";
+            d["Setting up…"] = "Wird eingerichtet…";
             d["Settings..."] = "Einstellungen...";
             d["Shared with the Fans page, so both sections match."] = "Gilt auch für die Seite Lüfter, damit beide Abschnitte gleich aussehen.";
             d["Show / Hide"] = "Anzeigen / ausblenden";
@@ -187,10 +193,12 @@ namespace LoadView
             d["Show the country of your public IP beneath it (one extra online lookup, ipwho.is)."] = "Zeigt darunter das Land Ihrer öffentlichen IP (eine zusätzliche Online-Abfrage, ipwho.is).";
             d["Show the country's flag next to it (downloads a small image from flagcdn.com once)."] = "Zeigt daneben die Landesflagge (lädt einmalig ein kleines Bild von flagcdn.com).";
             d["Show the taskbar meter"] = "Anzeige einschalten";
+            d["Show TOP NET"] = "TOP NETZ anzeigen";
             d["Side"] = "Seite";
             d["Size (pt)"] = "Größe (pt)";
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Schriftgröße der Anzeige. Passen keine zwei Zeilen hinein, nutzt sie eine.";
             d["Start with Windows"] = "Mit Windows starten";
+            d["Starting…"] = "Wird gestartet…";
             d["Stop the overlay being dragged. \"Reset position\" in the menu still works."] = "Verhindert das Verschieben des Overlays. „Position zurücksetzen“ im Menü funktioniert weiterhin.";
             d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Streckt die Kacheln über die ganze Zeile, statt sie quadratisch zu lassen. Gilt auch für Lüfter.";
             d["Strip above the taskbar"] = "Streifen über der Taskleiste";
@@ -210,8 +218,11 @@ namespace LoadView
             d["Text size of the top-process lists."] = "Textgröße der Prozesslisten.";
             d["Text size of the weekday line."] = "Textgröße der Wochentagszeile.";
             d["The graph goes red at or above this value."] = "Das Diagramm wird ab diesem Wert rot.";
+            d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Der Helfer zählt nur die Bytes, die jedes Programm sendet und empfängt: keine Adressen, keine Inhalte. Aus beendet ihn.";
+            d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Der Helfer zählt nur die Bytes, die jedes Programm sendet und empfängt: keine Adressen, keine Inhalte, und nichts wird irgendwohin gesendet.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Sprache des Wochentagsnamens. Das Datum selbst erscheint immer als dd.MM.yyyy.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "Die zwei Farben des Netz-Diagramms stehen auf der Seite Diagramme, bei seiner Skala.";
+            d["The programs using the network most, the way Resource Monitor shows it."] = "Die Programme, die das Netz am meisten nutzen, so wie die Ressourcenüberwachung sie zeigt.";
             d["The release notes are in English."] = "Die Versionshinweise sind auf Englisch.";
             d["The right-click menu has the same choice, under Dock to edge."] = "Das Rechtsklickmenü bietet dieselbe Wahl unter „Am Rand andocken“.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Derselbe Schalter wie „Taskleisten-Anzeige“ im Rechtsklickmenü.";
@@ -226,6 +237,9 @@ namespace LoadView
             d["TOP DISK"] = "TOP DISK";
             d["Top disk"] = "Top Datenträger";
             d["TOP DISK counts what each program reads and writes, files served from the cache included, so it can run higher than the DISK graph."] = "TOP DISK zählt, was jedes Programm liest und schreibt, auch aus dem Cache bediente Dateien; daher kann es über dem DISK-Diagramm liegen.";
+            d["TOP NET"] = "TOP NETZ";
+            d["TOP NET shows which programs use the network. Windows tells that only to programs with administrator rights, so LoadView sets up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "TOP NETZ zeigt, welche Programme das Netz nutzen. Das verrät Windows nur Programmen mit Administratorrechten, daher richtet LoadView einen kleinen Helfer ein, der mit Systemrechten läuft, solange LoadView geöffnet ist. LoadView selbst läuft weiter ohne sie.";
+            d["Top network"] = "Top Netz";
             d["Total"] = "Gesamt";
             d["Totals text size (pt)"] = "Größe der Summen (pt)";
             d["Turn a disk reading red from this temperature upwards. Drives run cooler than chips and mind heat more, so this belongs well below the CPU figure."] = "Ein Laufwerkswert wird ab dieser Temperatur rot. Laufwerke laufen kühler als Chips und vertragen Wärme schlechter, daher gehört hier ein Wert deutlich unter dem der CPU hin.";
@@ -250,8 +264,11 @@ namespace LoadView
             d["Where fan speeds come from"] = "Woher die Drehzahlen kommen";
             d["Window"] = "Fenster";
             d["Window width (px)"] = "Fensterbreite (px)";
+            d["Windows did not allow the network trace (error {0})."] = "Windows hat die Netzwerkablaufverfolgung nicht erlaubt (Fehler {0}).";
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows bietet keinen offiziellen Weg mehr in die Taskleiste. LoadView nutzt einen, der auf aktuellem Windows 10 und 11 funktioniert, den ein Update aber brechen könnte; lässt Windows die Anzeige nicht hinein, liegt sie stattdessen über der Taskleiste. Der Streifen ist der dokumentierte Weg.";
             d["Windows regional format"] = "Windows-Regionalformat";
+            d["Windows tells which program uses the network only to programs with administrator rights. So TOP NET asks for administrator permission once (and again after each update) to set up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "Welches Programm das Netz nutzt, verrät Windows nur Programmen mit Administratorrechten. Deshalb fragt TOP NETZ einmal (und nach jedem Update erneut) nach Administratorrechten, um einen kleinen Helfer einzurichten, der mit Systemrechten läuft, solange LoadView geöffnet ist. LoadView selbst läuft weiter ohne sie.";
+            d["Windows will ask for administrator permission once, and again after each LoadView update. Set it up now?"] = "Windows fragt einmal nach Administratorrechten, und nach jedem LoadView-Update erneut. Jetzt einrichten?";
             d["Windows will ask for administrator permission once. After that the temperature appears silently on every launch, with no further prompts, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on."] = "Windows fragt einmal nach Administratorrechten. Danach erscheint die Temperatur bei jedem Start ohne weitere Abfragen, auch wenn Ihr Windows-Konto kein Administrator ist. Es funktioniert auch mit aktivierter Speicher-Integrität.";
             d["Windows will ask for administrator permission once. Run it now?"] = "Windows fragt einmal nach Administratorrechten. Jetzt ausführen?";
             d["Without it the CPU temperature stays blank on most laptops."] = "Ohne ihn bleibt die CPU-Temperatur auf den meisten Notebooks leer.";

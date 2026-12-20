@@ -9,7 +9,8 @@ namespace LoadView
     internal struct ProcEntry
     {
         public string Name;
-        public double Value; // CPU or GPU percent, RAM bytes, or disk bytes per second
+        public double Value; // CPU or GPU percent, RAM bytes, or disk or network bytes per second
+        public double Up;    // TOP NET only: the part of Value that was sent
     }
 
     // Background sampler for the top processes by CPU, RAM and disk, aggregated by process
@@ -84,6 +85,38 @@ namespace LoadView
                 byName[name] = Math.Min(cap, acc + kv.Value);
             }
             return TopN(byName, MaxRows);
+        }
+
+        // TOP NET: received and sent bytes per second by process ID, from the helper (see NetTrace),
+        // added up by name like the other lists. Value is the total, Up the sent part of it.
+        public ProcEntry[] TopNet(Dictionary<int, double[]> byPid)
+        {
+            if (byPid == null) return new ProcEntry[0];
+            Dictionary<int, string> names;
+            lock (_lock) { names = _names; }
+            Dictionary<string, double[]> byName = new Dictionary<string, double[]>();
+            foreach (KeyValuePair<int, double[]> kv in byPid)
+            {
+                string name;
+                if (kv.Value == null || kv.Value.Length < 2 || !names.TryGetValue(kv.Key, out name)) continue;
+                double[] acc;
+                if (!byName.TryGetValue(name, out acc)) { acc = new double[2]; byName[name] = acc; }
+                acc[0] += kv.Value[0];
+                acc[1] += kv.Value[1];
+            }
+
+            List<ProcEntry> list = new List<ProcEntry>();
+            foreach (KeyValuePair<string, double[]> kv in byName)
+            {
+                ProcEntry e;
+                e.Name = kv.Key;
+                e.Value = kv.Value[0] + kv.Value[1];
+                e.Up = kv.Value[1];
+                if (e.Value > 0) list.Add(e);
+            }
+            list.Sort(delegate(ProcEntry a, ProcEntry b) { return b.Value.CompareTo(a.Value); });
+            if (list.Count > MaxRows) list = list.GetRange(0, MaxRows);
+            return list.ToArray();
         }
 
         private void Loop()
@@ -205,6 +238,7 @@ namespace LoadView
                 ProcEntry e;
                 e.Name = kv.Key;
                 e.Value = Convert.ToDouble(kv.Value);
+                e.Up = 0;
                 list.Add(e);
             }
             list.Sort(delegate(ProcEntry a, ProcEntry b) { return b.Value.CompareTo(a.Value); });

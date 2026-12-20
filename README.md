@@ -75,14 +75,14 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   size, which readings in which order, and *Hide the overlay window*.
 - **Sections** — a checklist that controls both **visibility** (the checkbox) and **order**
   (the ▲▼ buttons) for every section: clock, temperatures, fans, each graph, net totals, top CPU,
-  top RAM, drives, IP, date/weekday.
+  RAM, GPU, disk and network, drives, IP, date/weekday.
 - **Graphs** — graph height; per graph: accent **colour**, **scale** (*Auto* or a fixed top), and
   a red **alert** threshold (e.g. CPU ≥ 90 turns the whole graph red). The network scale is in the
   selected unit; the NET graph's download / upload colours are here too.
 - **Clock & date** — show-seconds; size + colour for clock/date/weekday; **bold** toggles for
   date and weekday; the weekday's language.
 - **Drives & processes** — drive row height, label size + bold; how many processes the TOP lists
-  show, and their text size.
+  show, and their text size; **TOP NET** (off by default, see [TOP NET](#top-net-optional-helper)).
 - **Network & IP** — unit (**MB/s** bytes or **Mbps** bits); net-totals text size; IP text size;
   **LAN / WAN IP refresh** intervals (seconds); public IP on/off; **show WAN country** and
   **flag** under the public IP (off by default).
@@ -184,6 +184,7 @@ and `SIGN_PFX_PASSWORD`; otherwise that step is skipped.
 | Top RAM     | top processes by memory                                               |
 | Top GPU     | top processes by GPU, each by its busiest engine, as Task Manager counts it |
 | Top disk    | top processes by disk read + write (MB/s) — what each program reads and writes, cache hits included, so it can exceed the DISK graph |
+| Top network | top processes by network traffic, received + sent, `↓`/`↑` for the main direction — **off by default**, needs a one-time setup ([TOP NET](#top-net-optional-helper)) |
 | Drives      | per drive: usage bar (red ≥90%), used/total, **free space** on the right; includes mapped network drives |
 | IP          | `LAN:` internal + `WAN:` public address, optionally with the WAN country + flag |
 | Date        | `29.06.2026` then the weekday below                                   |
@@ -233,25 +234,31 @@ case on a managed work PC. What the setup does:
   is run; nothing is bundled in `LoadView.exe`.
 - Copies the reader (LoadView itself) and **LibreHardwareMonitor** (verified by SHA-256) into
   `C:\Program Files\LoadView\`, and registers a **Task Scheduler** task named
-  *LoadView CPU Temp Helper* that runs it as the **SYSTEM** account on demand. SYSTEM is what makes the
+  *LoadView Helper* (up to 3.4.0: *LoadView CPU Temp Helper*) that runs it as the **SYSTEM** account
+  on demand. The same helper serves [TOP NET](#top-net-optional-helper). SYSTEM is what makes the
   sensor readable without you being an administrator: the driver's device can only be opened by
   SYSTEM/Administrators, and a task set to "highest available privileges" gives a standard user
   nothing extra.
 - The task can be **started** by any interactive user but **not modified** by one, and every folder it
   involves is locked down (`Program Files` copy and library: read-only for users; the overlay may only
-  write its heartbeat into `C:\ProgramData\LoadView\in`). That combination is deliberate — a SYSTEM task
+  write its heartbeat and its requests — temperature, chipset and fans, TOP NET — into
+  `C:\ProgramData\LoadView\in`, as empty files whose presence is the whole message). That combination is deliberate — a SYSTEM task
   that could run or load a file a normal user can overwrite would be a privilege-escalation hole.
 - Setup also **empties** those folders before using them, and never writes into a file that already
   exists. Correcting a folder's permissions is not enough on its own: files put there beforehand stay
   owned by whoever created them, and one of them could be a *hard link* — the reader's write would then
   land on the linked file instead, with SYSTEM's rights.
-- The reader publishes the CPU package temperature to the overlay through
-  `C:\ProgramData\LoadView\out`. The overlay itself always stays unelevated.
+- The reader hands the CPU package temperature to the overlay through **shared memory** that only it
+  (SYSTEM) can write and signed-in users can only read; a standard user cannot even create a block of that
+  name, so nobody can put one there first. Up to 3.4.0 this went through small files in
+  `C:\ProgramData\LoadView\out`, which security software inspected on every update — that alone cost
+  about a tenth of a CPU core; in memory it costs well under 1 % of one. `out` now holds only the helper's
+  log. The overlay itself always stays unelevated.
 - If anything fails (offline, policy, or you decline the prompt), LoadView falls back to the ACPI /
   blank reading — nothing breaks. Diagnostics: `C:\ProgramData\LoadView\out\helper.log`.
 
-To undo all of it, run once from an administrator prompt — this removes the task and both folders
-(PawnIO is deliberately left installed, since other tools may use it):
+To undo all of it, run once from an administrator prompt — this removes the task and both folders and
+stops TOP NET's trace if one is left (PawnIO is deliberately left installed, since other tools may use it):
 
 ```
 LoadView.exe --temp-remove
@@ -259,6 +266,33 @@ LoadView.exe --temp-remove
 
 Leave the option **off** (the default) to stay completely driver-free and admin-free. It only affects
 **CPU** temperature; GPU temperature never needs a driver.
+
+#### TOP NET (optional helper)
+
+TOP NET lists the programs using the network most — received and sent together, with an arrow for the
+direction most of it went (`↓` for a download, `↑` for an upload), in the NET graph's unit. Windows tells
+which program uses the network only to administrators, which is why Resource Monitor can show it and an
+ordinary program cannot. So TOP NET is **off by default**, and switching it on (*Settings → Drives &
+processes → Show TOP NET*, or *Top network* under *Sections*) sets up the same helper the accurate CPU
+temperature uses: **one administrator prompt**, and again after each update. LoadView itself keeps running
+without administrator rights.
+
+- The helper starts a Windows **event trace** of the `Microsoft-Windows-Kernel-Network` provider (a session
+  named *LoadView Net*), the source Resource Monitor reads too, and adds up the bytes each program sends and
+  receives over TCP and UDP. Traffic that never leaves the computer (loopback) is left out, as it is in the
+  NET graph.
+- It keeps **only a byte count per process ID**. The events also carry addresses and ports; those are used
+  to recognise loopback and are never stored or shown. Nothing is sent anywhere.
+- Every second it hands those counts to the overlay through shared memory, the same way as the
+  temperature: nothing about it is written to disk. Signed-in users can read it, only the helper can write
+  it, and the overlay turns the process IDs into names itself.
+- It costs the helper under 1 % of one CPU core, also under heavy traffic.
+- It needs neither PawnIO nor LibreHardwareMonitor: if TOP NET is all you use, setup installs neither.
+- Where web traffic goes through a filter or proxy running on the PC itself, as on many work computers,
+  downloads show under that program rather than the browser: the browser only talks to it over
+  loopback, which is not counted. That is still what goes over the network.
+- Switching TOP NET off, or closing LoadView, stops the trace. One left behind by a helper that was killed
+  is stopped the next time the helper, setup or `--temp-remove` runs.
 
 ## Temperatures and fans
 
@@ -355,6 +389,9 @@ services, always over HTTPS, and to nothing else:
 | `ipwho.is`, `flagcdn.com` | Country and flag of that IP | Once per address; off by default | *Show country* / *Show flag* on the same page |
 | `api.github.com` | Is there a newer LoadView? | A little after start, twice a day, when Settings opens | *Settings → Advanced → Check for new versions* |
 | `github.com` (LibreHardwareMonitor, PawnIO releases) | Sensor library and driver | Only when you turn on *Accurate CPU temperature*, which asks first | Leave that option off (the default) |
+
+TOP NET makes no connection at all: its helper reads Windows' own record of local network traffic and keeps
+only how many bytes each program sent and received (see [TOP NET](#top-net-optional-helper)).
 
 A request carries nothing beyond what any web request does: the service sees your IP address and a
 `LoadView` User-Agent. Replies are treated as untrusted input — size-capped, and only the fields used are

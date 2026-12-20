@@ -87,7 +87,7 @@ namespace LoadView
             d["Hide the overlay window"] = "Skrýt panel LoadView";
             d["Highlight when hot"] = "Zvýraznit při přehřátí";
             d["Holds the overlay against an edge of the monitor it is on. Left or right, it becomes a full-height sidebar; top or bottom, its sections line up side by side in a band as tall as a graph - at the bottom, right above the taskbar."] = "Přidrží panel u okraje monitoru, na kterém je. Vlevo nebo vpravo z něj bude postranní panel přes celou výšku; nahoře nebo dole se sekce seřadí vedle sebe do pruhu vysokého jako graf – dole přímo nad hlavním panelem.";
-            d["How many processes each list shows: TOP CPU, RAM, GPU and disk."] = "Kolik procesů ukáže každý seznam: TOP CPU, RAM, GPU a disk.";
+            d["How many processes each list shows: TOP CPU, RAM, GPU, disk and network."] = "Kolik procesů ukáže každý seznam: TOP CPU, RAM, GPU, disk a síť.";
             d["How often every graph and readout updates. Lower costs more CPU."] = "Jak často se aktualizují všechny grafy a hodnoty. Nižší hodnota stojí víc CPU.";
             d["How often the local IP is re-read. Cheap: no network traffic."] = "Jak často se znovu načte místní IP. Levné: žádný síťový provoz.";
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Jak často se zjišťuje veřejná IP. Položka „Obnovit WAN teď“ v menu to udělá na požádání.";
@@ -108,10 +108,13 @@ namespace LoadView
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Načte vaše uložené výchozí nastavení, nebo vestavěné, pokud jste žádné neuložili.";
             d["LoadView - internet connections"] = "LoadView – připojení k internetu";
             d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView může internet použít na věci níže. Vyberte, co chcete; v Nastavení to můžete kdykoli změnit.";
+            d["LoadView has been updated, so the accurate CPU temperature and TOP NET need their one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže přesná teplota CPU a TOP SÍŤ potřebují znovu jednorázové nastavení (pomocník, který běží se systémovými právy, se musí obnovit).";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže přesná teplota CPU potřebuje znovu jednorázové nastavení (čtecí komponenta, která běží se systémovými právy, se musí obnovit).";
+            d["LoadView has been updated, so TOP NET needs its one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže TOP SÍŤ potřebuje znovu jednorázové nastavení (pomocník, který běží se systémovými právy, se musí obnovit).";
             d["LoadView Settings"] = "Nastavení LoadView";
             d["LoadView {0} is out - you have {1}."] = "Vyšel LoadView {0} – vy máte {1}.";
             d["LoadView — accurate CPU temperature"] = "LoadView — přesná teplota CPU";
+            d["LoadView — TOP NET"] = "LoadView — TOP SÍŤ";
             d["Lock"] = "Zamknout";
             d["Lock position"] = "Zamknout pozici";
             d["Log to %APPDATA%\\LoadView\\loadview.log. Off by default; the file self-truncates."] = "Zapisuje do %APPDATA%\\LoadView\\loadview.log. Ve výchozím stavu vypnuto; soubor se sám zkracuje.";
@@ -137,7 +140,9 @@ namespace LoadView
             d["New version available"] = "K dispozici je nová verze";
             d["New versions"] = "Nové verze";
             d["No fan speeds are readable right now."] = "Momentálně nejdou přečíst žádné otáčky ventilátorů.";
+            d["No network traffic"] = "Žádný síťový provoz";
             d["No temperature sensors are readable right now."] = "Momentálně nejde přečíst žádný teplotní senzor.";
+            d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Zatím není nastaveno: v Nastavení TOP SÍŤ vypněte a znovu zapněte.";
             d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "Nic o vás ani o vašem počítači se neposílá a žádná telemetrie není. Volitelná přesná teplota CPU stahuje svůj ovladač, jen když ji zapnete, a nejdřív se zeptá.";
             d["nothing selected to show"] = "není vybráno nic k zobrazení";
             d["Now: {0}"] = "Teď: {0}";
@@ -174,6 +179,7 @@ namespace LoadView
             d["Scale the graph to the highest recent value instead of a fixed maximum."] = "Přizpůsobí stupnici nejvyšší nedávné hodnotě místo pevného maxima.";
             d["Sections"] = "Sekce";
             d["Set it up now?"] = "Nastavit to teď?";
+            d["Setting up…"] = "Nastavuje se…";
             d["Settings..."] = "Nastavení...";
             d["Shared with the Fans page, so both sections match."] = "Společné se stránkou Ventilátory, aby obě sekce vypadaly stejně.";
             d["Show / Hide"] = "Zobrazit / skrýt";
@@ -187,10 +193,12 @@ namespace LoadView
             d["Show the country of your public IP beneath it (one extra online lookup, ipwho.is)."] = "Zobrazí pod veřejnou IP její zemi (jeden dotaz navíc, ipwho.is).";
             d["Show the country's flag next to it (downloads a small image from flagcdn.com once)."] = "Zobrazí vedle ní vlajku země (jednou stáhne malý obrázek z flagcdn.com).";
             d["Show the taskbar meter"] = "Zobrazit měřič";
+            d["Show TOP NET"] = "Zobrazit TOP SÍŤ";
             d["Side"] = "Strana";
             d["Size (pt)"] = "Velikost (pt)";
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Velikost textu měřiče. Když se nevejdou dva řádky, použije jeden.";
             d["Start with Windows"] = "Spouštět s Windows";
+            d["Starting…"] = "Spouští se…";
             d["Stop the overlay being dragged. \"Reset position\" in the menu still works."] = "Panel nepůjde přetáhnout. Položka „Obnovit pozici“ v menu funguje dál.";
             d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Roztáhne dlaždice přes celý řádek, místo aby zůstaly čtvercové. Společné se stránkou Ventilátory.";
             d["Strip above the taskbar"] = "Pruh nad hlavním panelem";
@@ -210,8 +218,11 @@ namespace LoadView
             d["Text size of the top-process lists."] = "Velikost textu seznamů procesů.";
             d["Text size of the weekday line."] = "Velikost textu řádku se dnem v týdnu.";
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
+            d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Pomocník počítá jen bajty, které který program odešle a přijme: žádné adresy, žádný obsah. Vypnutím se zastaví.";
+            d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Pomocník jen počítá bajty, které který program odešle a přijme: žádné adresy, žádný obsah a nic se nikam neodesílá.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Jazyk názvu dne v týdnu. Samotné datum se vždy zobrazuje jako dd.MM.yyyy.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "Dvě barvy grafu sítě jsou na stránce Grafy, spolu s jeho stupnicí.";
+            d["The programs using the network most, the way Resource Monitor shows it."] = "Programy, které nejvíc využívají síť, jak je ukazuje Sledování prostředků.";
             d["The release notes are in English."] = "Poznámky k vydání jsou v angličtině.";
             d["The right-click menu has the same choice, under Dock to edge."] = "Stejnou volbu má menu pravého tlačítka pod „Ukotvit k okraji“.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Stejný přepínač jako „Měřič na hlavním panelu“ v menu pravého tlačítka.";
@@ -226,6 +237,9 @@ namespace LoadView
             d["TOP DISK"] = "TOP DISK";
             d["Top disk"] = "Top disk";
             d["TOP DISK counts what each program reads and writes, files served from the cache included, so it can run higher than the DISK graph."] = "TOP DISK počítá, co který program čte a zapisuje, včetně souborů z mezipaměti, takže může ukazovat víc než graf DISK.";
+            d["TOP NET"] = "TOP SÍŤ";
+            d["TOP NET shows which programs use the network. Windows tells that only to programs with administrator rights, so LoadView sets up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "TOP SÍŤ ukazuje, které programy používají síť. To Windows prozradí jen programům s právy správce, a tak LoadView nastaví malého pomocníka, který běží se systémovými právy, dokud je LoadView otevřený. Samotný LoadView dál běží bez nich.";
+            d["Top network"] = "Top síť";
             d["Total"] = "Celkem";
             d["Totals text size (pt)"] = "Velikost součtů (pt)";
             d["Turn a disk reading red from this temperature upwards. Drives run cooler than chips and mind heat more, so this belongs well below the CPU figure."] = "Údaj disku zčervená od této teploty výš. Disky běží chladněji než čipy a teplo jim vadí víc, takže sem patří hodnota výrazně nižší než u CPU.";
@@ -250,8 +264,11 @@ namespace LoadView
             d["Where fan speeds come from"] = "Odkud se berou otáčky";
             d["Window"] = "Okno";
             d["Window width (px)"] = "Šířka okna (px)";
+            d["Windows did not allow the network trace (error {0})."] = "Windows nepovolil sledování sítě (chyba {0}).";
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows už nemá oficiální způsob, jak se dostat do hlavního panelu. LoadView používá postup, který na současných Windows 10 a 11 funguje, ale aktualizace ho může rozbít; když Windows měřič dovnitř nepustí, položí se přes hlavní panel. Pruh je zdokumentovaný způsob.";
             d["Windows regional format"] = "Formát oblasti Windows";
+            d["Windows tells which program uses the network only to programs with administrator rights. So TOP NET asks for administrator permission once (and again after each update) to set up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "Který program používá síť, prozradí Windows jen programům s právy správce. TOP SÍŤ si proto jednou (a znovu po každé aktualizaci) řekne o oprávnění správce a nastaví malého pomocníka, který běží se systémovými právy, dokud je LoadView otevřený. Samotný LoadView dál běží bez nich.";
+            d["Windows will ask for administrator permission once, and again after each LoadView update. Set it up now?"] = "Windows jednou požádá o oprávnění správce, a znovu po každé aktualizaci LoadView. Nastavit to teď?";
             d["Windows will ask for administrator permission once. After that the temperature appears silently on every launch, with no further prompts, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on."] = "Windows jednou požádá o oprávnění správce. Potom se teplota zobrazí potichu při každém spuštění, bez dalších dotazů, a funguje i tehdy, když váš účet Windows není správce. Funguje také se zapnutou integritou paměti Windows.";
             d["Windows will ask for administrator permission once. Run it now?"] = "Windows jednou požádá o oprávnění správce. Spustit to teď?";
             d["Without it the CPU temperature stays blank on most laptops."] = "Bez něj zůstane teplota CPU na většině notebooků prázdná.";

@@ -4,11 +4,28 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "3.4.0";
+        public const string Version = "3.5.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "3.5.0",
+            "  - New: TOP NET - the programs using the network most, received and sent together,",
+            "    with an arrow for the direction most of it went. Windows tells this only to",
+            "    administrators, so it runs in LoadView's helper (the one behind the accurate CPU",
+            "    temperature), set up once with one administrator prompt; LoadView itself still runs",
+            "    without admin rights. The helper reads Windows' own network event trace and keeps",
+            "    only bytes per program - no addresses, no content. Off by default: Settings ->",
+            "    Drives & processes, or Sections. Also from the HresTonoseZ fork's plan",
+            "  - Fix: the accurate CPU temperature cost the helper about a tenth of a CPU core. Each",
+            "    reading went through a small file that security software inspected on every update",
+            "    (~170 file operations a time). Readings now go through shared memory that only the",
+            "    helper can write: under 1 % of one core, for the temperature and TOP NET together",
+            "  - The helper's scheduled task is now called \"LoadView Helper\"; its setup replaces",
+            "    the old \"LoadView CPU Temp Helper\"",
+            "  - A setup prompt no longer opens over the Settings dialog: it waits until Settings",
+            "    closes with OK, and Cancel does not ask at all",
+            "",
             "3.4.0",
             "  - New: fold a graph or a process list to a single line. Hover it and a small arrow",
             "    appears left of the title; a click folds it or back. A folded graph keeps its",
@@ -17,6 +34,7 @@ namespace LoadView
             "    and LoadView remembers what is folded",
             "  - New: temperature and fan tiles can fill the row instead of staying square",
             "    (Settings -> Temperatures -> Fill the row)",
+            "  - Both ideas from the LoadView fork by HresTonoseZ",
             "",
             "3.3.0",
             "  - New: TOP GPU - the programs using the GPU most, each by its busiest engine, the",
@@ -24,6 +42,7 @@ namespace LoadView
             "  - New: TOP DISK - the programs reading and writing the most, in MB/s. No admin",
             "    needed; it counts what each program reads and writes, cache hits included",
             "  - New: how many processes the TOP lists show (1-15), under Drives & processes",
+            "  - TOP GPU and TOP DISK were ideas from the LoadView fork by HresTonoseZ",
             "  - The New version page shows the download address as a link under its button",
             "",
             "3.2.0",

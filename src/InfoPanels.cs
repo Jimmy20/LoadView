@@ -318,16 +318,40 @@ namespace LoadView
         }
     }
 
-    internal enum ListValue { Percent, Bytes, Rate }
+    internal enum ListValue { Percent, Bytes, Rate, Net }
 
-    // Header + "name   value" rows. Used for the top-process lists: CPU, RAM, GPU and disk.
+    internal static class Units
+    {
+        // A transfer rate the way the NET graph shows it: bytes (MB/s) or bits (Mbps), per the
+        // setting under Network.
+        public static string Rate(double bytesPerSec, bool bits)
+        {
+            if (!bits)
+            {
+                double b = bytesPerSec;
+                if (b >= 1e6) return string.Format(CultureInfo.InvariantCulture, "{0:0.0} MB/s", b / 1e6);
+                if (b >= 1e3) return string.Format(CultureInfo.InvariantCulture, "{0:0} kB/s", b / 1e3);
+                return string.Format(CultureInfo.InvariantCulture, "{0:0} B/s", b);
+            }
+            double v = bytesPerSec * 8.0;
+            if (v >= 1e6) return string.Format(CultureInfo.InvariantCulture, "{0:0.0} Mbps", v / 1e6);
+            if (v >= 1e3) return string.Format(CultureInfo.InvariantCulture, "{0:0} Kbps", v / 1e3);
+            return string.Format(CultureInfo.InvariantCulture, "{0:0} bps", v);
+        }
+    }
+
+    // Header + "name   value" rows. Used for the top-process lists: CPU, RAM, GPU, disk and network.
     internal sealed class ListPanel : InfoPanelBase
     {
         public string Header = "";
         public ProcEntry[] Rows = new ProcEntry[0];
-        public ListValue Kind = ListValue.Percent;   // CPU and GPU %, RAM bytes, disk bytes per second
+        public ListValue Kind = ListValue.Percent;   // CPU and GPU %, RAM bytes, disk and network bytes per second
         public float TextSize = 9f;
         public int MaxRows = 5;                      // Settings -> Drives & processes -> Processes shown
+        public bool Bits;                            // Net: Mbps rather than MB/s, like the NET graph
+        // Shown instead of the rows while there is nothing to list for a reason worth saying - TOP NET
+        // waiting for its setup, say. Null for an ordinary empty list.
+        public string Message;
 
         // Folding (see Fold): the list shrinks to one row - its heading, then the busiest process and
         // its value, "TOP CPU  chrome  23%".
@@ -390,13 +414,33 @@ namespace LoadView
             TextRenderer.DrawText(g, Header, Hdr(), hr, DimColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
+            if (Message != null)
+            {
+                Row();
+                if (folded)
+                {
+                    int x0 = pad + cx + TextRenderer.MeasureText(g, Header, Hdr(), Size.Empty, TextFormatFlags.NoPadding).Width
+                             + Math.Max(6, hh / 2);
+                    TextRenderer.DrawText(g, Message, _row, new Rectangle(x0, 0, Math.Max(0, pad + contentW - x0), rowH),
+                        DimColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding
+                                  | TextFormatFlags.EndEllipsis);
+                    return;
+                }
+                // Whole lines only, like the rows, so a short band shows less rather than half a line.
+                int lines = Math.Max(1, Math.Min(MaxRows, (Height - hh) / Math.Max(1, lh)));
+                TextRenderer.DrawText(g, Message, _row, new Rectangle(pad, hh, contentW, lines * lh), DimColor,
+                    TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding
+                    | TextFormatFlags.EndEllipsis);
+                return;
+            }
+
             if (folded)
             {
                 // The busiest process after the heading, its value at the right edge.
                 if (rows.Length == 0 || Row() == null) return;
                 int after = pad + cx + TextRenderer.MeasureText(g, Header, Hdr(), Size.Empty, TextFormatFlags.NoPadding).Width
                             + Math.Max(6, hh / 2);
-                string top = Value(rows[0].Value);
+                string top = Value(rows[0]);
                 Size tsz = TextRenderer.MeasureText(g, top, _row);
                 Rectangle tv = new Rectangle(pad + contentW - tsz.Width, 0, tsz.Width, rowH);
                 Rectangle tn = new Rectangle(after, 0, Math.Max(0, tv.Left - 6 - after), rowH);
@@ -411,7 +455,7 @@ namespace LoadView
             {
                 int y = hh + i * lh;
                 if (y + lh > Height) break;   // a band shorter than five rows shows as many as fit, whole
-                string val = Value(rows[i].Value);
+                string val = Value(rows[i]);
                 Size vsz = TextRenderer.MeasureText(g, val, _row);
                 Rectangle vr = new Rectangle(pad + contentW - vsz.Width, y, vsz.Width, lh);
                 Rectangle nr = new Rectangle(pad, y, contentW - vsz.Width - 6, lh);
@@ -422,15 +466,16 @@ namespace LoadView
             }
         }
 
-        private string Value(double v)
+        private string Value(ProcEntry e)
         {
+            double v = e.Value;
             switch (Kind)
             {
                 case ListValue.Bytes: return Bytes(v);
-                case ListValue.Rate:
-                    if (v >= 1e6) return string.Format(CultureInfo.InvariantCulture, "{0:0.0} MB/s", v / 1e6);
-                    if (v >= 1e3) return string.Format(CultureInfo.InvariantCulture, "{0:0} kB/s", v / 1e3);
-                    return string.Format(CultureInfo.InvariantCulture, "{0:0} B/s", v);
+                case ListValue.Rate: return Units.Rate(v, false);
+                // The total, with an arrow for the direction most of it went: a download is "↓",
+                // a backup upload "↑".
+                case ListValue.Net: return (e.Up * 2 > v ? "↑ " : "↓ ") + Units.Rate(v, Bits);
             }
             return string.Format(CultureInfo.InvariantCulture, "{0:0}%", v);
         }

@@ -23,9 +23,16 @@ namespace LoadView
     // Because a SYSTEM task that any interactive user can start is a privilege-escalation primitive
     // if it runs code from a place a non-admin can write, setup stages the exe and the sensor
     // library into an admin-only directory and hardens every folder it touches (see SecureDir).
+    //
+    // Since 3.5.0 the same helper also serves TOP NET, which needs administrator rights for a
+    // different reason (starting an event trace) and needs neither the driver nor the library. So
+    // there are two setups: "--temp-setup" provisions everything, "--net-setup" only the staged exe
+    // and the task. Each is one UAC prompt, and an existing driver and library are kept either way.
     internal static class PawnIoSetup
     {
-        public const string TaskName = "LoadView CPU Temp Helper";
+        public const string TaskName = "LoadView Helper";
+        // Up to 3.4.0, when the helper did nothing but the CPU temperature. Setup and removal delete it.
+        private const string LegacyTaskName = "LoadView CPU Temp Helper";
 
         // Pinned PawnIO release — not /releases/latest/, so the bytes we vouch for cannot change
         // underneath us. LibreHardwareMonitor 0.9.6 ships PawnIO modules 2.2 and version-checks the
@@ -93,14 +100,15 @@ namespace LoadView
             catch { return null; }
         }
 
-        // Everything provisioned, current, and pointing where we expect. Ordered cheapest-first so
-        // the COM round-trip only happens once the on-disk state already looks right.
-        public static bool Ready()
+        // Provisioned, current, and pointing where we expect - for the temperature too when it is
+        // asked for; TOP NET needs only the staged exe and the task. Ordered cheapest-first so the
+        // COM round-trip only happens once the on-disk state already looks right.
+        public static bool Ready(bool temperature)
         {
-            if (!TempIpc.SetupStampCurrent()) return false;
+            if (!TempIpc.SetupStampCurrent(temperature)) return false;
             if (!File.Exists(TempIpc.StagedExePath())) return false;
-            if (!TempIpc.LibraryReady()) return false;
-            if (!DriverInstalled()) return false;
+            if (temperature && !TempIpc.LibraryReady()) return false;
+            if (temperature && !DriverInstalled()) return false;
             return TaskIsCurrent();
         }
 
@@ -126,11 +134,14 @@ namespace LoadView
             Run(SysPath("schtasks.exe"), "/Run /TN \"" + TaskName + "\"", 15000);
         }
 
-        // ---- one-time elevated setup ("LoadView.exe --temp-setup [lhmZipPath]") ----
+        // ---- one-time elevated setup ----
+        //   "LoadView.exe --temp-setup [lhmZipPath]"   everything: driver, library, exe, task
+        //   "LoadView.exe --net-setup"                 TOP NET only: exe and task
 
         public static void RunSetup(string[] argv)
         {
-            string suppliedZip = argv != null && argv.Length > 2 ? argv[2] : null;
+            bool temperature = !(argv != null && argv.Length > 1 && argv[1] == "--net-setup");
+            string suppliedZip = temperature && argv != null && argv.Length > 2 ? argv[2] : null;
             try
             {
                 // Wipe, harden, and only then log. Order matters and each step is load-bearing:
@@ -146,7 +157,8 @@ namespace LoadView
                 int raced = SecureDir.WipeFiles(TempIpc.OutDir(), notes)
                           + SecureDir.WipeFiles(TempIpc.StageDir(), notes);
 
-                TempIpc.HelperLog("setup: start (running as " + CurrentIdentity() + ")");
+                TempIpc.HelperLog("setup: start (" + (temperature ? "temperature and TOP NET" : "TOP NET only")
+                    + ", running as " + CurrentIdentity() + ")");
                 foreach (string n in notes.ToString().Split('\n'))
                     if (n.Length > 0) TempIpc.HelperLog("  " + n);
                 TempIpc.HelperLog("setup: folders secured = " + secured
@@ -154,23 +166,32 @@ namespace LoadView
                 if (!secured) { TempIpc.HelperLog("setup: ABORT: could not secure the folders"); return; }
 
                 StopHelper();
+                // Ending the task kills the helper, so a network trace it had running outlives it.
+                if (NetTrace.StopLeftover()) TempIpc.HelperLog("setup: stopped a leftover network trace session");
 
                 if (!StageBinary()) { TempIpc.HelperLog("setup: ABORT: could not stage the exe"); return; }
 
-                if (!EnsureDriver()) { TempIpc.HelperLog("setup: ABORT: PawnIO not installed"); return; }
+                if (temperature)
+                {
+                    if (!EnsureDriver()) { TempIpc.HelperLog("setup: ABORT: PawnIO not installed"); return; }
 
-                if (!TempIpc.EnsureLibraryElevated(suppliedZip))
-                { TempIpc.HelperLog("setup: ABORT: sensor library not available"); return; }
+                    if (!TempIpc.EnsureLibraryElevated(suppliedZip))
+                    { TempIpc.HelperLog("setup: ABORT: sensor library not available"); return; }
+                }
 
                 DeleteTask();   // drop any older task (incl. the pre-2.10 per-user one)
                 if (!CreateSystemTask()) { TempIpc.HelperLog("setup: ABORT: task not created"); return; }
                 if (!SetTaskSecurity()) TempIpc.HelperLog("setup: WARNING: task security not applied");
 
-                TempIpc.WriteSetupStamp();
+                // A TOP NET setup on a machine that already has the driver and the library keeps the
+                // temperature working: the new exe reads it just as well.
+                bool tempCapable = temperature || (TempIpc.LibraryReady() && DriverInstalled());
+                TempIpc.WriteSetupStamp(tempCapable);
                 Verify();
             }
             catch (Exception ex) { TempIpc.HelperLog("setup fatal: " + ex.GetType().Name + " " + ex.Message); }
-            TempIpc.HelperLog("setup: done (ready=" + Ready() + ")");
+            TempIpc.HelperLog("setup: done (ready for the temperature=" + Ready(true)
+                + ", for TOP NET=" + Ready(false) + ")");
         }
 
         // Undo everything setup created ("LoadView.exe --temp-remove", elevated). PawnIO itself is
@@ -182,6 +203,7 @@ namespace LoadView
             {
                 StopHelper();
                 DeleteTask();
+                if (NetTrace.StopLeftover()) Log.Write("temp-remove: stopped the network trace session");
                 Delete(TempIpc.ProgDir());
                 Delete(TempIpc.SharedDir());
                 Log.Write("temp-remove: task + folders removed (PawnIO left installed)");
@@ -357,7 +379,8 @@ namespace LoadView
                 "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" +
                 "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
                 "  <RegistrationInfo>\r\n" +
-                "    <Description>LoadView CPU temperature reader (runs on demand, reads the CPU sensor).</Description>\r\n" +
+                "    <Description>LoadView helper: reads the CPU temperature and counts each program's network " +
+                "traffic for TOP NET, whichever LoadView asks for. Runs on demand while LoadView is open.</Description>\r\n" +
                 "  </RegistrationInfo>\r\n" +
                 // S-1-5-18 = LOCAL SYSTEM. Note there is deliberately no <LogonType>: the task XML
                 // schema's logonType enum only accepts S4U / Password / InteractiveToken /
@@ -410,11 +433,13 @@ namespace LoadView
         public static void DeleteTask()
         {
             Run(SysPath("schtasks.exe"), "/Delete /TN \"" + TaskName + "\" /F", 15000, false);
+            Run(SysPath("schtasks.exe"), "/Delete /TN \"" + LegacyTaskName + "\" /F", 15000, false);
         }
 
         private static void StopHelper()
         {
             Run(SysPath("schtasks.exe"), "/End /TN \"" + TaskName + "\"", 15000, false);
+            Run(SysPath("schtasks.exe"), "/End /TN \"" + LegacyTaskName + "\"", 15000, false);
             System.Threading.Thread.Sleep(1500);   // let the old helper release the staged exe
         }
 

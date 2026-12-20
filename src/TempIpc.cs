@@ -22,16 +22,23 @@ namespace LoadView
     //   %ProgramFiles%\LoadView\      Users:RX  the exe copy the task runs + LibreHardwareMonitor.
     //                                          Admin-only because SYSTEM executes and loads it;
     //                                          also the path shape default AppLocker/WDAC allow.
-    //   %ProgramData%\LoadView\out\   Users:R   SYSTEM writes (cputemp, helper.log), user reads.
-    //   %ProgramData%\LoadView\in\    Users:M   user writes (helper.run); SYSTEM only ever *stats*
-    //                                          it — never writing into a user-writable folder is
-    //                                          what stops a planted hard link from becoming an
-    //                                          arbitrary SYSTEM write.
+    //   %ProgramData%\LoadView\out\   Users:R   SYSTEM writes helper.log, user reads. (The readings
+    //                                          themselves went through files here up to 3.4.0; they
+    //                                          now go through shared memory, see SharedBlock.)
+    //   %ProgramData%\LoadView\in\    Users:M   user writes (helper.run and the request flags);
+    //                                          SYSTEM only ever *stats* it — never writing into a
+    //                                          user-writable folder is what stops a planted hard
+    //                                          link from becoming an arbitrary SYSTEM write.
     //   %APPDATA%\LoadView\                     unchanged per-user state (settings.ini, flags\).
+    //
+    // Since 3.5.0 the helper does two jobs, each on request: the CPU temperature (with chipset and
+    // fans) and TOP NET, the network use per program. TOP NET needs no driver and no library, so a
+    // setup for it alone skips both and says so in its stamp.
     internal static class TempIpc
     {
         // Bumped whenever this on-disk layout changes, so an older setup is detected and redone.
-        public const string SetupSchema = "2";
+        // 3: the request flags in in\, readings in shared memory, the task renamed to "LoadView Helper".
+        public const string SetupSchema = "3";
 
         // Pinned LibreHardwareMonitor release (net472 build) and its verified SHA-256. This zip
         // bundles LibreHardwareMonitorLib.dll together with all of its runtime dependencies.
@@ -69,35 +76,65 @@ namespace LoadView
         public static string OutDir() { return Path.Combine(SharedRoot(), "out"); }
         public static string InDir() { return Path.Combine(SharedRoot(), "in"); }
 
-        private static string CpuTempPath() { return Path.Combine(OutDir(), "cputemp"); }
-        private static string SensorsPath() { return Path.Combine(OutDir(), "sensors"); }
         private static string HeartbeatPath() { return Path.Combine(InDir(), "helper.run"); }
-        // Presence = "also probe the chipset and fans". In in\, the one folder the unprivileged
-        // overlay may write; the SYSTEM helper only ever checks whether it exists.
+        // Requests, by presence alone. In in\, the one folder the unprivileged overlay may write; the
+        // SYSTEM helper only ever checks whether they exist and never opens them.
+        //   wanttemp     read the CPU temperature (through the driver)
+        //   widesensors  ... and probe the chipset and fans too
+        //   wantnet      count the network use per program (TOP NET)
+        public static string TempFlagPath() { return Path.Combine(InDir(), "wanttemp"); }
         public static string WideSensorsFlagPath() { return Path.Combine(InDir(), "widesensors"); }
+        public static string NetFlagPath() { return Path.Combine(InDir(), "wantnet"); }
         public static string HelperLogPath() { return Path.Combine(OutDir(), "helper.log"); }
 
         // ---- setup stamp: what the elevated setup provisioned, so we can spot a stale install ----
 
+        // Everything: the helper can read temperatures and the network.
         public static string ExpectedStamp()
         {
             return SetupSchema + "|" + AppInfo.Version + "|" + LhmVersion;
         }
 
-        public static void WriteSetupStamp()
+        // TOP NET only: no driver, no sensor library.
+        public static string NetOnlyStamp()
         {
-            try { File.WriteAllText(SetupStampPath(), ExpectedStamp()); }
+            return SetupSchema + "|" + AppInfo.Version + "|none";
+        }
+
+        public static void WriteSetupStamp(bool withTemperature)
+        {
+            try { File.WriteAllText(SetupStampPath(), withTemperature ? ExpectedStamp() : NetOnlyStamp()); }
             catch (Exception ex) { HelperLog("write setup stamp: " + ex.Message); }
         }
 
-        public static bool SetupStampCurrent()
+        // What is installed now, as schema | version | library ("none" for TOP NET alone), or null.
+        public static string[] InstalledStamp()
+        {
+            try
+            {
+                if (!File.Exists(SetupStampPath())) return null;
+                string[] f = File.ReadAllText(SetupStampPath()).Trim().Split('|');
+                return f.Length == 3 ? f : null;
+            }
+            catch { return null; }
+        }
+
+        // Current for this version, and - when the temperature is wanted - set up for it too. Either
+        // stamp serves TOP NET.
+        public static bool SetupStampCurrent(bool needTemperature)
         {
             try
             {
                 if (!File.Exists(SetupStampPath())) return false;
-                return File.ReadAllText(SetupStampPath()).Trim() == ExpectedStamp();
+                return StampServes(File.ReadAllText(SetupStampPath()).Trim(), needTemperature);
             }
             catch { return false; }
+        }
+
+        internal static bool StampServes(string stamp, bool needTemperature)
+        {
+            if (stamp == ExpectedStamp()) return true;
+            return !needTemperature && stamp == NetOnlyStamp();
         }
 
         // ---- library provisioning (elevated setup only — never the SYSTEM helper) ----
@@ -268,114 +305,77 @@ namespace LoadView
             return string.Equals(Sha256Hex(file), expectedHex, StringComparison.OrdinalIgnoreCase);
         }
 
-        // ---- CPU temperature channel (SYSTEM writes to out\, the overlay reads) ----
-
-        public static void WriteCpuTemp(double celsius)
-        {
-            WriteAtomic(CpuTempPath(), celsius.ToString("0.0", CultureInfo.InvariantCulture));
-        }
-
-        // Write a file SYSTEM owns, without ever opening an entry that is already there.
+        // ---- the readings: SYSTEM publishes, the overlay reads (see SharedBlock) ----
         //
-        // out\ is admin-only, so this is belt-and-braces behind setup's wipe — but a file planted
-        // before setup ran could be a hard link, and a plain write would follow it and modify the
-        // link's target with SYSTEM's rights (measured in v2.11.0: the write went straight through).
-        // Delete, then CreateNew: an entry we did not just create fails the write instead of
-        // redirecting it. The rename at the end means a reader never sees a half-written file.
-        private static void WriteAtomic(string dst, string text)
+        // Three blocks of shared memory, one per reading, each holding the same text the files in out\
+        // held up to 3.4.0. out\ keeps only helper.log.
+        private const string CpuTempBlock = "LoadView.CpuTemp";
+        private const string SensorsBlock = "LoadView.Sensors";
+        private const string NetBlock = "LoadView.Net";
+
+        private static SharedBlock _wCpu, _wSensors, _wNet;   // the helper's
+        private static SharedBlock _rCpu, _rSensors, _rNet;   // the overlay's, kept open once found
+        private static bool _publishLogged;
+
+        private static void Publish(ref SharedBlock block, string name, string text)
         {
             try
             {
-                string tmp = dst + ".tmp";
-                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
-                using (FileStream fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                if (block == null)
                 {
-                    byte[] b = Encoding.UTF8.GetBytes(text);
-                    fs.Write(b, 0, b.Length);
-                }
-
-                // Retry the swap. A reader that has the file open blocks the rename, and losing the
-                // race used to mean skipping the whole publish cycle: measured gaps of 3.4 s and 8.8 s
-                // between writes, against the overlay's staleness limit, which is what made the
-                // temperature tile vanish for a few seconds now and then.
-                for (int attempt = 0; ; attempt++)
-                {
-                    try
+                    int err;
+                    block = SharedBlock.Create(name, out err);
+                    if (block == null)
                     {
-                        if (File.Exists(dst)) File.Replace(tmp, dst, null);
-                        else File.Move(tmp, dst);
+                        if (!_publishLogged) HelperLog("publish: shared block " + name + " not created (error " + err + ")");
+                        _publishLogged = true;
                         return;
                     }
-                    catch (IOException)
-                    {
-                        if (attempt >= 3) throw;
-                        System.Threading.Thread.Sleep(15);
-                    }
                 }
+                block.Write(text);
             }
             catch { }
         }
 
-        // Read a file the SYSTEM side may be replacing underneath us.
-        //
-        // FileShare.ReadWrite | FileShare.Delete is the point: without Delete, this handle blocks the
-        // writer's rename, and the writer then skips its cycle. Without the retry, the reader itself
-        // fails whenever it lands in the moment where the old file is already gone and the new one is
-        // not yet in place. Both were measured: 3 FileNotFoundException and 5 "used by another
-        // process" out of 870 reads.
-        private static string ReadShared(string path, int maxBytes)
+        private static string Fetch(ref SharedBlock block, string name, out DateTime whenUtc)
         {
-            for (int attempt = 0; ; attempt++)
+            whenUtc = DateTime.MinValue;
+            try
             {
-                try
-                {
-                    using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read,
-                               FileShare.ReadWrite | FileShare.Delete))
-                    {
-                        if (fs.Length > maxBytes) return null;
-                        using (StreamReader sr = new StreamReader(fs)) return sr.ReadToEnd();
-                    }
-                }
-                catch (IOException)
-                {
-                    if (attempt >= 2) return null;
-                    System.Threading.Thread.Sleep(10);
-                }
-                catch { return null; }
+                if (block == null) block = SharedBlock.Open(name);
+                return block == null ? null : block.Read(out whenUtc);
             }
+            catch { return null; }
+        }
+
+        // ---- CPU temperature ----
+
+        public static void WriteCpuTemp(double celsius)
+        {
+            Publish(ref _wCpu, CpuTempBlock, celsius.ToString("0.0", CultureInfo.InvariantCulture));
         }
 
         public static bool TryReadCpuTemp(out double celsius, out DateTime whenUtc)
         {
-            celsius = 0; whenUtc = DateTime.MinValue;
-            try
-            {
-                string p = CpuTempPath();
-                if (!File.Exists(p)) return false;
-                whenUtc = File.GetLastWriteTimeUtc(p);
-                string text = ReadShared(p, 64);
-                if (text == null) return false;
-                double c;
-                if (double.TryParse(text.Trim(), NumberStyles.Float,
-                    CultureInfo.InvariantCulture, out c) && c > -50 && c < 150)
-                { celsius = c; return true; }
-            }
-            catch { }
+            celsius = 0;
+            string text = Fetch(ref _rCpu, CpuTempBlock, out whenUtc);
+            double c;
+            if (text != null && text.Length <= 64
+                && double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out c)
+                && c > -50 && c < 150)
+            { celsius = c; return true; }
             return false;
         }
 
-        // ---- multi-sensor channel: chipset temperatures and fan speeds ----
+        // ---- chipset temperatures and fan speeds ----
         //
-        // cputemp stays exactly as it was, so the shipped CPU-temperature path cannot regress if
-        // anything here goes wrong. This file is additional.
-        //
-        // Format, one sensor per line after a version marker:
+        // One sensor per line after a version marker:
         //     v1
         //     t|/lpc/nct6797d/temperature/2|Chipset|54.0
         //     f|/lpc/nct6797d/fan/1|CPU Fan|2412
-        // Written by SYSTEM into a Users:Read folder, so it is trusted input — but it is still parsed
-        // defensively (size cap, line cap, id charset, value range), because a parser that trusts its
-        // input is a parser nobody can safely change later.
+        // Written by SYSTEM, so it is trusted input — but it is still parsed defensively (size cap,
+        // line cap, id charset, value range), because a parser that trusts its input is a parser nobody
+        // can safely change later.
         private const int MaxSensorBytes = 64 * 1024;
         private const int MaxSensorLines = 200;
 
@@ -394,50 +394,136 @@ namespace LoadView
                   .Append(r.Value.ToString("0.0", CultureInfo.InvariantCulture)).Append('\n');
                 n++;
             }
-            WriteAtomic(SensorsPath(), sb.ToString());
+            Publish(ref _wSensors, SensorsBlock, sb.ToString());
         }
 
         public static SensorReading[] ReadSensors(out DateTime whenUtc)
         {
-            whenUtc = DateTime.MinValue;
-            try
+            string body = Fetch(ref _rSensors, SensorsBlock, out whenUtc);
+            SensorReading[] r = ParseSensors(body);
+            if (r == null) { whenUtc = DateTime.MinValue; return new SensorReading[0]; }
+            return r;
+        }
+
+        internal static SensorReading[] ParseSensors(string body)
+        {
+            if (body == null || body.Length > MaxSensorBytes) return null;
+            string[] lines = body.Split('\n');
+            if (lines.Length == 0 || lines[0].Trim() != "v1") return new SensorReading[0];
+
+            List<SensorReading> list = new List<SensorReading>();
+            for (int i = 1; i < lines.Length && list.Count < MaxSensorLines; i++)
             {
-                string p = SensorsPath();
-                if (!File.Exists(p)) return new SensorReading[0];
-                FileInfo fi = new FileInfo(p);
-                if (fi.Length > MaxSensorBytes) return new SensorReading[0];
-                whenUtc = fi.LastWriteTimeUtc;
+                string[] f = lines[i].TrimEnd('\r').Split('|');
+                if (f.Length != 4) continue;
+                bool fan = f[0] == "f";
+                if (!fan && f[0] != "t") continue;
+                if (f[1].Length == 0 || f[1].Length > 120) continue;
 
-                string body = ReadShared(p, MaxSensorBytes);
-                if (body == null) { whenUtc = DateTime.MinValue; return new SensorReading[0]; }
-                string[] lines = body.Split('\n');
-                if (lines.Length == 0 || lines[0].Trim() != "v1") return new SensorReading[0];
+                double v;
+                if (!double.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out v)) continue;
+                if (fan) { if (v < 0 || v > 20000) continue; }
+                else { if (v <= 0 || v >= 150) continue; }
 
-                List<SensorReading> list = new List<SensorReading>();
-                for (int i = 1; i < lines.Length && list.Count < MaxSensorLines; i++)
-                {
-                    string[] f = lines[i].TrimEnd('\r').Split('|');
-                    if (f.Length != 4) continue;
-                    bool fan = f[0] == "f";
-                    if (!fan && f[0] != "t") continue;
-                    if (f[1].Length == 0 || f[1].Length > 120) continue;
-
-                    double v;
-                    if (!double.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out v)) continue;
-                    if (fan) { if (v < 0 || v > 20000) continue; }
-                    else { if (v <= 0 || v >= 150) continue; }
-
-                    SensorReading r;
-                    r.Id = f[1];
-                    r.Label = f[2].Length > 0 ? f[2] : f[1];
-                    r.Detail = "";
-                    r.Kind = fan ? SensorKind.Fan : SensorKind.Temperature;
-                    r.Value = v;
-                    list.Add(r);
-                }
-                return list.ToArray();
+                SensorReading r;
+                r.Id = f[1];
+                r.Label = f[2].Length > 0 ? f[2] : f[1];
+                r.Detail = "";
+                r.Kind = fan ? SensorKind.Fan : SensorKind.Temperature;
+                r.Value = v;
+                list.Add(r);
             }
-            catch { whenUtc = DateTime.MinValue; return new SensorReading[0]; }
+            return list.ToArray();
+        }
+
+        // ---- network: bytes per second by process, for TOP NET ----
+        //
+        //     v1
+        //     ok|1.00            the window the rates cover, in seconds - or err|<Win32 code>
+        //     1234|52340|1200    pid | received B/s | sent B/s
+        //
+        // Process IDs and numbers only. Names are looked up by the overlay, which already knows them,
+        // and nothing about where the traffic went is kept anywhere. Published on every pass, empty or
+        // not, so its age also tells the overlay the helper is alive.
+        private const int MaxNetBytes = 16 * 1024;
+        public const int MaxNetLines = 200;
+        private const double MaxNetRate = 1e11;   // 100 GB/s: anything above is not a reading
+
+        public static void WriteNet(Dictionary<int, long[]> bytes, double seconds)
+        {
+            Publish(ref _wNet, NetBlock, FormatNet(bytes, seconds));
+        }
+
+        internal static string FormatNet(Dictionary<int, long[]> bytes, double seconds)
+        {
+            if (seconds <= 0) seconds = 1;
+            List<KeyValuePair<int, long[]>> rows = new List<KeyValuePair<int, long[]>>(bytes);
+            rows.Sort(delegate(KeyValuePair<int, long[]> a, KeyValuePair<int, long[]> b)
+            { return (b.Value[0] + b.Value[1]).CompareTo(a.Value[0] + a.Value[1]); });
+
+            StringBuilder sb = new StringBuilder();
+            sb.Append("v1\nok|").Append(seconds.ToString("0.00", CultureInfo.InvariantCulture)).Append('\n');
+            for (int i = 0; i < rows.Count && i < MaxNetLines; i++)
+            {
+                long[] v = rows[i].Value;
+                if (v[0] + v[1] <= 0) continue;
+                sb.Append(rows[i].Key.ToString(CultureInfo.InvariantCulture)).Append('|')
+                  .Append(Math.Round(v[0] / seconds).ToString("0", CultureInfo.InvariantCulture)).Append('|')
+                  .Append(Math.Round(v[1] / seconds).ToString("0", CultureInfo.InvariantCulture)).Append('\n');
+            }
+            return sb.ToString();
+        }
+
+        // The trace could not be started: say why, so the overlay can tell the user rather than wait.
+        public static void WriteNetError(int code)
+        {
+            Publish(ref _wNet, NetBlock, "v1\nerr|" + code.ToString(CultureInfo.InvariantCulture) + "\n");
+        }
+
+        // Received and sent bytes per second by process ID; null when there is nothing usable.
+        // `error` is the helper's Win32 code when it reported that it could not trace.
+        public static Dictionary<int, double[]> ReadNet(out DateTime whenUtc, out int error)
+        {
+            error = 0;
+            DateTime when;
+            string body = Fetch(ref _rNet, NetBlock, out when);
+            Dictionary<int, double[]> d = ParseNet(body, out error);
+            whenUtc = d != null || error != 0 ? when : DateTime.MinValue;
+            return d;
+        }
+
+        // Written by SYSTEM into memory users can only read, so it is trusted - and parsed as if it
+        // were not, for the same reason as the sensors.
+        internal static Dictionary<int, double[]> ParseNet(string body, out int error)
+        {
+            error = 0;
+            if (body == null || body.Length > MaxNetBytes) return null;
+            string[] lines = body.Split('\n');
+            if (lines.Length < 2 || lines[0].Trim() != "v1") return null;
+
+            string[] head = lines[1].Trim().Split('|');
+            if (head.Length == 2 && head[0] == "err")
+            {
+                int code;
+                error = int.TryParse(head[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out code)
+                        && code != 0 ? code : -1;
+                return null;
+            }
+            if (head.Length != 2 || head[0] != "ok") return null;
+
+            Dictionary<int, double[]> d = new Dictionary<int, double[]>();
+            for (int i = 2; i < lines.Length && d.Count < MaxNetLines; i++)
+            {
+                string[] f = lines[i].TrimEnd('\r').Split('|');
+                if (f.Length != 3) continue;
+                int pid; double down, up;
+                if (!int.TryParse(f[0], NumberStyles.None, CultureInfo.InvariantCulture, out pid) || pid <= 0) continue;
+                if (!double.TryParse(f[1], NumberStyles.None, CultureInfo.InvariantCulture, out down)) continue;
+                if (!double.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out up)) continue;
+                if (down > MaxNetRate || up > MaxNetRate || d.ContainsKey(pid)) continue;
+                d[pid] = new double[] { down, up };
+            }
+            return d;
         }
 
         // Keep the separator and newlines out of a field, so one odd sensor name cannot corrupt the
@@ -471,20 +557,36 @@ namespace LoadView
         }
 
         // Ask the helper for (or stop asking for) chipset and fan probing. Takes effect when the
-        // helper next starts, which is why the caller restarts it.
-        public static void SetWideSensors(bool on)
+        // helper next opens the sensors, which is why the caller restarts it.
+        public static void SetWideSensors(bool on) { SetFlag(WideSensorsFlagPath(), on); }
+
+        // The two jobs. The helper looks at these on every pass, so they take effect within seconds.
+        // Re-applied with every heartbeat: setup wipes the whole tree, flags included.
+        public static void SetWants(bool temperature, bool net)
+        {
+            SetFlag(TempFlagPath(), temperature);
+            SetFlag(NetFlagPath(), net);
+        }
+
+        private static void SetFlag(string p, bool on)
         {
             try
             {
-                string p = WideSensorsFlagPath();
                 if (on)
                 {
-                    if (!Directory.Exists(InDir())) return;
+                    if (!Directory.Exists(InDir())) return;   // provisioned by the elevated setup
                     if (!File.Exists(p)) File.WriteAllText(p, "1");
                 }
                 else if (File.Exists(p)) File.Delete(p);
             }
             catch { }
+        }
+
+        // The helper's side: metadata only, like the heartbeat.
+        public static bool FlagSet(string p)
+        {
+            try { return File.Exists(p); }
+            catch { return false; }
         }
 
         public static void ClearHeartbeat()

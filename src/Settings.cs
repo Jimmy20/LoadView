@@ -23,6 +23,7 @@ namespace LoadView
         public const string SecTopRam = "topram";
         public const string SecTopGpu = "topgpu";
         public const string SecTopDisk = "topdisk";
+        public const string SecTopNet = "topnet";
         public const string SecDrives = "drives";
         public const string SecIp = "ip";
         public const string SecFooter = "footer";
@@ -32,15 +33,16 @@ namespace LoadView
         public static readonly string[] AllSections = new string[]
         {
             SecClock, SecTemps, SecFans, SecCpu, SecGpu, SecMem, SecDisk, SecNet,
-            SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopDisk, SecDrives, SecIp, SecFooter
+            SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopDisk, SecTopNet, SecDrives, SecIp, SecFooter
         };
 
         // Sections added after a release: an existing settings.ini has an order= line without them,
         // and appending would bury them at the bottom. These go in right after the clock instead,
         // which is where they belong by default.
         private static readonly string[] AfterClock = new string[] { SecTemps, SecFans };
-        // Likewise the 3.3.0 process lists go in after TOP RAM, with the other two.
-        private static readonly string[] AfterTopRam = new string[] { SecTopGpu, SecTopDisk };
+        // Likewise the 3.3.0 process lists go in after TOP RAM, with the other two, and TOP NET (3.5.0)
+        // after them.
+        private static readonly string[] AfterTopRam = new string[] { SecTopGpu, SecTopDisk, SecTopNet };
 
         // window / position
         public bool HasPosition;
@@ -108,7 +110,7 @@ namespace LoadView
         public List<string> Collapsed = new List<string>();
         public static readonly string[] GraphSections = { SecCpu, SecGpu, SecMem, SecDisk, SecNet };
         public static readonly string[] FoldableSections =
-            { SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecTopCpu, SecTopRam, SecTopGpu, SecTopDisk };
+            { SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecTopCpu, SecTopRam, SecTopGpu, SecTopDisk, SecTopNet };
 
         // drives
         public float DriveLabelSize = 9f;
@@ -196,6 +198,9 @@ namespace LoadView
         public bool ShowTopRam = true;
         public bool ShowTopGpu = true;
         public bool ShowTopDisk = true;
+        // Off by default: it needs the helper that runs with system rights, so it is switched on
+        // knowingly, and switching it on is what asks for the one-time setup. Off also stops the trace.
+        public bool ShowTopNet = false;
         public bool ShowDrives = true;
         public bool ShowIp = true;
         public bool ShowFooter = true;
@@ -262,6 +267,7 @@ namespace LoadView
                 case SecTopRam: return ShowTopRam;
                 case SecTopGpu: return ShowTopGpu;
                 case SecTopDisk: return ShowTopDisk;
+                case SecTopNet: return ShowTopNet;
                 case SecDrives: return ShowDrives;
                 case SecIp: return ShowIp;
                 case SecFooter: return ShowFooter;
@@ -286,6 +292,7 @@ namespace LoadView
                 case SecTopRam: ShowTopRam = v; break;
                 case SecTopGpu: ShowTopGpu = v; break;
                 case SecTopDisk: ShowTopDisk = v; break;
+                case SecTopNet: ShowTopNet = v; break;
                 case SecDrives: ShowDrives = v; break;
                 case SecIp: ShowIp = v; break;
                 case SecFooter: ShowFooter = v; break;
@@ -314,6 +321,7 @@ namespace LoadView
                 case SecTopRam: return "Top RAM";
                 case SecTopGpu: return "Top GPU";
                 case SecTopDisk: return "Top disk";
+                case SecTopNet: return "Top network";
                 case SecDrives: return "Drives";
                 case SecIp: return "IP addresses";
                 case SecFooter: return "Date / weekday";
