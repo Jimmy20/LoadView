@@ -25,6 +25,31 @@ namespace LoadView
         public bool Fahrenheit;
         public bool ShowHeader = true;
 
+        // > 0 while the overlay is docked at the top or bottom: the section is a band of fixed height,
+        // so the tiles fill this many rows and take as many columns as they need, instead of the other
+        // way round. Set by BandWidth; the vertical layout sets it back to 0.
+        public int BandRows;
+
+        // The width this section needs in a band of the given height (and switches it to band mode).
+        // Zero when there is nothing to show.
+        public int BandWidth(int height)
+        {
+            int n = Items == null ? 0 : Items.Length;
+            if (n == 0) { BandRows = 0; return 0; }
+            int gap = Gap(), tile = TileScaled();
+            int room = height - TilePad() - (ShowHeader ? HeaderH() : 0);
+            int rows = Math.Max(1, Math.Min(n, (room + gap) / (tile + gap)));
+            int cols = (n + rows - 1) / rows;
+            BandRows = rows;
+            int w = 2 * SideMargin() + cols * tile + (cols - 1) * gap;
+            // At least as wide as the heading: one or two tiles alone made "TEMPERATURES" "TEMPERAT".
+            // The tiles are centred in whatever is left over.
+            if (ShowHeader)
+                w = Math.Max(w, TextRenderer.MeasureText(Header, HeaderFont(), Size.Empty,
+                    TextFormatFlags.NoPadding).Width + 2 * TilePad());
+            return w;
+        }
+
         private static Color TileBack { get { return Theme.TileBack; } }
         private static Color HotColor { get { return Theme.Alert; } }
 
@@ -95,6 +120,7 @@ namespace LoadView
         // at the price of "24..." in it.
         private int Columns(int n, int width)
         {
+            if (BandRows > 0) return (n + BandRows - 1) / BandRows;   // the band's height decides
             if (ColumnsWanted > 0) return Math.Min(ColumnsWanted, n);
             int gap = Gap(), tile = TileScaled();
             int usable = width - 2 * SideMargin();
@@ -113,12 +139,14 @@ namespace LoadView
             if (n == 0) return;
 
             int margin = SideMargin(), gap = Gap(), tile = TileScaled();
-            int y = 0;
+            // In a band the section is taller than its tiles: centre them rather than leave the gap
+            // underneath. Stacked, the section is exactly as tall as its content and this is 0.
+            int y = BandRows > 0 ? Math.Max(0, (Height - ContentHeight(Width)) / 2) : 0;
             if (ShowHeader)
             {
-                TextRenderer.DrawText(g, Header, HeaderFont(), new Point(TilePad(), 0), DimColor,
+                TextRenderer.DrawText(g, Header, HeaderFont(), new Point(TilePad(), y), DimColor,
                     TextFormatFlags.NoPadding);
-                y = HeaderH();
+                y += HeaderH();
             }
 
             int cols = Columns(n, Width);

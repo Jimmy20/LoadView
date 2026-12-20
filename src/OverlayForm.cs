@@ -63,6 +63,9 @@ namespace LoadView
         private ToolStripMenuItem _lockItem;
         private ToolStripMenuItem _topItem;
         private ToolStripMenuItem _reserveItem, _trayReserveItem;
+        // "Dock to edge" submenus (one per menu: a ToolStripItem lives in one menu only), by DockSide.
+        private readonly ToolStripMenuItem[] _dockItems = new ToolStripMenuItem[5];
+        private readonly ToolStripMenuItem[] _trayDockItems = new ToolStripMenuItem[5];
         private ToolStripMenuItem _resetItem, _trayResetItem;
         private ToolStripMenuItem _meterItem, _trayMeterItem;
         private NotifyIcon _tray;
@@ -71,8 +74,18 @@ namespace LoadView
         // the existing menus in place instead of rebuilding them (they are shared by every panel).
         private readonly Dictionary<ToolStripItem, string> _menuText = new Dictionary<ToolStripItem, string>();
 
-        // Reserved screen strip (see AppBar). While docked the window is the full height of the strip.
+        // Docking. With Reserve the strip is an appbar (see AppBar) and the shell keeps windows out of
+        // it; without, the overlay only sits in _snapRect against the edge of the work area. Either
+        // way the window fills the strip: a full-height column at the left or right, a band of side-
+        // by-side sections at the top or bottom.
         private readonly AppBar _appBar = new AppBar();
+        private DockChoice _dock = DockChoice.None;   // as applied (a refused reservation snaps instead)
+        private Rectangle _snapRect = Rectangle.Empty;
+
+        private bool _closing;   // set by ReleaseScreen: nothing docks again after that
+
+        private bool Docked { get { return _dock.Side != DockSide.Off; } }
+        private Rectangle DockRect { get { return _appBar.Active ? _appBar.Bounds : _snapRect; } }
         private bool _fullscreenApp;     // a fullscreen app is up on our monitor: stop asserting topmost
 
         // Compact readout on the taskbar (see TaskbarMeter), fed from the same samples as the panels.
@@ -213,6 +226,7 @@ namespace LoadView
             _menu = new ContextMenuStrip();
             _lockItem = MenuItem(_menu.Items, "Lock", delegate { ToggleLock(); });
             _topItem = MenuItem(_menu.Items, "Always on top", delegate { ToggleAlwaysOnTop(); });
+            DockMenu(_menu.Items, _dockItems);
             _reserveItem = MenuItem(_menu.Items, "Reserve screen space", delegate { ToggleReserve(); });
             _meterItem = MenuItem(_menu.Items, "Taskbar meter", delegate { ToggleMeter(); });
             MenuItem(_menu.Items, "Refresh WAN now", delegate { _sysinfo.RefreshWanNow(); });
@@ -239,6 +253,7 @@ namespace LoadView
             ContextMenuStrip tm = new ContextMenuStrip();
             MenuItem(tm.Items, "Show / Hide", delegate { ToggleVisible(); });
             tm.Items.Add(new ToolStripSeparator());
+            DockMenu(tm.Items, _trayDockItems);
             _trayReserveItem = MenuItem(tm.Items, "Reserve screen space", delegate { ToggleReserve(); });
             _trayMeterItem = MenuItem(tm.Items, "Taskbar meter", delegate { ToggleMeter(); });
             MenuItem(tm.Items, "Refresh WAN now", delegate { _sysinfo.RefreshWanNow(); });
@@ -258,6 +273,18 @@ namespace LoadView
             into.Add(item);
             _menuText[item] = english;
             return item;
+        }
+
+        private static readonly string[] DockNames = { "Off", "Left", "Right", "Top", "Bottom" };
+
+        private void DockMenu(ToolStripItemCollection into, ToolStripMenuItem[] items)
+        {
+            ToolStripMenuItem sub = MenuItem(into, "Dock to edge", null);
+            for (int i = 0; i < DockNames.Length; i++)
+            {
+                DockSide side = (DockSide)i;   // a fresh variable per pass, for the closure
+                items[i] = MenuItem(sub.DropDownItems, DockNames[i], delegate { DockTo(side); });
+            }
         }
 
         private void LocalizeMenus()
@@ -312,7 +339,7 @@ namespace LoadView
 
         private void DragDown(object sender, MouseEventArgs e)
         {
-            if (_settings.Locked || _appBar.Active) return;   // a reserved strip does not move
+            if (_settings.Locked || Docked) return;   // a docked overlay does not move
             if (e.Button == MouseButtons.Left)
             {
                 _dragging = true;
@@ -437,56 +464,105 @@ namespace LoadView
                 Visible = true;
                 if (_settings.AlwaysOnTop) { TopMost = true; AssertTopmost(); }
             }
-            ApplyReservation();   // a hidden overlay keeps no strip of the screen for itself
+            ApplyDock();   // a hidden overlay keeps no strip of the screen for itself
         }
 
-        // From the menu: docks to whichever side of its monitor the overlay is nearer, or undocks.
-        // Settings offers the explicit left/right choice.
+        // "Reserve screen space" in the menu. Floating, it docks to whichever side of its monitor the
+        // overlay is nearer and reserves that strip (what the item did on its own in 3.1.0); docked,
+        // it only switches the reservation, and "Dock to edge" is where the side changes.
+        internal static DockChoice ReserveToggled(DockChoice current, DockSide nearer)
+        {
+            if (current.Side == DockSide.Off) return new DockChoice(nearer, true);
+            return new DockChoice(current.Side, !current.Reserve);
+        }
+
         private void ToggleReserve()
         {
             string sig = CurrentSig();
-            ReserveSide next = ReserveSide.Off;
-            if (_settings.ReserveFor(sig) == ReserveSide.Off && IsHandleCreated)
+            DockSide nearer = DockSide.Right;
+            if (IsHandleCreated)
             {
                 Rectangle mon = Screen.FromHandle(Handle).Bounds;
                 int centre = Left + Width / 2;
-                next = centre < mon.Left + mon.Width / 2 ? ReserveSide.Left : ReserveSide.Right;
+                nearer = centre < mon.Left + mon.Width / 2 ? DockSide.Left : DockSide.Right;
             }
-            _settings.SetReserve(sig, next);
-            ApplyReservation();
+            _settings.SetDock(sig, ReserveToggled(_settings.DockFor(sig), nearer));
+            ApplyDock();
             SaveSettings();
         }
 
-        // Makes the window match the reservation remembered for the current display setup: claims
-        // or re-claims the strip, or gives it back and returns to where the overlay floated before.
-        private void ApplyReservation()
+        // "Dock to edge" in the menu: the side; the reservation stays as it was (none when floating).
+        private void DockTo(DockSide side)
         {
-            if (!IsHandleCreated) return;
-            ReserveSide side = _overlaySuppressed ? ReserveSide.Off : _settings.ReserveFor(CurrentSig());
+            string sig = CurrentSig();
+            _settings.SetDock(sig, new DockChoice(side, _settings.DockFor(sig).Reserve));
+            ApplyDock();
+            SaveSettings();
+        }
 
-            if (side == ReserveSide.Off)
+        // Makes the window match the dock remembered for the current display setup: claims or re-
+        // claims a reserved strip, or snaps to the edge of the work area, or lets go and returns to
+        // where the overlay floated before.
+        private void ApplyDock()
+        {
+            if (!IsHandleCreated || _closing) return;
+            DockChoice want = _overlaySuppressed ? DockChoice.None : _settings.DockFor(CurrentSig());
+
+            if (want.Side == DockSide.Off)
             {
-                if (_appBar.Active)
+                if (Docked)
                 {
                     _appBar.Undock();
+                    _dock = DockChoice.None;
+                    _snapRect = Rectangle.Empty;
                     DoLayout();          // back to the height of the content
                     RestorePosition();   // and to where it floated on this setup
                     ApplyRegion();
                 }
+                UpdateDockMenu();
+                return;
             }
-            else
-            {
-                // Remember where it floated, so undocking returns it there.
-                if (!_appBar.Active) _settings.SetPos(CurrentSig(), Location.X, Location.Y);
 
-                AppBarEdge edge = AppBar.EdgeFor(side);
+            // Remember where it floated, so undocking returns it there.
+            if (!Docked) _settings.SetPos(CurrentSig(), Location.X, Location.Y);
+
+            Screen screen = Screen.FromHandle(Handle);
+            int thick = want.Horizontal ? BandHeight() : (int)(_settings.Width * Scale());
+            _dock = want;
+            if (want.Reserve)
+            {
+                AppBarEdge edge = AppBar.EdgeFor(want.Side);
                 if (_appBar.Active && _appBar.Edge != edge) _appBar.Undock();
-                Rectangle r = _appBar.Dock(Handle, edge, (int)(_settings.Width * Scale()), Screen.FromHandle(Handle));
-                if (r.IsEmpty) Log.Write("reserve space: the shell refused the appbar registration");
-                else ApplyDockedBounds();
+                Rectangle r = _appBar.Dock(Handle, edge, thick, screen);
+                if (r.IsEmpty)
+                {
+                    Log.Write("dock: the shell refused the appbar registration; snapping without reserving");
+                    _dock = new DockChoice(want.Side, false);
+                }
             }
-            UpdateReserveMenu();
+            else _appBar.Undock();
+
+            if (!_appBar.Active) _snapRect = SnapRect(want.Side, thick, screen.WorkingArea);
+            ApplyDockedBounds();
+            UpdateDockMenu();
         }
+
+        // Against an edge of the work area - so at the bottom it sits above the taskbar, not on it -
+        // the full height for a side, the full width for the top or bottom.
+        internal static Rectangle SnapRect(DockSide side, int thick, Rectangle wa)
+        {
+            switch (side)
+            {
+                case DockSide.Left: return new Rectangle(wa.Left, wa.Top, thick, wa.Height);
+                case DockSide.Right: return new Rectangle(wa.Right - thick, wa.Top, thick, wa.Height);
+                case DockSide.Top: return new Rectangle(wa.Left, wa.Top, wa.Width, thick);
+                case DockSide.Bottom: return new Rectangle(wa.Left, wa.Bottom - thick, wa.Width, thick);
+            }
+            return Rectangle.Empty;
+        }
+
+        // A band at the top or bottom is as tall as a graph.
+        private int BandHeight() { return (int)(_settings.GraphHeight * Scale()); }
 
         private void ApplyDockedBounds()
         {
@@ -494,13 +570,19 @@ namespace LoadView
             ApplyRegion();
         }
 
-        private void UpdateReserveMenu()
+        private void UpdateDockMenu()
         {
-            bool on = _appBar.Active;
-            if (_reserveItem != null) _reserveItem.Checked = on;
-            if (_trayReserveItem != null) _trayReserveItem.Checked = on;
-            if (_resetItem != null) _resetItem.Enabled = !on;
-            if (_trayResetItem != null) _trayResetItem.Enabled = !on;
+            for (int i = 0; i < _dockItems.Length; i++)
+            {
+                bool on = (int)_dock.Side == i;
+                if (_dockItems[i] != null) _dockItems[i].Checked = on;
+                if (_trayDockItems[i] != null) _trayDockItems[i].Checked = on;
+            }
+            bool reserved = _appBar.Active;
+            if (_reserveItem != null) _reserveItem.Checked = reserved;
+            if (_trayReserveItem != null) _trayReserveItem.Checked = reserved;
+            if (_resetItem != null) _resetItem.Enabled = !Docked;
+            if (_trayResetItem != null) _trayResetItem.Enabled = !Docked;
         }
 
         private void ToggleVisible()
@@ -523,7 +605,7 @@ namespace LoadView
 
         private void ResetPosition()
         {
-            if (_appBar.Active) return;   // the menu item is disabled then; this guards the tray race
+            if (Docked) return;   // the menu item is disabled then; this guards the tray race
             DoLayout();
             Location = DefaultLocation(Size);
             ApplyRegion();
@@ -558,7 +640,7 @@ namespace LoadView
             _settings = s;
             ApplyVisuals();
             DoLayout();
-            ApplyReservation();
+            ApplyDock();
             ApplyOverlayVisibility();
             if (_settings.AlwaysOnTop) AssertTopmost();
             UpdateMeter(_lastSnapshot);
@@ -793,6 +875,13 @@ namespace LoadView
             _drives.DriveRowPx = (int)(_settings.DriveRowHeight * s);
             int driveCount = _drives.Drives != null ? _drives.Drives.Length : 0;
 
+            if (Docked && _dock.Horizontal) { LayoutBand(DockRect, w, gap, driveCount); return; }
+
+            // Stacked: the sections lay themselves out by width, not by a band's height.
+            _tempTiles.BandRows = 0;
+            _fanTiles.BandRows = 0;
+            _drives.RowsPerColumn = 0;
+
             int y = 0;
             foreach (string key in _settings.Order)
             {
@@ -807,10 +896,92 @@ namespace LoadView
                 c.SetBounds(0, y, w, h);
                 y += h + gap;
             }
-            // Docked, the window is the whole reserved strip: the sections stack from the top and the
-            // panel background fills the rest, like a sidebar. Floating, it is as tall as its content.
-            if (_appBar.Active) Bounds = _appBar.Bounds;
+            // Docked, the window is the whole strip: the sections stack from the top and the panel
+            // background fills the rest, like a sidebar. Floating, it is as tall as its content.
+            if (Docked) Bounds = DockRect;
             else ClientSize = new Size(w, y > 0 ? y - gap : 1);
+        }
+
+        // Docked at the top or bottom: the sections side by side, in the user's order, each as tall as
+        // the band. Every section is a column of the overlay's width, except the tiles and drives,
+        // which take as many columns as their content needs at this height; the graphs then share
+        // whatever is left, so the band is filled edge to edge (see FitBand).
+        private void LayoutBand(Rectangle band, int w, int gap, int driveCount)
+        {
+            int h = band.Height;
+            List<Control> cs = new List<Control>();
+            List<int> widths = new List<int>();
+            List<bool> flex = new List<bool>();
+            foreach (string key in _settings.Order)
+            {
+                if (!_settings.GetShow(key)) continue;
+                Control c = PanelFor(key);
+                if (c == null) continue;
+                int cw = w;
+                bool graph = false;
+                switch (key)
+                {
+                    case Settings.SecCpu:
+                    case Settings.SecGpu:
+                    case Settings.SecMem:
+                    case Settings.SecDisk:
+                    case Settings.SecNet: graph = true; break;
+                    case Settings.SecTemps: cw = _tempTiles.BandWidth(h); break;
+                    case Settings.SecFans: cw = _fanTiles.BandWidth(h); break;
+                    case Settings.SecDrives: cw = _drives.BandWidth(h, driveCount, w); break;
+                }
+                if (cw <= 0) { c.Visible = false; continue; }   // nothing to show, like a zero height
+                cs.Add(c);
+                widths.Add(cw);
+                flex.Add(graph);
+            }
+
+            int minGraph = Math.Max((int)(120 * Scale()), w / 2);
+            int[] fit = FitBand(band.Width, gap, widths.ToArray(), flex.ToArray(), minGraph);
+            int x = 0;
+            for (int i = 0; i < cs.Count; i++)
+            {
+                if (fit[i] <= 0) { cs[i].Visible = false; continue; }   // did not fit: dropped from the right
+                cs[i].Visible = true;
+                cs[i].SetBounds(x, 0, fit[i], h);
+                x += fit[i] + gap;
+            }
+            Bounds = band;
+        }
+
+        // Widths for a band: the fixed sections keep theirs and the flexible ones (the graphs) share the
+        // rest equally, which fills the band exactly. If that would make a graph narrower than
+        // minFlex, sections are dropped from the right - a 0 in the result - until the rest fits.
+        // With no graph at all, whatever is left over stays empty at the right.
+        internal static int[] FitBand(int bandW, int gap, int[] widths, bool[] flex, int minFlex)
+        {
+            int n = widths.Length;
+            for (int count = n; count > 0; count--)
+            {
+                int fixedW = 0, nFlex = 0, smallestFlex = int.MaxValue;
+                for (int i = 0; i < count; i++)
+                {
+                    if (flex[i]) { nFlex++; smallestFlex = Math.Min(smallestFlex, widths[i]); }
+                    else fixedW += widths[i];
+                }
+                int room = bandW - fixedW - (count - 1) * gap;   // what the graphs can have between them
+                bool fits = nFlex == 0
+                    ? room >= 0
+                    : room / nFlex >= Math.Min(minFlex, smallestFlex);
+                if (!fits) continue;
+
+                int[] r = new int[n];
+                int share = nFlex > 0 ? room / nFlex : 0;
+                int lastFlex = -1;
+                for (int i = 0; i < count; i++)
+                {
+                    if (flex[i]) { r[i] = share; lastFlex = i; }
+                    else r[i] = widths[i];
+                }
+                if (lastFlex >= 0) r[lastFlex] += room - share * nFlex;   // the odd pixels
+                return r;
+            }
+            return new int[n];
         }
 
         // w is the width the section is about to be laid out at - the very value DoLayout hands to
@@ -883,7 +1054,7 @@ namespace LoadView
         private void ApplyRegion()
         {
             if (!IsHandleCreated) return;
-            if (_appBar.Active) { Region = null; return; }   // flush against the screen edge
+            if (Docked) { Region = null; return; }   // flush against the screen edge
             int radius = (int)(10 * Scale());
             IntPtr rgn = CreateRoundRectRgn(0, 0, Width + 1, Height + 1, radius, radius);
             Region = Region.FromHrgn(rgn);
@@ -897,14 +1068,14 @@ namespace LoadView
             base.OnLoad(e);
 
             RefreshDrives(false);
-            _overlaySuppressed = OverlaySuppressed;   // before ApplyReservation: a hidden overlay stays undocked
+            _overlaySuppressed = OverlaySuppressed;   // before ApplyDock: a hidden overlay stays undocked
             ApplyVisuals();
             DoLayout();
 
             RestorePosition();
 
             ApplyRegion();
-            ApplyReservation();
+            ApplyDock();
 
             _sampler.Warmup();
             OnTick(null, null);
@@ -938,11 +1109,8 @@ namespace LoadView
         {
             if (_appBar.Active)
             {
-                AppBarEdge edge = _appBar.Edge;
-                _appBar.Undock();
-                Rectangle r = _appBar.Dock(Handle, edge, (int)(_settings.Width * Scale()), Screen.FromHandle(Handle));
-                if (!r.IsEmpty) ApplyDockedBounds();
-                UpdateReserveMenu();
+                _appBar.Undock();   // tells the new shell nothing, but clears our side of it
+                ApplyDock();        // still docked, so this registers again rather than undocking
             }
             _meter.TaskbarCreated();
         }
@@ -980,9 +1148,9 @@ namespace LoadView
                 }
                 return;
             }
-            if (m.Msg == WM_DPICHANGED && _appBar.Active)
+            if (m.Msg == WM_DPICHANGED && Docked)
             {
-                ApplyReservation();   // the strip is measured in device pixels: re-claim it
+                ApplyDock();   // the strip is measured in device pixels: re-claim it
                 m.Result = IntPtr.Zero;
                 return;
             }
@@ -1001,14 +1169,19 @@ namespace LoadView
             else if (m.Msg == WM_DISPLAYCHANGE)
             {
                 // Resolution/layout changed — this setup has its own position and its own
-                // reservation, so restore both.
-                if (!_appBar.Active) RestorePosition();
+                // dock, so restore both.
+                if (!Docked) RestorePosition();
                 ApplyRegion();
-                ApplyReservation();
+                ApplyDock();
                 _meter.Tick();
             }
             else if (m.Msg == WM_SETTINGCHANGE)
             {
+                // The work area moved (the taskbar resized, an appbar came or went - the meter's strip
+                // included): an overlay that only snaps to its edge has to follow. A reserved one is
+                // told by the shell itself (ABN_POSCHANGED).
+                if (m.WParam.ToInt64() == SPI_SETWORKAREA && Docked && !_appBar.Active) ApplyDock();
+
                 // Sent with "ImmersiveColorSet" when the light/dark app theme is switched.
                 string what = null;
                 try { if (m.LParam != IntPtr.Zero) what = Marshal.PtrToStringAuto(m.LParam); }
@@ -1021,12 +1194,21 @@ namespace LoadView
             }
         }
 
+        // Gives back everything LoadView holds on the screen, for good. _closing matters: handing the
+        // strip back changes the work area, Windows tells every window so, and without it a still-
+        // "docked" overlay would take that as its cue to dock again on the way out.
+        private void ReleaseScreen()
+        {
+            _closing = true;
+            _appBar.Undock();   // give the strip back, or the desktop stays shrunk
+            _meter.Dispose();   // out of the taskbar, and its strip given back too
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             _timer.Stop();
             SaveSettings();
-            _appBar.Undock();   // give the strip back, or the desktop stays shrunk
-            _meter.Dispose();   // out of the taskbar, and its strip given back too
+            ReleaseScreen();
             if (_helperEngaged) TempIpc.ClearHeartbeat(); // let the elevated helper exit
             if (_tray != null) _tray.Visible = false;
             base.OnFormClosing(e);
@@ -1098,6 +1280,7 @@ namespace LoadView
         // Windows broadcasts this when the user switches between the light and dark app theme, which
         // is the whole point of "follow system" — without it the overlay would only notice on restart.
         private const int WM_SETTINGCHANGE = 0x001A;
+        private const long SPI_SETWORKAREA = 0x002F;
 
         private void OnSystemThemeMaybeChanged()
         {
@@ -1425,7 +1608,7 @@ namespace LoadView
         private void SaveSettings()
         {
             // Docked, the window sits in the strip; its floating position is what stays remembered.
-            if (!_appBar.Active)
+            if (!Docked)
             {
                 _settings.SetPos(CurrentSig(), Location.X, Location.Y); // per-resolution memory
                 _settings.HasPosition = true;                            // legacy generic fallback

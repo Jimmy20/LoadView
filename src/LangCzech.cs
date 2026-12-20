@@ -19,6 +19,7 @@ namespace LoadView
             d["Always on top"] = "Vždy navrchu";
             d["At"] = "Od";
             d["Bold"] = "Tučně";
+            d["Bottom"] = "Dole";
             d["Bytes is what file managers show; bits is what internet plans are sold in."] = "Bajty ukazují správci souborů, v bitech se prodává internetové připojení.";
             d["Cancel"] = "Zrušit";
             d["Changes apply live.  Cancel reverts them."] = "Změny platí hned.  Zrušit je vrátí.";
@@ -47,7 +48,7 @@ namespace LoadView
             d["Disks"] = "Disky";
             d["Disks need no driver; GPU works where the graphics driver reports it."] = "Disky nepotřebují žádný ovladač; GPU funguje tam, kde ho hlásí ovladač grafiky.";
             d["Display"] = "Zobrazení";
-            d["Docks the overlay to one side of the monitor it is on and keeps that strip for it, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it."] = "Ukotví panel k jedné straně monitoru, na kterém je, a ten pruh si ponechá pro sebe, stejně jako hlavní panel ten svůj: maximalizovaná okna se zastaví u jeho okraje, místo aby ho překryla.";
+            d["Dock to edge"] = "Ukotvit k okraji";
             d["Download series colour."] = "Barva křivky stahování.";
             d["Download speed"] = "Rychlost stahování";
             d["Draw the date in bold."] = "Zobrazit datum tučně.";
@@ -72,11 +73,13 @@ namespace LoadView
             d["GPU usage"] = "Vytížení GPU";
             d["Graph height (px)"] = "Výška grafů (px)";
             d["Graphs"] = "Grafy";
+            d["Graphs above the taskbar: dock the overlay to the bottom, on the Window page."] = "Grafy nad hlavním panelem: ukotvěte panel LoadView dole, na stránce Okno.";
             d["Height of each drive row, including its usage bar."] = "Výška řádku každé jednotky včetně ukazatele zaplnění.";
             d["Height of each tile; the width follows so they stay roughly square. Shared with Fans."] = "Výška každé dlaždice; šířka se přizpůsobí, aby zůstaly zhruba čtvercové. Společné se stránkou Ventilátory.";
             d["Height of every metric graph. (This used to sit under Layout, which is why it was hard to find.)"] = "Výška všech grafů.";
             d["Hide the overlay window"] = "Skrýt panel LoadView";
             d["Highlight when hot"] = "Zvýraznit při přehřátí";
+            d["Holds the overlay against an edge of the monitor it is on. Left or right, it becomes a full-height sidebar; top or bottom, its sections line up side by side in a band as tall as a graph - at the bottom, right above the taskbar."] = "Přidrží panel u okraje monitoru, na kterém je. Vlevo nebo vpravo z něj bude postranní panel přes celou výšku; nahoře nebo dole se sekce seřadí vedle sebe do pruhu vysokého jako graf – dole přímo nad hlavním panelem.";
             d["How often every graph and readout updates. Lower costs more CPU."] = "Jak často se aktualizují všechny grafy a hodnoty. Nižší hodnota stojí víc CPU.";
             d["How often the local IP is re-read. Cheap: no network traffic."] = "Jak často se znovu načte místní IP. Levné: žádný síťový provoz.";
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Jak často se zjišťuje veřejná IP. Položka „Obnovit WAN teď“ v menu to udělá na požádání.";
@@ -86,6 +89,7 @@ namespace LoadView
             d["inside the taskbar"] = "uvnitř hlavního panelu";
             d["IP addresses"] = "IP adresy";
             d["Keep the current configuration as your own defaults, or go back to them."] = "Uložte současné nastavení jako vlastní výchozí, nebo se k němu vraťte.";
+            d["Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it. Unticked, windows can still go underneath."] = "Vyhradí pruh panelu, stejně jako si hlavní panel vyhrazuje ten svůj: maximalizovaná okna se zastaví u jeho okraje, místo aby ho překryla. Nezaškrtnuté: okna můžou zajet pod něj.";
             d["Label bold"] = "Tučné popisky";
             d["Label size (pt)"] = "Velikost popisku (pt)";
             d["LAN refresh (s)"] = "Obnova LAN (s)";
@@ -135,6 +139,7 @@ namespace LoadView
             d["red alert"] = "výstraha";
             d["Refresh WAN now"] = "Obnovit WAN teď";
             d["Reserve screen space"] = "Rezervovat místo na obrazovce";
+            d["Reserve the space"] = "Rezervovat místo";
             d["Reset position"] = "Obnovit pozici";
             d["Reset to defaults"] = "Obnovit výchozí";
             d["Right"] = "Vpravo";
@@ -182,7 +187,7 @@ namespace LoadView
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Jazyk názvu dne v týdnu. Samotné datum se vždy zobrazuje jako dd.MM.yyyy.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "Dvě barvy grafu sítě jsou na stránce Grafy, spolu s jeho stupnicí.";
-            d["The right-click menu picks the nearer side for you; here you choose it."] = "Nabídka na pravém tlačítku vybere bližší stranu sama; tady ji volíte vy.";
+            d["The right-click menu has the same choice, under Dock to edge."] = "Stejnou volbu má menu pravého tlačítka pod „Ukotvit k okraji“.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Stejný přepínač jako „Měřič na hlavním panelu“ v menu pravého tlačítka.";
             d["Theme"] = "Motiv";
             d["Tile and text sizes are shared with the Temperatures page."] = "Velikost dlaždic a textu je společná se stránkou Teploty.";
@@ -191,6 +196,7 @@ namespace LoadView
             d["Tiles"] = "Dlaždice";
             d["Tiles per row"] = "Dlaždic na řádek";
             d["To show the real CPU temperature, LoadView needs two things: the small hardware-sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs with system rights — the CPU's temperature register cannot be read without them."] = "K zobrazení skutečné teploty CPU potřebuje LoadView dvě věci: malý ovladač hardwarových senzorů PawnIO (zdarma, open source, digitálně podepsaný) a čtecí komponentu, která běží se systémovými právy — bez nich nejde registr teploty CPU přečíst.";
+            d["Top"] = "Nahoře";
             d["Total"] = "Celkem";
             d["Totals text size (pt)"] = "Velikost součtů (pt)";
             d["Turn a disk reading red from this temperature upwards. Drives run cooler than chips and mind heat more, so this belongs well below the CPU figure."] = "Údaj disku zčervená od této teploty výš. Disky běží chladněji než čipy a teplo jim vadí víc, takže sem patří hodnota výrazně nižší než u CPU.";

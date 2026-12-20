@@ -49,8 +49,8 @@ namespace LoadView
         private Label _fansEmptyHint, _fansNeedDriver;
         private CheckBox _seconds, _dateBold, _dayBold, _driveLblBold, _extIp, _top, _lock, _startup, _debugLog,
             _accurateDriver, _showWanCountry, _showWanFlag, _wideSensors;
-        private ComboBox _netUnit, _tempUnit, _theme, _language, _dayLang, _reserveSide;
-        private CheckBox _reserveAll;
+        private ComboBox _netUnit, _tempUnit, _theme, _language, _dayLang, _dockSide;
+        private CheckBox _dockReserve, _dockAll;
         private CheckBox _meterOn, _hideOverlay;
         private ComboBox _meterPlace;
         private NumericUpDown _meterSize;
@@ -239,15 +239,19 @@ namespace LoadView
             _startup = AddCheck("Start with Windows", Startup.IsEnabled(),
                 "Add a shortcut to your Startup folder.");
 
-            // Spelled out here (and not only in the menu) so it is clear what the menu item does:
-            // which side, and that each monitor setup keeps its own choice.
-            GroupHeader("Reserve screen space");
-            Hint("Docks the overlay to one side of the monitor it is on and keeps that strip for it, "
-                + "the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it.");
-            _reserveSide = AddChoice("Side", new string[] { "Off", "Left", "Right" },
-                (int)_working.ReserveFor(OverlayForm.CurrentSig()),
-                "The right-click menu picks the nearer side for you; here you choose it.");
-            _reserveAll = AddCheck("Use on every display setup", _working.ReserveEverywhere,
+            // Spelled out here (and not only in the menu) so it is clear what the menu items do: what
+            // each side looks like, what reserving adds, and that each monitor setup keeps its own.
+            GroupHeader("Dock to edge");
+            Hint("Holds the overlay against an edge of the monitor it is on. Left or right, it becomes a "
+                + "full-height sidebar; top or bottom, its sections line up side by side in a band as tall "
+                + "as a graph - at the bottom, right above the taskbar.");
+            DockChoice dock = _working.DockFor(OverlayForm.CurrentSig());
+            _dockSide = AddChoice("Side", new string[] { "Off", "Left", "Right", "Top", "Bottom" },
+                (int)dock.Side, "The right-click menu has the same choice, under Dock to edge.");
+            _dockReserve = AddCheck("Reserve the space", dock.Reserve,
+                "Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows "
+                + "stop at its edge instead of covering it. Unticked, windows can still go underneath.");
+            _dockAll = AddCheck("Use on every display setup", _working.DockEverywhere,
                 "One setting for every monitor layout and resolution.");
             Hint("Unticked, each monitor layout and resolution remembers its own choice, just as it "
                 + "remembers its own window position.");
@@ -276,6 +280,7 @@ namespace LoadView
             _hideOverlay = AddCheck("Hide the overlay window", _working.HideOverlay,
                 "Show only the taskbar meter. A click on the meter, or Show / Hide in the tray menu, "
                 + "brings the overlay back.");
+            Hint("Graphs above the taskbar: dock the overlay to the bottom, on the Window page.");
 
             GroupHeader("Readings");
             Hint("Check what to show.  ▲ ▼ sets the order: two rows, filled column by column.");
@@ -1064,10 +1069,11 @@ namespace LoadView
             _working.Language = (UiLanguage)_language.SelectedIndex;
             _working.DayLanguage = (DayLanguage)_dayLang.SelectedIndex;
 
-            // Order matters: SetReserve writes to the per-setup map or to the global value depending on
-            // ReserveEverywhere, so the mode is settled first.
-            _working.ReserveEverywhere = _reserveAll.Checked;
-            _working.SetReserve(OverlayForm.CurrentSig(), (ReserveSide)_reserveSide.SelectedIndex);
+            // Order matters: SetDock writes to the per-setup map or to the global value depending on
+            // DockEverywhere, so the mode is settled first.
+            _working.DockEverywhere = _dockAll.Checked;
+            _working.SetDock(OverlayForm.CurrentSig(),
+                new DockChoice((DockSide)_dockSide.SelectedIndex, _dockReserve.Checked));
         }
 
         // 0 keeps its stored meaning: auto-scale, and no alert.

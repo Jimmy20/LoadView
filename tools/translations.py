@@ -83,12 +83,6 @@ T = {
   "Les disques n'ont besoin d'aucun pilote ; le GPU fonctionne là où le pilote graphique le signale.",
   "I dischi non richiedono driver; la GPU funziona dove il driver grafico la segnala."),
 "Display": ("Zobrazení", "Visualización", "Anzeige", "Affichage", "Visualizzazione"),
-"Docks the overlay to one side of the monitor it is on and keeps that strip for it, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it.": (
-  "Ukotví panel k jedné straně monitoru, na kterém je, a ten pruh si ponechá pro sebe, stejně jako hlavní panel ten svůj: maximalizovaná okna se zastaví u jeho okraje, místo aby ho překryla.",
-  "Acopla el panel a un lado del monitor en el que está y reserva esa franja, como la barra de tareas reserva la suya: las ventanas maximizadas se detienen en su borde en lugar de taparlo.",
-  "Dockt das Overlay an eine Seite des Monitors, auf dem es steht, und hält diesen Streifen frei, wie die Taskleiste ihren: Maximierte Fenster enden an seinem Rand, statt es zu verdecken.",
-  "Ancre le panneau sur un côté de son écran et lui réserve cette bande, comme la barre des tâches réserve la sienne : les fenêtres agrandies s'arrêtent à son bord au lieu de le recouvrir.",
-  "Aggancia il pannello a un lato del monitor su cui si trova e ne riserva la striscia, come fa la barra delle applicazioni con la sua: le finestre ingrandite si fermano al suo bordo invece di coprirlo."),
 "Download series colour.": ("Barva křivky stahování.", "Color de la serie de descarga.", "Farbe der Download-Kurve.", "Couleur de la courbe de téléchargement.", "Colore della serie di download."),
 "Draw the date in bold.": ("Zobrazit datum tučně.", "Mostrar la fecha en negrita.", "Datum fett darstellen.", "Afficher la date en gras.", "Mostra la data in grassetto."),
 "Draw the drive labels in bold.": ("Zobrazit popisky jednotek tučně.", "Mostrar las etiquetas de unidad en negrita.", "Laufwerksbezeichnungen fett darstellen.", "Afficher les libellés des lecteurs en gras.", "Mostra le etichette delle unità in grassetto."),
@@ -313,10 +307,6 @@ T = {
   "Dvě barvy grafu sítě jsou na stránce Grafy, spolu s jeho stupnicí.", "Los dos colores del gráfico de red están en la página Gráficos, con su escala.",
   "Die zwei Farben des Netz-Diagramms stehen auf der Seite Diagramme, bei seiner Skala.", "Les deux couleurs du graphique réseau sont sur la page Graphiques, avec son échelle.",
   "I due colori del grafico rete sono nella pagina Grafici, con la sua scala."),
-"The right-click menu picks the nearer side for you; here you choose it.": (
-  "Nabídka na pravém tlačítku vybere bližší stranu sama; tady ji volíte vy.", "El menú del botón derecho elige el lado más cercano por ti; aquí lo eliges tú.",
-  "Das Kontextmenü wählt die nähere Seite selbst; hier legen Sie sie fest.", "Le menu du clic droit choisit le côté le plus proche ; ici, c'est vous qui choisissez.",
-  "Il menu del tasto destro sceglie il lato più vicino; qui lo scegli tu."),
 "Theme": ("Motiv", "Tema", "Design", "Thème", "Tema"),
 "Tile and text sizes are shared with the Temperatures page.": (
   "Velikost dlaždic a textu je společná se stránkou Teploty.", "Los tamaños de mosaico y texto se comparten con la página Temperaturas.",
@@ -465,6 +455,35 @@ T = {
 "GPU temperature": ("Teplota GPU", "Temperatura de GPU", "GPU-Temperatur", "Température GPU", "Temperatura GPU"),
 "Download speed": ("Rychlost stahování", "Velocidad de descarga", "Download-Geschwindigkeit", "Débit descendant", "Velocità di download"),
 "Upload speed": ("Rychlost odesílání", "Velocidad de subida", "Upload-Geschwindigkeit", "Débit montant", "Velocità di upload"),
+# ---- dock to edge (3.2.0) ----
+"Dock to edge": ("Ukotvit k okraji", "Acoplar al borde", "Am Rand andocken", "Ancrer au bord", "Aggancia al bordo"),
+"Top": ("Nahoře", "Arriba", "Oben", "En haut", "In alto"),
+"Bottom": ("Dole", "Abajo", "Unten", "En bas", "In basso"),
+"Reserve the space": ("Rezervovat místo", "Reservar el espacio", "Platz reservieren", "Réserver la place", "Riserva lo spazio"),
+"Holds the overlay against an edge of the monitor it is on. Left or right, it becomes a full-height sidebar; top or bottom, its sections line up side by side in a band as tall as a graph - at the bottom, right above the taskbar.": (
+  "Přidrží panel u okraje monitoru, na kterém je. Vlevo nebo vpravo z něj bude postranní panel přes celou výšku; nahoře nebo dole se sekce seřadí vedle sebe do pruhu vysokého jako graf – dole přímo nad hlavním panelem.",
+  "Mantiene el panel contra un borde del monitor en el que está. A la izquierda o a la derecha se convierte en una barra lateral de altura completa; arriba o abajo, sus secciones se alinean una junto a otra en una franja tan alta como un gráfico; abajo, justo encima de la barra de tareas.",
+  "Hält das Overlay an einem Rand des Monitors, auf dem es steht. Links oder rechts wird es zur Seitenleiste über die volle Höhe; oben oder unten stehen seine Abschnitte nebeneinander in einem Band, so hoch wie ein Diagramm – unten direkt über der Taskleiste.",
+  "Maintient le panneau contre un bord de l'écran où il se trouve. À gauche ou à droite, il devient une barre latérale pleine hauteur ; en haut ou en bas, ses sections s'alignent côte à côte dans une bande aussi haute qu'un graphique – en bas, juste au-dessus de la barre des tâches.",
+  "Tiene il pannello contro un bordo del monitor su cui si trova. A sinistra o a destra diventa una barra laterale a tutta altezza; in alto o in basso le sue sezioni si affiancano in una striscia alta quanto un grafico – in basso, subito sopra la barra delle applicazioni."),
+"The right-click menu has the same choice, under Dock to edge.": (
+  "Stejnou volbu má menu pravého tlačítka pod „Ukotvit k okraji“.",
+  "El menú contextual ofrece la misma opción, en «Acoplar al borde».",
+  "Das Rechtsklickmenü bietet dieselbe Wahl unter „Am Rand andocken“.",
+  "Le menu contextuel propose le même choix, sous « Ancrer au bord ».",
+  "Il menu del clic destro offre la stessa scelta, sotto «Aggancia al bordo»."),
+"Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it. Unticked, windows can still go underneath.": (
+  "Vyhradí pruh panelu, stejně jako si hlavní panel vyhrazuje ten svůj: maximalizovaná okna se zastaví u jeho okraje, místo aby ho překryla. Nezaškrtnuté: okna můžou zajet pod něj.",
+  "Reserva la franja para el panel, como la barra de tareas reserva la suya: las ventanas maximizadas se detienen en su borde en lugar de taparlo. Sin marcar, las ventanas pueden pasar por debajo.",
+  "Hält den Streifen für das Overlay frei, wie die Taskleiste ihren: Maximierte Fenster enden an seinem Rand, statt es zu verdecken. Ohne Haken können Fenster darunter liegen.",
+  "Réserve la bande au panneau, comme la barre des tâches réserve la sienne : les fenêtres agrandies s'arrêtent à son bord au lieu de le recouvrir. Décoché, les fenêtres peuvent passer dessous.",
+  "Riserva la striscia al pannello, come fa la barra delle applicazioni con la sua: le finestre ingrandite si fermano al suo bordo invece di coprirlo. Senza spunta, le finestre possono passarci sotto."),
+"Graphs above the taskbar: dock the overlay to the bottom, on the Window page.": (
+  "Grafy nad hlavním panelem: ukotvěte panel LoadView dole, na stránce Okno.",
+  "Gráficos sobre la barra de tareas: acopla el panel abajo, en la página Ventana.",
+  "Diagramme über der Taskleiste: Overlay unten andocken, auf der Seite Fenster.",
+  "Des graphiques au-dessus de la barre des tâches : ancrez le panneau en bas, page Fenêtre.",
+  "Grafici sopra la barra delle applicazioni: aggancia il pannello in basso, nella pagina Finestra."),
 }
 
 # Deliberately the same in every language.

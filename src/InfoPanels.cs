@@ -130,7 +130,9 @@ namespace LoadView
             Graphics g = e.Graphics;
             g.Clear(BackColor);
             int dateH = LineH(DateFont());
-            int pad = Pad() / 2;
+            // Centred when the section is taller than the two lines (a band docked at the top or
+            // bottom); stacked, it is exactly their height and this adds nothing.
+            int pad = Pad() / 2 + Math.Max(0, (Height - PreferredHeight()) / 2);
             Rectangle top = new Rectangle(0, pad, Width, dateH);
             Rectangle bot = new Rectangle(0, top.Bottom, Width, Height - top.Bottom);
             TextRenderer.DrawText(g, DateText, DateFont(), top, DateInk,
@@ -188,6 +190,20 @@ namespace LoadView
 
         public int ContentHeight(int driveCount) { return HeaderPx + driveCount * DriveRowPx; }
 
+        // Docked at the top or bottom the section is a band of fixed height: drives flow into columns
+        // of RowsPerColumn, each ColumnWidth wide. 0 = one column as wide as the panel (stacked).
+        public int RowsPerColumn;
+        public int ColumnWidth;
+
+        // The width needed in a band of this height, with columns of colW (and switches to band mode).
+        public int BandWidth(int height, int driveCount, int colW)
+        {
+            RowsPerColumn = Math.Max(1, (height - HeaderPx) / Math.Max(1, DriveRowPx));
+            ColumnWidth = colW;
+            int cols = driveCount <= 0 ? 1 : (driveCount + RowsPerColumn - 1) / RowsPerColumn;
+            return cols * colW;
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -195,8 +211,11 @@ namespace LoadView
             g.Clear(BackColor);
 
             DriveLine[] d = Drives == null ? new DriveLine[0] : Drives;
-            int pad = Math.Max(4, Width / 24);
-            int contentW = Width - 2 * pad;
+            bool band = RowsPerColumn > 0 && ColumnWidth > 0;
+            int perCol = band ? RowsPerColumn : Math.Max(1, d.Length);
+            int colW = band ? ColumnWidth : Width;
+            int pad = Math.Max(4, colW / 24);
+            int contentW = colW - 2 * pad;
 
             Rectangle hr = new Rectangle(pad, 0, contentW, HeaderPx);
             TextRenderer.DrawText(g, Lang.T("DRIVES"), HeaderFont(), hr, DimColor,
@@ -209,7 +228,8 @@ namespace LoadView
             int groupH = lh + gap + barH;
             for (int i = 0; i < d.Length; i++)
             {
-                int rowY = HeaderPx + i * DriveRowPx;
+                int x0 = (i / perCol) * colW;     // its column; always 0 when stacked
+                int rowY = HeaderPx + (i % perCol) * DriveRowPx;
                 int top = rowY + Math.Max(0, (DriveRowPx - groupH) / 2); // center label+bar in the row
 
                 string left = string.Format(CultureInfo.InvariantCulture, "{0}  {1} / {2}  ({3:0}%)",
@@ -217,8 +237,8 @@ namespace LoadView
                 string free = Lang.F("{0} free", CapShort(d[i].FreeGB));
 
                 Size freeSz = TextRenderer.MeasureText(g, free, lf);
-                Rectangle freeRect = new Rectangle(pad + contentW - freeSz.Width, top, freeSz.Width, lh);
-                Rectangle leftRect = new Rectangle(pad, top, contentW - freeSz.Width - 6, lh);
+                Rectangle freeRect = new Rectangle(x0 + pad + contentW - freeSz.Width, top, freeSz.Width, lh);
+                Rectangle leftRect = new Rectangle(x0 + pad, top, contentW - freeSz.Width - 6, lh);
 
                 TextRenderer.DrawText(g, left, lf, leftRect, TextColor,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
@@ -226,7 +246,7 @@ namespace LoadView
                     TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
                 int barY = top + lh + gap;
-                Rectangle track = new Rectangle(pad, barY, contentW, barH);
+                Rectangle track = new Rectangle(x0 + pad, barY, contentW, barH);
                 using (SolidBrush tb = new SolidBrush(Track)) g.FillRectangle(tb, track);
 
                 double pct = d[i].Pct; if (pct < 0) pct = 0; else if (pct > 100) pct = 100;
@@ -234,7 +254,7 @@ namespace LoadView
                 if (fillW > 0)
                 {
                     Color fc = pct >= 90 ? NearFull : Accent;
-                    using (SolidBrush fb = new SolidBrush(fc)) g.FillRectangle(fb, new Rectangle(pad, barY, fillW, barH));
+                    using (SolidBrush fb = new SolidBrush(fc)) g.FillRectangle(fb, new Rectangle(x0 + pad, barY, fillW, barH));
                 }
                 using (Pen bp = new Pen(Theme.BarEdge))
                     g.DrawRectangle(bp, track.X, track.Y, track.Width - 1, track.Height - 1);
@@ -347,6 +367,7 @@ namespace LoadView
             for (int i = 0; i < MaxRows && i < rows.Length; i++)
             {
                 int y = hh + i * lh;
+                if (y + lh > Height) break;   // a band shorter than five rows shows as many as fit, whole
                 string val = IsBytes ? Bytes(rows[i].Value)
                                      : string.Format(CultureInfo.InvariantCulture, "{0:0}%", rows[i].Value);
                 Size vsz = TextRenderer.MeasureText(g, val, _row);
@@ -414,19 +435,21 @@ namespace LoadView
             int contentW = Width - 2 * pad;
             int hh = LineH(Hdr());
             int lh = LineH(Row());
+            // Centred in a band taller than its lines; 0 when stacked.
+            int oy = Math.Max(0, (Height - PreferredHeight()) / 2);
 
-            TextRenderer.DrawText(g, Lang.T("IP"), Hdr(), new Rectangle(pad, 0, contentW, hh), DimColor,
+            TextRenderer.DrawText(g, Lang.T("IP"), Hdr(), new Rectangle(pad, oy, contentW, hh), DimColor,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-            TextRenderer.DrawText(g, "LAN:  " + Lan, Row(), new Rectangle(pad, hh, contentW, lh), TextColor,
+            TextRenderer.DrawText(g, "LAN:  " + Lan, Row(), new Rectangle(pad, oy + hh, contentW, lh), TextColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             if (ShowWan)
-                TextRenderer.DrawText(g, "WAN:  " + Wan, Row(), new Rectangle(pad, hh + lh, contentW, lh), TextColor,
+                TextRenderer.DrawText(g, "WAN:  " + Wan, Row(), new Rectangle(pad, oy + hh + lh, contentW, lh), TextColor,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
             // Optional country name + flag under WAN, centred as a group.
             if (ShowWan && (ShowCountry || ShowFlag))
             {
-                int gy = hh + 2 * lh;
+                int gy = oy + hh + 2 * lh;
                 string name = ShowCountry ? (Country ?? "") : "";
                 Image flag = ShowFlag ? Flag : null;
 

@@ -58,12 +58,12 @@ namespace LoadView
         // Remembered window position per display signature (resolution/layout) -> {x,y}.
         public Dictionary<string, int[]> Positions = new Dictionary<string, int[]>();
 
-        // Reserved screen strip, remembered per display signature exactly like the position: a
-        // laptop on its own screen and the same laptop docked to a monitor are different setups.
-        // ReserveEverywhere replaces the per-setup choice with one that applies to all of them.
-        public Dictionary<string, ReserveSide> Reserves = new Dictionary<string, ReserveSide>();
-        public bool ReserveEverywhere = false;
-        public ReserveSide ReserveAll = ReserveSide.Off;
+        // Docking (side + whether the strip is reserved), remembered per display signature exactly like
+        // the position: a laptop on its own screen and the same laptop docked to a monitor are
+        // different setups. DockEverywhere replaces the per-setup choice with one for all of them.
+        public Dictionary<string, DockChoice> Docks = new Dictionary<string, DockChoice>();
+        public bool DockEverywhere = false;
+        public DockChoice DockAll = DockChoice.None;
 
         // Taskbar meter (see TaskbarMeter). MeterItems is the readings to show, in order; an empty
         // list is a real choice (nothing ticked), so a missing key and an empty one load differently.
@@ -195,24 +195,24 @@ namespace LoadView
             s.Positions = new Dictionary<string, int[]>();
             foreach (KeyValuePair<string, int[]> e in Positions)
                 s.Positions[e.Key] = new int[] { e.Value[0], e.Value[1] };
-            s.Reserves = new Dictionary<string, ReserveSide>(Reserves);
+            s.Docks = new Dictionary<string, DockChoice>(Docks);
             s.MeterItems = new List<string>(MeterItems);
             return s;
         }
 
-        public ReserveSide ReserveFor(string sig)
+        public DockChoice DockFor(string sig)
         {
-            if (ReserveEverywhere) return ReserveAll;
-            ReserveSide side;
-            return (sig != null && Reserves.TryGetValue(sig, out side)) ? side : ReserveSide.Off;
+            if (DockEverywhere) return DockAll;
+            DockChoice c;
+            return (sig != null && Docks.TryGetValue(sig, out c)) ? c : DockChoice.None;
         }
 
-        public void SetReserve(string sig, ReserveSide side)
+        public void SetDock(string sig, DockChoice c)
         {
-            if (ReserveEverywhere) { ReserveAll = side; return; }
+            if (DockEverywhere) { DockAll = c; return; }
             if (string.IsNullOrEmpty(sig)) return;
-            if (side == ReserveSide.Off) Reserves.Remove(sig);
-            else Reserves[sig] = side;
+            if (c.Side == DockSide.Off) Docks.Remove(sig);
+            else Docks[sig] = c;
         }
 
         public bool TryGetPos(string sig, out int x, out int y)
@@ -347,8 +347,11 @@ namespace LoadView
             s.Theme = ParseTheme(GetString(kv, "theme", "system"));
             s.Language = Lang.ParseUi(GetString(kv, "language", "system"));
             s.DayLanguage = Lang.ParseDay(GetString(kv, "daylanguage", "system"));
-            s.ReserveEverywhere = GetBool(kv, "reserveeverywhere", s.ReserveEverywhere);
-            s.ReserveAll = ParseSide(GetString(kv, "reserveall", "off"));
+            // 3.1.0 could only reserve, and only left or right: "reserveall=right" is a dock that
+            // reserves. The newer keys win where both exist.
+            DockSide legacyAll = ParseSide(GetString(kv, "reserveall", "off"));
+            s.DockEverywhere = GetBool(kv, "dockeverywhere", GetBool(kv, "reserveeverywhere", s.DockEverywhere));
+            s.DockAll = kv.ContainsKey("dockall") ? ParseDock(kv["dockall"]) : new DockChoice(legacyAll, true);
             s.MeterOn = GetBool(kv, "meteron", s.MeterOn);
             s.MeterPlace = GetString(kv, "meterplace", "taskbar").Trim().ToLowerInvariant() == "strip"
                 ? MeterPlace.Strip : MeterPlace.InTaskbar;
@@ -432,12 +435,21 @@ namespace LoadView
             foreach (string key in AllSections)
                 s.SetShow(key, GetBool(kv, "show_" + key, s.GetShow(key)));
 
-            // Reserved strips: keys like "reserve.<sig>=left"
+            // Docks: "dock.<sig>=bottom" or "dock.<sig>=right,reserve"; before that, 3.1.0's reserved
+            // strips "reserve.<sig>=left". The old ones are read first so a newer entry overrides.
             foreach (KeyValuePair<string, string> e in kv)
             {
                 if (!e.Key.StartsWith("reserve.")) continue;
-                ReserveSide side = ParseSide(e.Value);
-                if (side != ReserveSide.Off) s.Reserves[e.Key.Substring(8)] = side;
+                DockSide side = ParseSide(e.Value);
+                if (side == DockSide.Left || side == DockSide.Right)
+                    s.Docks[e.Key.Substring(8)] = new DockChoice(side, true);
+            }
+            foreach (KeyValuePair<string, string> e in kv)
+            {
+                if (!e.Key.StartsWith("dock.")) continue;
+                DockChoice c = ParseDock(e.Value);
+                if (c.Side == DockSide.Off) s.Docks.Remove(e.Key.Substring(5));
+                else s.Docks[e.Key.Substring(5)] = c;
             }
 
             // Remembered positions: keys like "pos.<sig>=x,y"
@@ -536,8 +548,8 @@ namespace LoadView
                 l.Add("theme=" + ThemeName(Theme));
                 l.Add("language=" + Lang.UiName(Language));
                 l.Add("daylanguage=" + Lang.DayName(DayLanguage));
-                l.Add("reserveeverywhere=" + B(ReserveEverywhere));
-                l.Add("reserveall=" + SideName(ReserveAll));
+                l.Add("dockeverywhere=" + B(DockEverywhere));
+                l.Add("dockall=" + DockName(DockAll));
                 l.Add("meteron=" + B(MeterOn));
                 l.Add("meterplace=" + (MeterPlace == MeterPlace.Strip ? "strip" : "taskbar"));
                 l.Add("meteritems=" + string.Join(",", MeterItems.ToArray()));
@@ -619,9 +631,9 @@ namespace LoadView
                         l.Add("pos." + e.Key + "=" +
                               e.Value[0].ToString(CultureInfo.InvariantCulture) + "," +
                               e.Value[1].ToString(CultureInfo.InvariantCulture));
-                    // Per-setup reservations are positional state too, so they stay out of defaults.ini.
-                    foreach (KeyValuePair<string, ReserveSide> e in Reserves)
-                        l.Add("reserve." + e.Key + "=" + SideName(e.Value));
+                    // Per-setup docks are positional state too, so they stay out of defaults.ini.
+                    foreach (KeyValuePair<string, DockChoice> e in Docks)
+                        l.Add("dock." + e.Key + "=" + DockName(e.Value));
                 }
 
                 File.WriteAllLines(path, l.ToArray());
@@ -631,19 +643,41 @@ namespace LoadView
 
         // Keep only known keys (in saved order), then append any known keys that are missing
         // (forward-compatibility when new sections are added).
-        private static ReserveSide ParseSide(string s)
+        private static DockSide ParseSide(string s)
         {
             string v = (s ?? "").Trim().ToLowerInvariant();
-            if (v == "left") return ReserveSide.Left;
-            if (v == "right") return ReserveSide.Right;
-            return ReserveSide.Off;
+            if (v == "left") return DockSide.Left;
+            if (v == "right") return DockSide.Right;
+            if (v == "top") return DockSide.Top;
+            if (v == "bottom") return DockSide.Bottom;
+            return DockSide.Off;
         }
 
-        private static string SideName(ReserveSide side)
+        private static string SideName(DockSide side)
         {
-            if (side == ReserveSide.Left) return "left";
-            if (side == ReserveSide.Right) return "right";
+            switch (side)
+            {
+                case DockSide.Left: return "left";
+                case DockSide.Right: return "right";
+                case DockSide.Top: return "top";
+                case DockSide.Bottom: return "bottom";
+            }
             return "off";
+        }
+
+        // "right,reserve" / "bottom" / "off"
+        private static DockChoice ParseDock(string s)
+        {
+            string[] parts = (s ?? "").Split(',');
+            bool reserve = false;
+            for (int i = 1; i < parts.Length; i++)
+                if (parts[i].Trim().ToLowerInvariant() == "reserve") reserve = true;
+            return new DockChoice(ParseSide(parts[0]), reserve);
+        }
+
+        private static string DockName(DockChoice c)
+        {
+            return SideName(c.Side) + (c.Reserve ? ",reserve" : "");
         }
 
         private static ThemeMode ParseTheme(string s)

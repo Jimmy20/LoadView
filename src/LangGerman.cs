@@ -19,6 +19,7 @@ namespace LoadView
             d["Always on top"] = "Immer im Vordergrund";
             d["At"] = "Ab";
             d["Bold"] = "Fett";
+            d["Bottom"] = "Unten";
             d["Bytes is what file managers show; bits is what internet plans are sold in."] = "Bytes zeigen Dateimanager an, in Bits werden Internettarife verkauft.";
             d["Cancel"] = "Abbrechen";
             d["Changes apply live.  Cancel reverts them."] = "Wirkt sofort.  Abbrechen nimmt es zurück.";
@@ -47,7 +48,7 @@ namespace LoadView
             d["Disks"] = "Laufwerke";
             d["Disks need no driver; GPU works where the graphics driver reports it."] = "Laufwerke brauchen keinen Treiber; die GPU funktioniert, wo der Grafiktreiber sie meldet.";
             d["Display"] = "Anzeige";
-            d["Docks the overlay to one side of the monitor it is on and keeps that strip for it, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it."] = "Dockt das Overlay an eine Seite des Monitors, auf dem es steht, und hält diesen Streifen frei, wie die Taskleiste ihren: Maximierte Fenster enden an seinem Rand, statt es zu verdecken.";
+            d["Dock to edge"] = "Am Rand andocken";
             d["Download series colour."] = "Farbe der Download-Kurve.";
             d["Download speed"] = "Download-Geschwindigkeit";
             d["Draw the date in bold."] = "Datum fett darstellen.";
@@ -72,11 +73,13 @@ namespace LoadView
             d["GPU usage"] = "GPU-Auslastung";
             d["Graph height (px)"] = "Diagrammhöhe (px)";
             d["Graphs"] = "Diagramme";
+            d["Graphs above the taskbar: dock the overlay to the bottom, on the Window page."] = "Diagramme über der Taskleiste: Overlay unten andocken, auf der Seite Fenster.";
             d["Height of each drive row, including its usage bar."] = "Höhe jeder Laufwerkszeile samt Belegungsbalken.";
             d["Height of each tile; the width follows so they stay roughly square. Shared with Fans."] = "Höhe jeder Kachel; die Breite folgt, damit sie etwa quadratisch bleiben. Gilt auch für Lüfter.";
             d["Height of every metric graph. (This used to sit under Layout, which is why it was hard to find.)"] = "Höhe aller Diagramme.";
             d["Hide the overlay window"] = "Overlay ausblenden";
             d["Highlight when hot"] = "Hervorheben, wenn heiß";
+            d["Holds the overlay against an edge of the monitor it is on. Left or right, it becomes a full-height sidebar; top or bottom, its sections line up side by side in a band as tall as a graph - at the bottom, right above the taskbar."] = "Hält das Overlay an einem Rand des Monitors, auf dem es steht. Links oder rechts wird es zur Seitenleiste über die volle Höhe; oben oder unten stehen seine Abschnitte nebeneinander in einem Band, so hoch wie ein Diagramm – unten direkt über der Taskleiste.";
             d["How often every graph and readout updates. Lower costs more CPU."] = "Wie oft Diagramme und Werte aktualisiert werden. Niedriger kostet mehr CPU.";
             d["How often the local IP is re-read. Cheap: no network traffic."] = "Wie oft die lokale IP neu gelesen wird. Günstig: kein Netzwerkverkehr.";
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Wie oft die öffentliche IP abgefragt wird. „WAN jetzt aktualisieren“ im Menü erledigt es sofort.";
@@ -86,6 +89,7 @@ namespace LoadView
             d["inside the taskbar"] = "in der Taskleiste";
             d["IP addresses"] = "IP-Adressen";
             d["Keep the current configuration as your own defaults, or go back to them."] = "Aktuelle Einstellungen als eigene Standardwerte speichern oder zu ihnen zurückkehren.";
+            d["Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it. Unticked, windows can still go underneath."] = "Hält den Streifen für das Overlay frei, wie die Taskleiste ihren: Maximierte Fenster enden an seinem Rand, statt es zu verdecken. Ohne Haken können Fenster darunter liegen.";
             d["Label bold"] = "Beschriftung fett";
             d["Label size (pt)"] = "Beschriftungsgröße (pt)";
             d["LAN refresh (s)"] = "LAN-Aktualisierung (s)";
@@ -135,6 +139,7 @@ namespace LoadView
             d["red alert"] = "Alarm";
             d["Refresh WAN now"] = "WAN jetzt aktualisieren";
             d["Reserve screen space"] = "Bildschirmbereich reservieren";
+            d["Reserve the space"] = "Platz reservieren";
             d["Reset position"] = "Position zurücksetzen";
             d["Reset to defaults"] = "Standardwerte laden";
             d["Right"] = "Rechts";
@@ -182,7 +187,7 @@ namespace LoadView
             d["The graph goes red at or above this value."] = "Das Diagramm wird ab diesem Wert rot.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Sprache des Wochentagsnamens. Das Datum selbst erscheint immer als dd.MM.yyyy.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "Die zwei Farben des Netz-Diagramms stehen auf der Seite Diagramme, bei seiner Skala.";
-            d["The right-click menu picks the nearer side for you; here you choose it."] = "Das Kontextmenü wählt die nähere Seite selbst; hier legen Sie sie fest.";
+            d["The right-click menu has the same choice, under Dock to edge."] = "Das Rechtsklickmenü bietet dieselbe Wahl unter „Am Rand andocken“.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Derselbe Schalter wie „Taskleisten-Anzeige“ im Rechtsklickmenü.";
             d["Theme"] = "Design";
             d["Tile and text sizes are shared with the Temperatures page."] = "Kachel- und Textgrößen gelten auch für die Seite Temperaturen.";
@@ -191,6 +196,7 @@ namespace LoadView
             d["Tiles"] = "Kacheln";
             d["Tiles per row"] = "Kacheln pro Zeile";
             d["To show the real CPU temperature, LoadView needs two things: the small hardware-sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs with system rights — the CPU's temperature register cannot be read without them."] = "Um die echte CPU-Temperatur anzuzeigen, braucht LoadView zwei Dinge: den kleinen Hardwaresensor-Treiber PawnIO (kostenlos, quelloffen, digital signiert) und einen Leser, der mit Systemrechten läuft — ohne sie lässt sich das Temperaturregister der CPU nicht auslesen.";
+            d["Top"] = "Oben";
             d["Total"] = "Gesamt";
             d["Totals text size (pt)"] = "Größe der Summen (pt)";
             d["Turn a disk reading red from this temperature upwards. Drives run cooler than chips and mind heat more, so this belongs well below the CPU figure."] = "Ein Laufwerkswert wird ab dieser Temperatur rot. Laufwerke laufen kühler als Chips und vertragen Wärme schlechter, daher gehört hier ein Wert deutlich unter dem der CPU hin.";

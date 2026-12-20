@@ -5,7 +5,29 @@ using System.Windows.Forms;
 
 namespace LoadView
 {
-    internal enum ReserveSide { Off, Left, Right }
+    // Where the overlay is docked. Off floats; the others hold it against that edge of its monitor.
+    internal enum DockSide { Off, Left, Right, Top, Bottom }
+
+    // A dock side, and whether the strip is also reserved (maximized windows stop at it) or the
+    // overlay only sits against the edge (windows can still go underneath it).
+    internal struct DockChoice
+    {
+        public DockSide Side;
+        public bool Reserve;
+
+        public DockChoice(DockSide side, bool reserve)
+        {
+            Side = side;
+            Reserve = side != DockSide.Off && reserve;
+        }
+
+        public static readonly DockChoice None = new DockChoice(DockSide.Off, false);
+
+        // Top and bottom lay the sections side by side instead of stacking them.
+        public bool Horizontal { get { return Side == DockSide.Top || Side == DockSide.Bottom; } }
+
+        public bool SameAs(DockChoice o) { return Side == o.Side && Reserve == o.Reserve; }
+    }
 
     // The values are the shell's own ABE_* codes.
     internal enum AppBarEdge { Left = 0, Top = 1, Right = 2, Bottom = 3 }
@@ -14,10 +36,10 @@ namespace LoadView
     // shrinks that monitor's work area, so maximised windows stop at the strip instead of covering
     // it. This is the Windows "application desktop toolbar" protocol (SHAppBarMessage).
     //
-    // The overlay uses the left and right edges only. It is a tall column; docked at the top or
-    // bottom it would reserve its own height across the whole width, which on a typical monitor
-    // leaves almost nothing. The taskbar meter's strip is the opposite shape - one line of text
-    // across the monitor - and is the user of the top and bottom edges.
+    // The overlay docks to any edge: at the left or right it is a full-height column, at the top or
+    // bottom it lays its sections side by side in a band as tall as a graph (a tall column reserved
+    // across the whole width would leave almost nothing). The taskbar meter's thin strip uses the
+    // bottom edge too.
     //
     // The idea comes from the LoadViewPlus fork by Ciberdemon; this is a fresh implementation that
     // fits the rest of the app (content-driven layout, per-display memory, DPI).
@@ -64,9 +86,15 @@ namespace LoadView
         public AppBarEdge Edge { get { return _edge; } }
         public Rectangle Bounds { get { return _bounds; } }
 
-        public static AppBarEdge EdgeFor(ReserveSide side)
+        public static AppBarEdge EdgeFor(DockSide side)
         {
-            return side == ReserveSide.Left ? AppBarEdge.Left : AppBarEdge.Right;
+            switch (side)
+            {
+                case DockSide.Left: return AppBarEdge.Left;
+                case DockSide.Top: return AppBarEdge.Top;
+                case DockSide.Bottom: return AppBarEdge.Bottom;
+            }
+            return AppBarEdge.Right;
         }
 
         // Registers (once) and claims the strip: thickness is its width on a side edge and its height

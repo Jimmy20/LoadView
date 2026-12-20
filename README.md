@@ -51,8 +51,9 @@ This produces `bin\LoadView.exe`.
 
 - **Drag** anywhere on the panel to move it; the position is saved **per screen resolution**
   (each display layout remembers its own spot and is restored when you return to it).
-- **Right-click** the panel (or the tray icon) for: *Lock*, *Always on top*, *Reserve screen space*,
-  *Taskbar meter*, *Refresh WAN now*, *Reset position*, *Settings…*, *Contact me*, *About*, *Exit*.
+- **Right-click** the panel (or the tray icon) for: *Lock*, *Always on top*, *Dock to edge* ▸,
+  *Reserve screen space*, *Taskbar meter*, *Refresh WAN now*, *Reset position*, *Settings…*,
+  *Contact me*, *About*, *Exit*.
 - **Left-click the tray icon** to bring the overlay to the front (even in background mode).
 
 All settings are stored in `%APPDATA%\LoadView\settings.ini` (delete it to reset to defaults).
@@ -64,7 +65,8 @@ category shows its options on the right. Changes **preview live on the overlay**
 them — **OK** keeps them, **Cancel** reverts. Categories:
 
 - **Window** — theme, language, width, opacity; *Always on top*; *Lock position*; **Start with
-  Windows**; **Reserve screen space** (side, and whether it applies to every display setup).
+  Windows**; **Dock to edge** (side, whether to reserve the space, and whether it applies to every
+  display setup).
 - **Taskbar** — the **taskbar meter**: on/off, where (in the taskbar, or a strip above it), text
   size, which readings in which order, and *Hide the overlay window*.
 - **Sections** — a checklist that controls both **visibility** (the checkbox) and **order**
@@ -89,8 +91,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
 
 Only one instance runs at a time (launching again is a no-op).
 
-The right-click menu order is **Lock · Always on top · Reserve screen space · Taskbar meter ·
-Refresh WAN now · Reset position · Settings… · Contact me · About · Exit**. *Refresh WAN now* re-fetches your public IP on demand.
+The right-click menu order is **Lock · Always on top · Dock to edge ▸ · Reserve screen space ·
+Taskbar meter · Refresh WAN now · Reset position · Settings… · Contact me · About · Exit**. *Refresh WAN now* re-fetches your public IP on demand.
 About shows the version and changelog.
 
 ## Start with Windows
@@ -275,19 +277,29 @@ tracks the Windows app-theme setting and switches with it while running. If you 
 clock / date / weekday colours, they move to colours that suit the new background; colours you did pick
 are left alone.
 
-## Reserve screen space
+## Dock to edge
 
-Right-click → **Reserve screen space** docks the overlay to the nearer side of the monitor it is on and
-keeps that strip for it, the way the taskbar keeps its own: **maximized windows stop at its edge instead
-of covering it**, and the overlay becomes a full-height sidebar. *Settings → Window → Reserve screen
-space* lets you pick **Left** or **Right** explicitly.
+Right-click → **Dock to edge** ▸ *Left · Right · Top · Bottom* holds the overlay against that edge of the
+monitor it is on:
 
-Like the window position, the choice is remembered **per display setup** (monitor layout and
-resolution): a laptop on its own screen and the same laptop on a dock can differ. Tick **Use on every
-display setup** for one choice everywhere. While docked the overlay cannot be dragged and *Reset
-position* is disabled; turning it off returns the overlay to where it floated before. The strip is
-handed back when LoadView exits, survives an Explorer restart, and a fullscreen game or video on that
-monitor is not covered.
+- **Left / Right** — a full-height sidebar (the work-area height, so it stops at the taskbar).
+- **Top / Bottom** — the sections line up **side by side** in a band **as tall as a graph** (*Settings →
+  Graphs → Graph height*). At the bottom that is a strip of graphs right above the taskbar. Every section
+  is a column as wide as the overlay; temperature and fan tiles and drives take as many columns as they
+  need at that height; the graphs share whatever width is left, so the band fills the screen. If it does
+  not all fit, the graphs narrow first and then sections drop off from the right.
+
+**Reserve screen space** decides whether the strip is also kept free, the way the taskbar keeps its own:
+reserved, **maximized windows stop at its edge instead of covering it**; not reserved, the overlay only
+sits there and windows can still go underneath. On a floating overlay the menu item docks it to the nearer
+side and reserves that strip in one go.
+
+*Settings → Window → Dock to edge* has the same choices. Like the window position, they are remembered
+**per display setup** (monitor layout and resolution): a laptop on its own screen and the same laptop on a
+dock can differ. Tick **Use on every display setup** for one choice everywhere. While docked the overlay
+cannot be dragged and *Reset position* is disabled; *Off* returns it to where it floated before. A
+reserved strip is handed back when LoadView exits, survives an Explorer restart, and a fullscreen game or
+video on that monitor is not covered. Settings from 3.1.0 carry over as a reserved left or right dock.
 
 ## Taskbar meter
 
