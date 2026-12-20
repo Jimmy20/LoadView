@@ -453,6 +453,14 @@ T = {
 "GPU temperature": ("Teplota GPU", "Temperatura de GPU", "GPU-Temperatur", "Température GPU", "Temperatura GPU"),
 "Download speed": ("Rychlost stahování", "Velocidad de descarga", "Download-Geschwindigkeit", "Débit descendant", "Velocità di download"),
 "Upload speed": ("Rychlost odesílání", "Velocidad de subida", "Upload-Geschwindigkeit", "Débit montant", "Velocità di upload"),
+# ---- tiles and graphs (3.4.0) ----
+"Fill the row": ("Přes celou šířku", "Llenar la fila", "Zeile füllen", "Remplir la ligne", "Riempi la riga"),
+"Stretch the tiles across the whole row instead of keeping them square. Shared with Fans.": (
+  "Roztáhne dlaždice přes celý řádek, místo aby zůstaly čtvercové. Společné se stránkou Ventilátory.",
+  "Estira los mosaicos a lo ancho de toda la fila en lugar de mantenerlos cuadrados. Compartido con Ventiladores.",
+  "Streckt die Kacheln über die ganze Zeile, statt sie quadratisch zu lassen. Gilt auch für Lüfter.",
+  "Étire les tuiles sur toute la ligne au lieu de les garder carrées. Partagé avec Ventilateurs.",
+  "Allarga i riquadri su tutta la riga invece di lasciarli quadrati. Condiviso con Ventole."),
 # ---- process lists (3.3.0) ----
 "TOP DISK": ("TOP DISK", "TOP DISCO", "TOP DISK", "TOP DISQUE", "TOP DISCO"),
 "Top disk": ("Top disk", "Top disco", "Top Datenträger", "Top disque", "Top disco"),

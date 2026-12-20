@@ -180,6 +180,12 @@ namespace LoadView
             _drives = new DrivesPanel();
             _ip = new IpPanel();
             _footer = new FooterPanel();
+            foreach (string key in Settings.GraphSections)
+            {
+                string k = key;   // a fresh variable per pass, for the closure
+                ((GraphPanel)PanelFor(k)).ToggleRequested += delegate { ToggleCollapsed(k); };
+            }
+
             _tempTiles = new TilePanel();
             _tempTiles.Header = "TEMPERATURES";
             _fanTiles = new TilePanel();
@@ -351,6 +357,8 @@ namespace LoadView
         private void DragDown(object sender, MouseEventArgs e)
         {
             if (_settings.Locked || Docked) return;   // a docked overlay does not move
+            GraphPanel gp = sender as GraphPanel;
+            if (gp != null && gp.OverChevron(e.Location)) return;   // a click on the fold chevron
             if (e.Button == MouseButtons.Left)
             {
                 _dragging = true;
@@ -452,6 +460,17 @@ namespace LoadView
             else if (IsHandleCreated)
                 SetWindowPos(Handle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             if (_topItem != null) _topItem.Checked = _settings.AlwaysOnTop;
+            SaveSettings();
+        }
+
+        // The chevron on a graph: fold it to its title row, or back. Remembered like the other choices.
+        private void ToggleCollapsed(string key)
+        {
+            if (_settings.CollapsedGraphs.Contains(key)) _settings.CollapsedGraphs.Remove(key);
+            else _settings.CollapsedGraphs.Add(key);
+            ((GraphPanel)PanelFor(key)).Collapsed = _settings.CollapsedGraphs.Contains(key);
+            DoLayout();
+            ApplyRegion();
             SaveSettings();
         }
 
@@ -755,6 +774,7 @@ namespace LoadView
                 tiles[i].LabelSize = _settings.TileLabelSize;
                 tiles[i].ValueSize = _settings.TileValueSize;
                 tiles[i].Fahrenheit = _settings.TempFahrenheit;
+                tiles[i].FillRow = _settings.TilesFill;
             }
             // Fans have no "too hot", so only the temperature tiles get thresholds.
             _tempTiles.HotCpuC = _settings.TempHotCpuC;
@@ -781,6 +801,9 @@ namespace LoadView
                     if (!_settings.WideSensors) _sampler.ClearExtraSensors();
                 }
             }
+
+            foreach (string key in Settings.GraphSections)
+                ((GraphPanel)PanelFor(key)).Collapsed = _settings.CollapsedGraphs.Contains(key);
 
             _ip.ShowWan = _settings.ExternalIpEnabled;
             _sysinfo.ExternalIpEnabled = _settings.ExternalIpEnabled;
@@ -919,6 +942,7 @@ namespace LoadView
             _tempTiles.BandRows = 0;
             _fanTiles.BandRows = 0;
             _drives.RowsPerColumn = 0;
+            foreach (string key in Settings.GraphSections) ((GraphPanel)PanelFor(key)).Collapsible = true;
 
             int y = 0;
             foreach (string key in _settings.Order)
@@ -947,6 +971,7 @@ namespace LoadView
         private void LayoutBand(Rectangle band, int w, int gap, int driveCount)
         {
             int h = band.Height;
+            foreach (string key in Settings.GraphSections) ((GraphPanel)PanelFor(key)).Collapsible = false;
             List<Control> cs = new List<Control>();
             List<int> widths = new List<int>();
             List<bool> flex = new List<bool>();
@@ -1035,7 +1060,9 @@ namespace LoadView
                 case Settings.SecGpu:
                 case Settings.SecMem:
                 case Settings.SecDisk:
-                case Settings.SecNet: return graphH;
+                case Settings.SecNet:
+                    GraphPanel gp = (GraphPanel)PanelFor(key);
+                    return gp.Collapsed ? gp.CollapsedHeight(w) : graphH;
                 case Settings.SecNetTotals: return _netTotals.PreferredHeight();
                 case Settings.SecTopCpu: return _topCpu.PreferredHeight();
                 case Settings.SecTopRam: return _topRam.PreferredHeight();

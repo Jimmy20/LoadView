@@ -68,6 +68,7 @@ namespace LoadView
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Le velocità delle ventole si trovano sul chip di controllo della scheda madre, quindi richiedono il driver dei sensori e l'opzione qui sotto. Molti portatili non le espongono nemmeno così; la sezione resta nascosta se non c'è nulla da mostrare.";
             d["Fans"] = "Ventole";
             d["FANS (RPM)"] = "VENTOLE (GIRI/MIN)";
+            d["Fill the row"] = "Riempi la riga";
             d["Fixed top of the scale (percent)."] = "Massimo fisso della scala (percentuale).";
             d["Fixed top of the scale, in the unit chosen on the Network page."] = "Massimo fisso della scala, nell'unità scelta nella pagina Rete e IP.";
             d["Float above other windows. Unchecked = an ordinary window other apps can cover."] = "Resta sopra le altre finestre. Non spuntato = una finestra normale che altre app possono coprire.";
@@ -191,6 +192,7 @@ namespace LoadView
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Dimensione del testo dell'indicatore. Se due righe non entrano, ne usa una.";
             d["Start with Windows"] = "Avvia con Windows";
             d["Stop the overlay being dragged. \"Reset position\" in the menu still works."] = "Impedisce di trascinare il pannello. «Reimposta posizione» nel menu funziona comunque.";
+            d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Allarga i riquadri su tutta la riga invece di lasciarli quadrati. Condiviso con Ventole.";
             d["Strip above the taskbar"] = "Striscia sopra la barra applicazioni";
             d["strip above the taskbar"] = "striscia sopra la barra delle applicazioni";
             d["Taskbar"] = "Barra applicazioni";

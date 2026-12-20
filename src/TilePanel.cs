@@ -24,6 +24,9 @@ namespace LoadView
         public double HotCpuC, HotGpuC, HotDiskC, HotOtherC;
         public bool Fahrenheit;
         public bool ShowHeader = true;
+        // Stretch the tiles to fill the row instead of keeping them square (Settings -> Temperatures ->
+        // Fill the row; shared with Fans).
+        public bool FillRow;
 
         // > 0 while the overlay is docked at the top or bottom: the section is a band of fixed height,
         // so the tiles fill this many rows and take as many columns as they need, instead of the other
@@ -152,14 +155,7 @@ namespace LoadView
             int cols = Columns(n, Width);
             int usable = Width - 2 * margin;
 
-            // Square tiles, not stretched to fill the row: with two sensors on a narrow overlay,
-            // filling the width turned them into wide rectangles rather than the little squares this
-            // is meant to be. They are as wide as they are tall, and the row is centred - which also
-            // means a row of 2 and a row of 4 look like the same component.
-            int tileW = tile;
-            int maxW = (usable - (cols - 1) * gap) / cols;
-            if (tileW > maxW) tileW = maxW;      // very narrow window: fall back to fitting
-            if (tileW < 8) tileW = 8;
+            int tileW = TileWidth(cols, usable);
 
             int rowW = cols * tileW + (cols - 1) * gap;
             int x0 = margin + Math.Max(0, (usable - rowW) / 2);
@@ -170,6 +166,18 @@ namespace LoadView
                 Rectangle r = new Rectangle(x0 + col * (tileW + gap), y + row * (tile + gap), tileW, tile);
                 DrawTile(g, r, Items[i]);
             }
+        }
+
+        // Square tiles by default, not stretched to fill the row: with two sensors on a narrow overlay,
+        // filling the width turns them into wide rectangles rather than the little squares this is
+        // meant to be. They are as wide as they are tall, and the row is centred - which also means a
+        // row of 2 and a row of 4 look like the same component. FillRow is the user's choice of the
+        // other look: the columns share the row, and the tiles are as wide as their column.
+        internal int TileWidth(int cols, int usable)
+        {
+            int maxW = (usable - (cols - 1) * Gap()) / Math.Max(1, cols);
+            int w = FillRow ? maxW : Math.Min(TileScaled(), maxW);   // very narrow window: fitting wins
+            return Math.Max(8, w);
         }
 
         private void DrawTile(Graphics g, Rectangle r, SensorReading s)

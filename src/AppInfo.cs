@@ -4,11 +4,18 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "3.3.0";
+        public const string Version = "3.4.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "3.4.0",
+            "  - New: fold a graph down to its title row. Hover it and a small arrow appears left",
+            "    of the title; a click folds it to one line (title and value) or back. The graph",
+            "    keeps recording while folded, and the choice is remembered",
+            "  - New: temperature and fan tiles can fill the row instead of staying square",
+            "    (Settings -> Temperatures -> Fill the row)",
+            "",
             "3.3.0",
             "  - New: TOP GPU - the programs using the GPU most, each by its busiest engine, the",
             "    way Task Manager counts it. Read from the counters the GPU graph already uses",

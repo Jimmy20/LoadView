@@ -55,6 +55,9 @@ This produces `bin\LoadView.exe`.
   *Reserve screen space*, *Taskbar meter*, *Refresh WAN now*, *Reset position*, *Settings…*,
   *Contact me*, *About*, *Exit*.
 - **Left-click the tray icon** to bring the overlay to the front (even in background mode).
+- **Fold a graph:** hover it and a small ▾ appears left of its title; click it to fold the graph down
+  to one line (title and value) and ▸ to unfold it. It keeps recording while folded, and LoadView
+  remembers which graphs are folded.
 
 All settings are stored in `%APPDATA%\LoadView\settings.ini` (delete it to reset to defaults).
 
@@ -83,7 +86,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   **LAN / WAN IP refresh** intervals (seconds); public IP on/off; **show WAN country** and
   **flag** under the public IP (off by default).
 - **Temperatures** — which tiles in which order, °C/°F, the optional **sensor driver** for the
-  real CPU temperature, a **"too hot"** threshold per kind of component, tile sizes.
+  real CPU temperature, a **"too hot"** threshold per kind of component, tile sizes, and square
+  tiles or tiles that **fill the row**.
 - **Fans** — which fan tiles, and the separate switch for chipset + fan sensors.
 - **Advanced** — refresh interval; **check for new versions**; **write debug log**; *Save current
   as defaults* writes your config to `defaults.ini`, *Reset to defaults* restores it. When `settings.ini` is absent the app

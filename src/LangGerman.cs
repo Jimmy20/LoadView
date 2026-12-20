@@ -68,6 +68,7 @@ namespace LoadView
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Lüfterdrehzahlen liegen auf dem Controller-Chip des Mainboards und brauchen daher den Sensortreiber und den Schalter unten. Viele Notebooks liefern selbst dann keine; der Abschnitt bleibt ausgeblendet, wenn es nichts anzuzeigen gibt.";
             d["Fans"] = "Lüfter";
             d["FANS (RPM)"] = "LÜFTER (U/MIN)";
+            d["Fill the row"] = "Zeile füllen";
             d["Fixed top of the scale (percent)."] = "Fester Höchstwert der Skala (Prozent).";
             d["Fixed top of the scale, in the unit chosen on the Network page."] = "Fester Höchstwert der Skala, in der auf der Seite Netzwerk & IP gewählten Einheit.";
             d["Float above other windows. Unchecked = an ordinary window other apps can cover."] = "Bleibt über anderen Fenstern. Aus = ein normales Fenster, das andere Programme verdecken können.";
@@ -191,6 +192,7 @@ namespace LoadView
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Schriftgröße der Anzeige. Passen keine zwei Zeilen hinein, nutzt sie eine.";
             d["Start with Windows"] = "Mit Windows starten";
             d["Stop the overlay being dragged. \"Reset position\" in the menu still works."] = "Verhindert das Verschieben des Overlays. „Position zurücksetzen“ im Menü funktioniert weiterhin.";
+            d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Streckt die Kacheln über die ganze Zeile, statt sie quadratisch zu lassen. Gilt auch für Lüfter.";
             d["Strip above the taskbar"] = "Streifen über der Taskleiste";
             d["strip above the taskbar"] = "Streifen über der Taskleiste";
             d["Taskbar"] = "Taskleiste";

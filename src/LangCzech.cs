@@ -68,6 +68,7 @@ namespace LoadView
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Otáčky ventilátorů jsou na řídicím čipu základní desky, takže potřebují ovladač senzorů a přepínač níže. Mnoho notebooků je nevystavuje ani tak; sekce zůstane skrytá, když není co zobrazit.";
             d["Fans"] = "Ventilátory";
             d["FANS (RPM)"] = "VENTILÁTORY (OT/MIN)";
+            d["Fill the row"] = "Přes celou šířku";
             d["Fixed top of the scale (percent)."] = "Pevné maximum stupnice (v procentech).";
             d["Fixed top of the scale, in the unit chosen on the Network page."] = "Pevné maximum stupnice, v jednotce zvolené na stránce Síť a IP.";
             d["Float above other windows. Unchecked = an ordinary window other apps can cover."] = "Zůstane nad ostatními okny. Nezaškrtnuto = běžné okno, které jiné aplikace mohou překrýt.";
@@ -191,6 +192,7 @@ namespace LoadView
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Velikost textu měřiče. Když se nevejdou dva řádky, použije jeden.";
             d["Start with Windows"] = "Spouštět s Windows";
             d["Stop the overlay being dragged. \"Reset position\" in the menu still works."] = "Panel nepůjde přetáhnout. Položka „Obnovit pozici“ v menu funguje dál.";
+            d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Roztáhne dlaždice přes celý řádek, místo aby zůstaly čtvercové. Společné se stránkou Ventilátory.";
             d["Strip above the taskbar"] = "Pruh nad hlavním panelem";
             d["strip above the taskbar"] = "pruh nad hlavním panelem";
             d["Taskbar"] = "Hlavní panel";

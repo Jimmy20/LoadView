@@ -78,6 +78,18 @@ namespace LoadView
         public double MinScale = 1;  // floor for auto-scale
         public double FixedMax = 0;          // 0 = auto (or 100 for percent graphs)
         public double AlertThreshold = 0;    // 0 = off; when latest sample >= this, the graph turns red
+
+        // Collapsing: a small chevron left of the title, drawn only while the mouse is over the graph,
+        // folds the graph down to its title row (title + value) and back. The overlay owns the state
+        // and remembers it; collapsed, the history keeps being recorded, so unfolding shows the last
+        // minute as usual. Not offered in a band docked at the top or bottom, where every section is
+        // as tall as the band anyway.
+        public bool Collapsed;
+        public bool Collapsible = true;
+        public event EventHandler ToggleRequested;
+        private bool _hover;
+        private bool _pressOnChevron;
+        private Point _pressAt;
         // Read from Theme at paint time: a theme switch is then a repaint, not a restart.
         private static Color PanelBack { get { return Theme.PanelBack; } }
         private static Color GridColor { get { return Theme.Grid; } }
@@ -104,6 +116,45 @@ namespace LoadView
         {
             if (_titleFont == null) _titleFont = new Font(Font, FontStyle.Bold);
             return _titleFont;
+        }
+
+        private int Pad() { return Math.Max(4, Width / 40); }
+
+        // Title row plus its padding: all a collapsed graph keeps. width is the width it is about to get.
+        public int CollapsedHeight(int width)
+        {
+            int pad = Math.Max(4, width / 40);
+            return TitleFont().Height + 2 + 2 * pad;
+        }
+
+        // The target is the whole corner left of the title, bigger than the chevron drawn in it.
+        private Rectangle ChevronZone()
+        {
+            int pad = Pad(), h = TitleFont().Height;
+            return new Rectangle(0, 0, pad + h, pad + h + 2);
+        }
+
+        // True where a press means "fold or unfold" rather than "drag the overlay".
+        public bool OverChevron(Point p) { return Collapsible && _hover && ChevronZone().Contains(p); }
+
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _hover = true; Invalidate(); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hover = false; Invalidate(); }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            _pressOnChevron = e.Button == MouseButtons.Left && OverChevron(e.Location);
+            _pressAt = e.Location;
+            base.OnMouseDown(e);
+        }
+
+        // A click: pressed and released on the chevron without moving off it.
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            bool click = _pressOnChevron && e.Button == MouseButtons.Left && ChevronZone().Contains(e.Location)
+                         && Math.Abs(e.X - _pressAt.X) <= 4 && Math.Abs(e.Y - _pressAt.Y) <= 4;
+            _pressOnChevron = false;
+            base.OnMouseUp(e);
+            if (click && ToggleRequested != null) ToggleRequested(this, EventArgs.Empty);
         }
 
         public void Add(double value) { Add(value, 0); }
@@ -140,7 +191,21 @@ namespace LoadView
             Color seriesA = alert ? AlertColor : Accent;
             Color seriesB = alert ? AlertColor : Accent2;
 
-            TextRenderer.DrawText(g, Title, TitleFont(), new Point(pad, pad),
+            // Under the mouse the title makes room for the chevron: ▾ to fold, ▸ to unfold.
+            int tx = pad;
+            if (Collapsible && _hover)
+            {
+                int th = TitleFont().Height;
+                float half = Math.Max(3f, th / 4f), cx = pad + half, cy = pad + th / 2f;
+                PointF[] tri = Collapsed
+                    ? new PointF[] { new PointF(cx - half * 0.6f, cy - half), new PointF(cx + half * 0.7f, cy), new PointF(cx - half * 0.6f, cy + half) }
+                    : new PointF[] { new PointF(cx - half, cy - half * 0.6f), new PointF(cx + half, cy - half * 0.6f), new PointF(cx, cy + half * 0.7f) };
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (SolidBrush b = new SolidBrush(DimColor)) g.FillPolygon(b, tri);
+                g.SmoothingMode = SmoothingMode.Default;
+                tx = pad + (int)(half * 2) + Math.Max(3, th / 4);
+            }
+            TextRenderer.DrawText(g, Title, TitleFont(), new Point(tx, pad),
                 Available ? seriesA : DimColor, TextFormatFlags.NoPadding);
 
             // Value readout, right-aligned. Temperatures used to be appended here as a suffix; they

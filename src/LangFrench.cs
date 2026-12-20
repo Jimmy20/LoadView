@@ -68,6 +68,7 @@ namespace LoadView
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Les vitesses des ventilateurs se trouvent sur la puce de contrôle de la carte mère ; elles exigent donc le pilote de capteurs et l'option ci-dessous. Beaucoup de portables n'en exposent aucune, même ainsi ; la section reste masquée s'il n'y a rien à afficher.";
             d["Fans"] = "Ventilateurs";
             d["FANS (RPM)"] = "VENTILATEURS (TR/MIN)";
+            d["Fill the row"] = "Remplir la ligne";
             d["Fixed top of the scale (percent)."] = "Maximum fixe de l'échelle (pourcentage).";
             d["Fixed top of the scale, in the unit chosen on the Network page."] = "Maximum fixe de l'échelle, dans l'unité choisie sur la page Réseau et IP.";
             d["Float above other windows. Unchecked = an ordinary window other apps can cover."] = "Reste au-dessus des autres fenêtres. Décoché = une fenêtre ordinaire que d'autres applications peuvent recouvrir.";
@@ -191,6 +192,7 @@ namespace LoadView
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Taille du texte de l'indicateur. Si deux lignes ne tiennent pas, il n'en utilise qu'une.";
             d["Start with Windows"] = "Lancer avec Windows";
             d["Stop the overlay being dragged. \"Reset position\" in the menu still works."] = "Empêche de déplacer le panneau. « Réinitialiser la position » du menu fonctionne toujours.";
+            d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Étire les tuiles sur toute la ligne au lieu de les garder carrées. Partagé avec Ventilateurs.";
             d["Strip above the taskbar"] = "Bande au-dessus de la barre des tâches";
             d["strip above the taskbar"] = "bande au-dessus de la barre des tâches";
             d["Taskbar"] = "Barre des tâches";

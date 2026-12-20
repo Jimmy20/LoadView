@@ -102,6 +102,11 @@ namespace LoadView
         public int TileColumns = 0;          // 0 = fit as many as the width allows
         public float TileLabelSize = 8f;
         public float TileValueSize = 13f;
+        public bool TilesFill = false;       // stretch the tiles to fill the row instead of squares
+
+        // Graphs folded to their title row (see GraphPanel), by section key.
+        public List<string> CollapsedGraphs = new List<string>();
+        public static readonly string[] GraphSections = { SecCpu, SecGpu, SecMem, SecDisk, SecNet };
 
         // drives
         public float DriveLabelSize = 9f;
@@ -208,6 +213,7 @@ namespace LoadView
                 s.Positions[e.Key] = new int[] { e.Value[0], e.Value[1] };
             s.Docks = new Dictionary<string, DockChoice>(Docks);
             s.MeterItems = new List<string>(MeterItems);
+            s.CollapsedGraphs = new List<string>(CollapsedGraphs);
             return s;
         }
 
@@ -397,6 +403,10 @@ namespace LoadView
             s.TileColumns = GetInt(kv, "tilecolumns", s.TileColumns);
             s.TileLabelSize = GetFloat(kv, "tilelabelsize", s.TileLabelSize);
             s.TileValueSize = GetFloat(kv, "tilevaluesize", s.TileValueSize);
+            s.TilesFill = GetBool(kv, "tilesfill", s.TilesFill);
+            foreach (string k in SplitList(GetString(kv, "collapsed", "")))
+                if (Array.IndexOf(GraphSections, k.ToLowerInvariant()) >= 0 && !s.CollapsedGraphs.Contains(k.ToLowerInvariant()))
+                    s.CollapsedGraphs.Add(k.ToLowerInvariant());
 
             s.DriveLabelSize = GetFloat(kv, "drivelabelsize", s.DriveLabelSize);
             s.DriveLabelBold = GetBool(kv, "drivelabelbold", s.DriveLabelBold);
@@ -599,6 +609,8 @@ namespace LoadView
                 l.Add("tilecolumns=" + TileColumns.ToString(CultureInfo.InvariantCulture));
                 l.Add("tilelabelsize=" + F(TileLabelSize));
                 l.Add("tilevaluesize=" + F(TileValueSize));
+                l.Add("tilesfill=" + B(TilesFill));
+                l.Add("collapsed=" + string.Join(",", CollapsedGraphs.ToArray()));
 
                 l.Add("drivelabelsize=" + F(DriveLabelSize));
                 l.Add("drivelabelbold=" + B(DriveLabelBold));

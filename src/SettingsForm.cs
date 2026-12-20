@@ -47,7 +47,7 @@ namespace LoadView
             _tileH, _tileCols, _tileLabel, _tileValue;
         private CheckedListBox _tiles, _fans;
         private Label _fansEmptyHint, _fansNeedDriver;
-        private CheckBox _checkUpdates;
+        private CheckBox _checkUpdates, _tilesFill;
         // A newer release to show on a page of its own, first and selected (null: no such page).
         private UpdateInfo _update;
         private bool _navTouched;   // the user has picked a page; a late update must not take over
@@ -686,6 +686,8 @@ namespace LoadView
                 "Text size of the tile labels. Shared with Fans.");
             _tileValue = AddNum("Reading size (pt)", 7, 40, (int)_working.TileValueSize,
                 "Text size of the readings. Shared with Fans.");
+            _tilesFill = AddCheck("Fill the row", _working.TilesFill,
+                "Stretch the tiles across the whole row instead of keeping them square. Shared with Fans.");
         }
 
         // The sensor set is only known at runtime, so the list is built from what is readable now,
@@ -1145,6 +1147,7 @@ namespace LoadView
             _working.TileColumns = (int)_tileCols.Value;
             _working.TileLabelSize = (float)_tileLabel.Value;
             _working.TileValueSize = (float)_tileValue.Value;
+            _working.TilesFill = _tilesFill.Checked;
 
             _working.TempFahrenheit = (_tempUnit.SelectedIndex == 1);
             _working.TempHotCpuC = HotValue(0);
