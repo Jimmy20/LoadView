@@ -15,7 +15,7 @@ namespace LoadView
     {
         public string Header = "BATTERIES";
         public BatteryReading[] Items = new BatteryReading[0];
-        public string Detail = "";      // the line under the tiles; "" = none
+        public string Detail = "";      // the lines under the tiles, '\n' between them; "" = none
         public int LowPct = 20;         // red at or below this when not on charge; 0 = never
         public int TilePx = 46;
         public float LabelSize = 8f;
@@ -66,7 +66,12 @@ namespace LoadView
         private int Gap() { return (int)(3 * S); }
         private int TileH() { return (int)(TilePx * S); }
         private int HeaderH() { return ShowHeader ? LineH(HeaderFont()) + (int)(2 * S) : 0; }
-        private int DetailH() { return string.IsNullOrEmpty(Detail) ? 0 : LineH(LabelFont()) + Gap(); }
+        private string[] DetailLines() { return string.IsNullOrEmpty(Detail) ? new string[0] : Detail.Split('\n'); }
+        private int DetailH()
+        {
+            int n = DetailLines().Length;
+            return n == 0 ? 0 : n * LineH(LabelFont()) + Gap();
+        }
 
         // The name a tile shows: the computer's battery and XInput slots are named by LoadView, in
         // the user's language; every other name is the device's own.
@@ -112,8 +117,8 @@ namespace LoadView
             int w = right + 2 * SideMargin();
             if (ShowHeader)
                 w = Math.Max(w, TextRenderer.MeasureText(Header, HeaderFont(), Size.Empty, TextFormatFlags.NoPadding).Width + 2 * TilePad());
-            if (DetailH() > 0)   // the line under the tiles: room for it, within reason
-                w = Math.Max(w, Math.Min(TextRenderer.MeasureText(Detail, LabelFont(), Size.Empty, TextFormatFlags.NoPadding).Width
+            foreach (string line in DetailLines())   // the lines under the tiles: room for them, within reason
+                w = Math.Max(w, Math.Min(TextRenderer.MeasureText(line, LabelFont(), Size.Empty, TextFormatFlags.NoPadding).Width
                     + 2 * TilePad(), 3 * TileH()));
             return w;
         }
@@ -210,11 +215,13 @@ namespace LoadView
                 bottom = Math.Max(bottom, t.Bottom);
             }
 
-            if (DetailH() > 0)
+            int ly = bottom + Gap(), lh = LineH(LabelFont());
+            foreach (string line in DetailLines())
             {
-                Rectangle dr = new Rectangle(TilePad(), bottom + Gap(), Width - 2 * TilePad(), LineH(LabelFont()));
-                TextRenderer.DrawText(g, Detail, LabelFont(), dr, DimColor,
+                Rectangle dr = new Rectangle(TilePad(), ly, Width - 2 * TilePad(), lh);
+                TextRenderer.DrawText(g, line, LabelFont(), dr, DimColor,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+                ly += lh;
             }
         }
 

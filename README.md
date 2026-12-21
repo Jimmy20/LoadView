@@ -20,7 +20,7 @@ fan speeds, <strong>batteries</strong> (laptop, Bluetooth headphones, wireless m
 <li><strong>Everything at a glance</strong> — live CPU / GPU / RAM / disk / network graphs, plus <strong>session data-transfer totals</strong> (downloaded / uploaded), top-5 CPU &amp; RAM processes, and a clock, date &amp; weekday.</li>
 <li><strong>Temperature tiles</strong> — CPU, GPU and <strong>every disk that reports one</strong>, as labelled squares. <strong>Disk temperatures need no driver and no administrator</strong> (SATA drives included, read from SMART). Each kind of component has its own "too hot" threshold, because 70&nbsp;°C is an ordinary CPU and a worrying disk.</li>
 <li><strong>Fan speeds (RPM)</strong> — their own section on boards that expose them, next to a <strong>chipset temperature</strong>.</li>
-<li><strong>Batteries</strong> — the laptop's own with its <strong>charge rate, time left and wear</strong>, Bluetooth headphones, mice and keyboards, Xbox controllers and <strong>Logitech devices on their receivers</strong>. No administrator rights.</li>
+<li><strong>Batteries</strong> — the laptop's own with its <strong>charge rate, time left and wear</strong>, Bluetooth headphones, mice and keyboards, Xbox controllers, <strong>Logitech devices on their receivers</strong> and, experimentally, <strong>Razer, ASUS ROG, HyperX, Pulsar, VGN, Lamzu, Keychron and hundreds of other models</strong>, PlayStation and Switch controllers, earbuds (each bud and the case) and an Android phone. No administrator rights.</li>
 <li><strong>Accurate CPU temperature</strong> (optional) — one administrator prompt once, then it starts silently on every launch, <strong>works with Windows Memory Integrity on</strong>, and keeps working <strong>even when your Windows account is not an administrator</strong>.</li>
 <li><strong>Drives &amp; IP</strong> — per-drive usage bars with free space, <strong>including mapped network drives</strong>, plus your <strong>LAN and public (WAN) IP</strong> with an optional country and flag.</li>
 <li><strong>Dark, light or follow-system theme</strong>; vendor-neutral and DPI-agnostic — the same counters Task Manager uses, crisp at any scaling, and it remembers its position per screen resolution.</li>
@@ -92,8 +92,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   real CPU temperature, a **"too hot"** threshold per kind of component, tile sizes, and square
   tiles or tiles that **fill the row**.
 - **Fans** — which fan tiles, and the separate switch for chipset + fan sensors.
-- **Batteries** — which batteries in which order, the charge they turn red at, and whether to ask
-  Logitech devices (see [Batteries](#batteries)).
+- **Batteries** — which batteries in which order, the charge they turn red at, whether to ask
+  Logitech devices and the other makers' (experimental), and *Report a device* (see [Batteries](#batteries)).
 - **New version** (only when there is one) — what changed, **Update now** and the download page (see
   [Updating](#updating)).
 - **Advanced** — refresh interval; **check for new versions**; **write debug log**; *Save current
@@ -336,13 +336,39 @@ only a rough level. The section hides itself when there is no battery to show. E
 - **Logitech mice, keyboards and headsets** — on a Unifying, Bolt or Lightspeed receiver, a cable or
   Bluetooth. They only report their battery when asked, in Logitech's own protocol (HID++), so LoadView asks
   every two minutes, with reading requests only. *Settings → Batteries → Ask Logitech devices* turns it off,
-  should it ever get in the way of Logitech's own software. Other makers' 2.4 GHz receivers (Razer,
-  SteelSeries, Corsair…) each speak a protocol of their own and are not read.
+  should it ever get in the way of Logitech's own software.
+- **Other makers (experimental)** — each speaks a protocol of its own, and LoadView knows over 800 USB IDs
+  of some 70 makers:
+  - **mice and keyboards** on their receivers or cables: Razer, ASUS ROG and TUF, HyperX Pulsefire, Pulsar,
+    VGN, VXE, ATK, Lamzu, WLMouse, Glorious, Kysona, Scyrox, Keychron, Endgame Gear, Finalmouse, ROCCAT,
+    NZXT, CHERRY, VAXEE, AULA, MonsGeek, Akko, Epomaker, AJAZZ and dozens more;
+  - **game controllers**: PlayStation (DualSense, DualShock 4), Switch Pro and Joy-Con, 8BitDo, GameSir,
+    Flydigi;
+  - **headsets**: SteelSeries Arctis and Arctis Nova, Corsair Void, Virtuoso and HS80, HyperX Cloud, Audeze
+    Maxwell, Sony PULSE Explore and others;
+  - **earbuds read directly** over Bluetooth — Sony, Samsung Galaxy Buds and Nothing — with **each bud and
+    the case** on a line under the tiles;
+  - an **Android phone** through Phone Link (the card it writes for the Start menu; nothing is asked).
+
+  LoadView asks only devices it recognises by their IDs, only what their makers' own apps ask to show the
+  battery — never anything that changes a setting, a mode or a profile — at most every two minutes, and a
+  device that does not answer less and less often. It never opens the collection Xbox-mode controllers are
+  read through, and only listens to PlayStation and Switch controllers: asking one over Bluetooth switches
+  it into a mode other games then cannot read. All of it is written from public descriptions and few of
+  the devices have been tried on real hardware, so a reading may be missing or wrong: *Settings →
+  Batteries → Report a device* shows what LoadView sees of one device — IDs, report sizes, the last
+  question and answer, names masked — for you to check, edit and send by e-mail. *Ask these devices*
+  turns all of it off.
 
 *Settings → Batteries* picks which batteries appear and in what order. The **taskbar meter** can show the same
 batteries as pies (*Settings → Taskbar*, item *Batteries*). With thanks to
 [BatTray](https://github.com/MertBak/battray) (MIT) for the idea and for a reference to the protocols, and to
 [Solaar](https://github.com/pwr-Solaar/Solaar), whose HID++ work LoadView's Logitech reading was checked against.
+The other makers' protocols were checked against what else is published about them — the Linux kernel
+(hid-playstation, hid-nintendo, hid-pulsar, hid-steelseries-arctis, hid-corsair-void), SDL, OpenRazer,
+G-Helper, libratbag, HeadsetControl, HyperHeadset, rivalcfg, ckb-next, OpenRGB, OpenMouse, HaloBattery,
+BatteryHub, Gadgetbridge, GalaxyBudsClient and others — and corrected where those show BatTray's reading to be
+wrong (facts only; no code was copied).
 
 ## Updating
 
@@ -468,8 +494,10 @@ is only followed if it points at this project's releases). The flag images are c
 **Settings opens on a page saying so**, with the release notes, a link to the download and **Update now**,
 which is the only thing that downloads it ([Updating](#updating)).
 
-Batteries are read on the PC only. The one thing LoadView sends to a device is the Logitech battery request
-(HID++, reading only), and only to Logitech devices, with *Ask Logitech devices* on.
+Batteries are read on the PC only. What LoadView sends to a device is a battery request — Logitech's
+(HID++) with *Ask Logitech devices* on, and the other makers' with *Ask these devices* on — and only to
+devices it recognises by their IDs. *Report a device* sends nothing by itself: it opens your e-mail program
+with the text you have seen and edited.
 
 ## Notes
 

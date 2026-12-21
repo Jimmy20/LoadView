@@ -5,7 +5,7 @@ using System.Threading;
 
 namespace LoadView
 {
-    internal enum BatteryKind { System, Mouse, Keyboard, Headset, Gamepad, Other }
+    internal enum BatteryKind { System, Mouse, Keyboard, Headset, Gamepad, Phone, Other }
 
     // Plugged: on mains power but not charging below full - a laptop holding at its charge limit.
     internal enum ChargeState { Unknown, Discharging, Charging, Full, Plugged }
@@ -21,6 +21,11 @@ namespace LoadView
         public bool Approx;          // a coarse level the device reports, not a measured percentage
         public ChargeState State;
         public string Source;        // English, for the Settings list: "Bluetooth", "Logitech", ...
+        // Earbuds read directly (see EarbudBattery): each bud and the case, null where unknown. Percent
+        // is then the weaker bud, which is the one that runs out first.
+        public int? Left, Right, Case;
+        public ChargeState LeftState, RightState, CaseState;
+        public bool HasParts { get { return Left.HasValue || Right.HasValue || Case.HasValue; } }
 
         // A name as part of an Id: the selection is stored as a comma-separated list.
         internal static string IdPart(string s) { return (s ?? "").Replace(',', ' ').Replace('\r', ' ').Replace('\n', ' ').Trim(); }
@@ -53,7 +58,10 @@ namespace LoadView
     //   * Bluetooth LE mice, keyboards and controllers: the standard GATT Battery Service;
     //   * Xbox controllers: XInput;
     //   * USB and Bluetooth HID devices that report a standard battery-strength value;
-    //   * Logitech receivers and devices: HID++, Logitech's own protocol (opt-out in Settings).
+    //   * Logitech receivers and devices: HID++, Logitech's own protocol (opt-out in Settings);
+    //   * other makers' receivers, controllers and earbuds: their own protocols (VendorBattery,
+    //     EarbudBattery), and an Android phone through Phone Link's card (PhoneBattery); all
+    //     experimental, opt-out in Settings.
     //
     // The computer's battery is read every few seconds (the call is cheap and the charge rate moves);
     // devices twice a minute, and Logitech's every two minutes, because asking those means a radio
@@ -72,6 +80,7 @@ namespace LoadView
         private volatile bool _stop;
         private volatile bool _wanted;
         private volatile bool _logitech = true;
+        private volatile bool _vendors = true;
         private volatile bool _devicesDue = true;
 
         private BatteryReading[] _readings = new BatteryReading[0];
@@ -79,6 +88,9 @@ namespace LoadView
         private readonly Dictionary<string, KeyValuePair<BatteryReading, DateTime>> _held =
             new Dictionary<string, KeyValuePair<BatteryReading, DateTime>>();
         private readonly LogitechBattery _logi = new LogitechBattery();
+        private readonly EarbudBattery _earbuds = new EarbudBattery();
+        private readonly VendorBattery _vendor = new VendorBattery();
+        private readonly PhoneBattery _phone = new PhoneBattery();
 
         public BatteryProvider()
         {
@@ -89,11 +101,16 @@ namespace LoadView
         }
 
         // Nothing is read while nothing shows a battery; turning it on reads at once.
-        public void SetWanted(bool wanted, bool logitech)
+        public void SetWanted(bool wanted, bool logitech) { SetWanted(wanted, logitech, _vendors); }
+
+        // vendors: the other makers' own protocols (experimental): earbuds over Bluetooth and the
+        // receivers VendorBattery knows.
+        public void SetWanted(bool wanted, bool logitech, bool vendors)
         {
-            bool wake = (wanted && !_wanted) || (logitech && !_logitech);
+            bool wake = (wanted && !_wanted) || (logitech && !_logitech) || (vendors && !_vendors);
             _wanted = wanted;
             _logitech = logitech;
+            _vendors = vendors;
             if (wake) { _devicesDue = true; _wake.Set(); }
         }
 
@@ -109,6 +126,7 @@ namespace LoadView
                 if (!_wanted)
                 {
                     lock (_lock) { _readings = new BatteryReading[0]; _power = new SystemPower(); _held.Clear(); }
+                    _vendor.Update(null, false);    // nothing is asked while nothing shows
                     nextDevices = nextLogi = DateTime.MinValue;
                     _wake.WaitOne(5000);
                     continue;
@@ -146,9 +164,24 @@ namespace LoadView
                 nextDevices = now.AddMilliseconds(DevicesEveryMs);
                 List<BatteryReading> dev = new List<BatteryReading>();
                 List<HidInfo> hid = null;
-                Try(delegate { dev.AddRange(BluetoothBattery.Read()); }, "bluetooth");
+                bool vendors = _vendors;
+                Try(delegate
+                {
+                    if (!DevEnum.Usable) return;
+                    List<BluetoothBattery.BtDevice> bt = BluetoothBattery.Devices();
+                    _earbuds.Update(bt, vendors);
+                    dev.AddRange(BluetoothBattery.ToReadings(bt, vendors ? _earbuds : null));
+                }, "bluetooth");
                 Try(delegate { hid = HidInfo.Enumerate(); }, "hid list");
                 if (hid != null) Try(delegate { dev.AddRange(HidBattery.Read(hid)); }, "hid");
+                // The other makers' receivers are asked on VendorBattery's own thread; here only its
+                // latest readings are collected.
+                Try(delegate
+                {
+                    _vendor.Update(hid, vendors);
+                    if (vendors) dev.AddRange(_vendor.Readings());
+                }, "vendors");
+                if (vendors) Try(delegate { dev.AddRange(_phone.Read()); }, "phone link");
                 Try(delegate { dev.AddRange(XInputBattery.Read()); }, "xinput");
                 if (logi && hid != null && now >= nextLogi)
                 {
@@ -163,6 +196,8 @@ namespace LoadView
                     RemoveHeld("bt:");
                     RemoveHeld("xinput:");
                     RemoveHeld("hid:");
+                    RemoveHeld("dev:");     // VendorBattery holds its own
+                    RemoveHeld("phone:");   // and Phone Link's card says when the phone is gone
                     foreach (BatteryReading r in dev)
                         _held[r.Id] = new KeyValuePair<BatteryReading, DateTime>(r, now);
                     List<string> old = new List<string>();
@@ -233,7 +268,7 @@ namespace LoadView
             int score = r.Approx ? 0 : 10;
             if (r.State != ChargeState.Unknown) score += 5;
             if (r.Id.StartsWith("logi:", StringComparison.Ordinal)) score += 3;
-            else if (r.Id.StartsWith("bt:", StringComparison.Ordinal)) score += 2;
+            else if (r.Id.StartsWith("bt:", StringComparison.Ordinal) || r.Id.StartsWith("dev:", StringComparison.Ordinal)) score += 2;
             else if (r.Id.StartsWith("hid:", StringComparison.Ordinal)) score += 1;
             return score;
         }
@@ -262,14 +297,37 @@ namespace LoadView
             return string.Join(" · ", parts.ToArray());
         }
 
+        // "L 80 % · R 75 % charging · case 40 %": a line under the tiles for earbuds read directly.
+        internal static string PartsText(BatteryReading r)
+        {
+            List<string> parts = new List<string>();
+            if (r.Left.HasValue) parts.Add(Part(Lang.F("L {0}", r.Left.Value + " %"), r.LeftState));
+            if (r.Right.HasValue) parts.Add(Part(Lang.F("R {0}", r.Right.Value + " %"), r.RightState));
+            if (r.Case.HasValue) parts.Add(Part(Lang.F("case {0}", r.Case.Value + " %"), r.CaseState));
+            return string.Join(" · ", parts.ToArray());
+        }
+
+        private static string Part(string text, ChargeState s)
+        {
+            if (s == ChargeState.Charging) return text + " " + Lang.T("charging");
+            if (s == ChargeState.Full) return text + " " + Lang.T("charged");
+            return text;
+        }
+
         internal static string Duration(int seconds)
         {
             int m = (seconds + 30) / 60;
             return (m / 60).ToString(CultureInfo.InvariantCulture) + ":" + (m % 60).ToString("00", CultureInfo.InvariantCulture);
         }
 
+        // For "Report a device".
+        internal EarbudBattery Earbuds { get { return _earbuds; } }
+        internal VendorBattery Vendors { get { return _vendor; } }
+
         public void Dispose()
         {
+            _earbuds.Dispose();
+            _vendor.Dispose();
             _stop = true;
             _wake.Set();
             try { _thread.Join(2000); } catch { }

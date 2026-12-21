@@ -297,36 +297,133 @@ namespace LoadView
         private const ushort BatteryLevel = 0x2A19;
         private const int CharSize = 36;   // BTH_LE_GATT_CHARACTERISTIC on x64 and x86
 
-        private sealed class Group
+        // One paired device, as the Bluetooth stack's device nodes describe it (grouped by container).
+        internal sealed class BtDevice
         {
+            public Guid Container;
             public string Name;
-            public bool Root, Connected, ConnectedKnown;
-            public int Battery = -1;
-            public uint Cod;
+            public bool Root, Connected, ConnectedKnown, Le;
+            public int Battery = -1;             // Windows' own level (hands-free profile or GATT)
+            public uint Cod;                     // class of device
+            public ulong Address;                // classic devices only; never shown or reported
+            // The services Windows found on it: one child node per service record, named after its UUID.
+            public readonly HashSet<Guid> Services = new HashSet<Guid>();
+            public int DidVendor = -1, DidProduct = -1;   // Device ID record (_VID&0001vvvv_PID&pppp)
         }
 
-        public static List<BatteryReading> Read()
+        public static List<BatteryReading> Read() { return Read(null); }
+
+        // With earbuds read directly (EarbudBattery), their buds and case replace Windows' one value.
+        public static List<BatteryReading> Read(EarbudBattery earbuds)
         {
             List<BatteryReading> list = new List<BatteryReading>();
             if (!DevEnum.Usable) return list;
+            return ToReadings(Devices(), earbuds);
+        }
 
-            Dictionary<Guid, Group> groups = new Dictionary<Guid, Group>();
+        internal static List<BatteryReading> ToReadings(List<BtDevice> devices, EarbudBattery earbuds)
+        {
+            List<BatteryReading> list = new List<BatteryReading>();
+            foreach (BtDevice g in devices)
+            {
+                // Paired but switched off: Windows keeps the last level it saw, which is not news.
+                if (!g.Root || string.IsNullOrEmpty(g.Name)) continue;
+                if (g.ConnectedKnown && !g.Connected) continue;
+                EarbudBattery.Result e = earbuds != null ? earbuds.Get(g.Container) : null;
+                if (g.Battery < 0 && e == null) continue;
+                BatteryReading r = new BatteryReading();
+                r.Id = "bt:" + g.Container.ToString("D");
+                r.Name = g.Name;
+                r.Kind = KindOf(g.Cod, g.Name);
+                r.Percent = Math.Max(0, g.Battery);
+                r.State = ChargeState.Unknown;
+                r.Source = "Bluetooth";
+                if (e != null) Apply(e, ref r);
+                list.Add(r);
+            }
+            return list;
+        }
+
+        // The buds and the case; the tile shows the weaker bud (the one that runs out first, and of two
+        // at the same level the one not charging), or the single battery of headphones.
+        internal static void Apply(EarbudBattery.Result e, ref BatteryReading r)
+        {
+            r.Source = e.Protocol ?? r.Source;
+            if (e.Single.HasValue)
+            {
+                r.Percent = e.Single.Value;
+                r.State = e.SingleState;
+            }
+            else if (e.Left.HasValue || e.Right.HasValue)
+            {
+                r.Left = e.Left; r.LeftState = e.LeftState;
+                r.Right = e.Right; r.RightState = e.RightState;
+                bool useLeft = e.Left.HasValue && (!e.Right.HasValue || e.Left.Value < e.Right.Value
+                    || (e.Left.Value == e.Right.Value && e.LeftState != ChargeState.Charging));
+                r.Percent = useLeft ? e.Left.Value : e.Right.Value;
+                r.State = useLeft ? e.LeftState : e.RightState;
+            }
+            if (e.Case.HasValue) { r.Case = e.Case; r.CaseState = e.CaseState; }
+            if (r.Kind == BatteryKind.Other && (e.Left.HasValue || e.Right.HasValue)) r.Kind = BatteryKind.Headset;
+        }
+
+        // For "Report a device": every paired Bluetooth device, without its address.
+        internal static List<string> ReportLines()
+        {
+            List<string> lines = new List<string>();
+            if (!DevEnum.Usable) return lines;
+            foreach (BtDevice g in Devices())
+            {
+                if (!g.Root || string.IsNullOrEmpty(g.Name)) continue;
+                lines.Add(ReportLine(g));
+            }
+            lines.Sort(StringComparer.OrdinalIgnoreCase);
+            return lines;
+        }
+
+        internal static string ReportLine(BtDevice g)
+        {
+            string s = "\"" + DeviceReport.Mask(g.Name) + "\"  " + (g.ConnectedKnown ? (g.Connected ? "connected" : "not connected") : "connection unknown")
+                + "  class 0x" + g.Cod.ToString("X6") + "  " + (g.Le ? "LE" : "classic")
+                + "  battery " + (g.Battery >= 0 ? g.Battery + " %" : "-");
+            if (g.DidVendor >= 0) s += "  device ID " + g.DidVendor.ToString("X4") + ":" + g.DidProduct.ToString("X4");
+            return s;
+        }
+
+        internal static List<BtDevice> Devices()
+        {
+            Dictionary<Guid, BtDevice> groups = new Dictionary<Guid, BtDevice>();
             foreach (string en in new string[] { "BTHENUM", "BTHLE", "BTHLEDEVICE", "BTHHFENUM" })
                 DevEnum.Nodes(en, delegate(IntPtr set, ref DevEnum.SP_DEVINFO_DATA d, string id)
                 {
                     Guid cont = DevEnum.PropGuid(set, ref d, DevEnum.ContainerId);
                     if (cont == Guid.Empty) return;
-                    Group g;
-                    if (!groups.TryGetValue(cont, out g)) { g = new Group(); groups[cont] = g; }
+                    BtDevice g;
+                    if (!groups.TryGetValue(cont, out g)) { g = new BtDevice(); g.Container = cont; groups[cont] = g; }
                     string up = id.ToUpperInvariant();
                     if (up.StartsWith(@"BTHENUM\DEV_", StringComparison.Ordinal) || up.StartsWith(@"BTHLE\DEV_", StringComparison.Ordinal))
                     {
                         g.Root = true;
+                        g.Le = up.StartsWith(@"BTHLE\", StringComparison.Ordinal);
+                        if (!g.Le) g.Address = AddressOf(up);
                         g.Name = DevEnum.PropString(set, ref d, DevEnum.FriendlyName) ?? DevEnum.PropString(set, ref d, DevEnum.DeviceDesc);
                         byte[] conn = DevEnum.Prop(set, ref d, DevEnum.IsConnected);
                         if (conn != null && conn.Length >= 1) { g.ConnectedKnown = true; g.Connected = conn[0] != 0; }
                         byte[] cod = DevEnum.Prop(set, ref d, DevEnum.BluetoothClassOfDevice);
                         if (cod != null && cod.Length >= 4) g.Cod = BitConverter.ToUInt32(cod, 0);
+                    }
+                    else if (up.StartsWith(@"BTHENUM\{", StringComparison.Ordinal))
+                    {
+                        // BTHENUM\{<service UUID>}_VID&0001vvvv_PID&pppp\...  or  ..._LOCALMFG&...
+                        int close = up.IndexOf('}');
+                        Guid svc;
+                        if (close > 9 && Guid.TryParse(up.Substring(8, close - 7), out svc)) g.Services.Add(svc);
+                        Match did = Regex.Match(up, @"_VID&0001([0-9A-F]{4})_PID&([0-9A-F]{4})");
+                        if (did.Success && g.DidVendor < 0)
+                        {
+                            g.DidVendor = Convert.ToInt32(did.Groups[1].Value, 16);
+                            g.DidProduct = Convert.ToInt32(did.Groups[2].Value, 16);
+                        }
                     }
                     byte[] b = DevEnum.Prop(set, ref d, DevEnum.BluetoothBattery);
                     if (b != null && b.Length >= 1 && b[0] <= 100) g.Battery = b[0];
@@ -339,7 +436,7 @@ namespace LoadView
                     DevEnum.Interfaces(BatteryService, delegate(IntPtr set, ref DevEnum.SP_DEVINFO_DATA d, string path)
                     {
                         Guid cont = DevEnum.PropGuid(set, ref d, DevEnum.ContainerId);
-                        Group g;
+                        BtDevice g;
                         if (cont == Guid.Empty || !groups.TryGetValue(cont, out g) || g.Battery >= 0) return;
                         int level = GattLevel(path);
                         if (level >= 0) g.Battery = level;
@@ -348,23 +445,14 @@ namespace LoadView
                 catch (DllNotFoundException) { }
                 catch (EntryPointNotFoundException) { }
             }
+            return new List<BtDevice>(groups.Values);
+        }
 
-            foreach (KeyValuePair<Guid, Group> e in groups)
-            {
-                Group g = e.Value;
-                // Paired but switched off: Windows keeps the last level it saw, which is not news.
-                if (!g.Root || g.Battery < 0 || string.IsNullOrEmpty(g.Name)) continue;
-                if (g.ConnectedKnown && !g.Connected) continue;
-                BatteryReading r = new BatteryReading();
-                r.Id = "bt:" + e.Key.ToString("D");
-                r.Name = g.Name;
-                r.Kind = KindOf(g.Cod, g.Name);
-                r.Percent = g.Battery;
-                r.State = ChargeState.Unknown;
-                r.Source = "Bluetooth";
-                list.Add(r);
-            }
-            return list;
+        // BTHENUM\DEV_AABBCCDDEEFF\... -> 0xAABBCCDDEEFF; 0 when it is not there.
+        internal static ulong AddressOf(string instanceId)
+        {
+            Match m = Regex.Match(instanceId ?? "", @"^BTHENUM\\DEV_([0-9A-F]{12})(\\|$)", RegexOptions.IgnoreCase);
+            return m.Success ? Convert.ToUInt64(m.Groups[1].Value, 16) : 0;
         }
 
         private static int GattLevel(string path)
@@ -486,6 +574,10 @@ namespace LoadView
         public ushort UsagePage, Usage;
         public int InLen, OutLen, FeatLen;
         public string Physical;              // the same for every collection of one device interface
+        public int Interface = -1;           // the USB interface number (mi_XX in the path); -1 if none
+        public string Iface = "";            // "mi_02&col03": interface and collection, from the path
+        public Guid Container;               // every collection of one physical device shares it
+        public bool Bluetooth;               // HID over Bluetooth (classic or LE), not USB
         public int BatteryReportId = -1;     // a standard battery value, and in which report
         public bool BatteryInFeature;
         public ushort BatteryPage, BatteryUsage, BatteryLink;
@@ -520,7 +612,12 @@ namespace LoadView
             Guid g;
             HidD_GetHidGuid(out g);
             List<string> paths = new List<string>();
-            DevEnum.Interfaces(g, delegate(IntPtr set, ref DevEnum.SP_DEVINFO_DATA d, string path) { paths.Add(path); });
+            Dictionary<string, Guid> containers = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+            DevEnum.Interfaces(g, delegate(IntPtr set, ref DevEnum.SP_DEVINFO_DATA d, string path)
+            {
+                paths.Add(path);
+                containers[path] = DevEnum.PropGuid(set, ref d, DevEnum.ContainerId);
+            });
             // Listing the paths is cheap; opening every collection and parsing its descriptor is
             // what costs (tens of ms for two dozen). A collection's description never changes while
             // its path exists, so only new paths are opened.
@@ -532,6 +629,8 @@ namespace LoadView
                     HidInfo hi;
                     if (!_cache.TryGetValue(path, out hi)) hi = Describe(path);
                     if (hi == null) continue;
+                    Guid c;
+                    if (containers.TryGetValue(path, out c)) hi.Container = c;
                     next[path] = hi;
                     list.Add(hi);
                 }
@@ -551,6 +650,11 @@ namespace LoadView
                 HidInfo hi = new HidInfo();
                 hi.Path = path;
                 hi.Physical = PhysicalKey(path);
+                string lower = path.ToLowerInvariant();
+                Match mi = Regex.Match(lower, "[&#]mi_([0-9a-f]{2})");
+                if (mi.Success) hi.Interface = Convert.ToInt32(mi.Groups[1].Value, 16);
+                hi.Iface = IfaceOf(path);
+                hi.Bluetooth = lower.Contains("{00001124-") || lower.Contains("{00001812-");
                 byte[] attrs = new byte[12];
                 BitConverter.GetBytes(12).CopyTo(attrs, 0);
                 if (!HidD_GetAttributes(h, attrs)) return null;
@@ -601,6 +705,18 @@ namespace LoadView
                 finally { HidD_FreePreparsedData(pp); }
                 return hi;
             }
+        }
+
+        // "\\?\hid#vid_1d57&pid_fa60&mi_02&col03#..." -> "mi_02&col03": the interface and the
+        // collection, which some makers' protocols live on one particular combination of.
+        internal static string IfaceOf(string path)
+        {
+            string[] parts = (path ?? "").ToLowerInvariant().Split('#');
+            if (parts.Length < 2) return "";
+            List<string> keep = new List<string>();
+            foreach (string t in parts[1].Split('&'))
+                if (Regex.IsMatch(t, "^(mi_|col)[0-9a-f]{2}$")) keep.Add(t);
+            return string.Join("&", keep.ToArray());
         }
 
         // "\\?\hid#vid_046d&pid_c539&mi_02&col02#8&2a0d2b4b&0&0001#{guid}" -> the part every

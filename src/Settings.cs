@@ -115,6 +115,8 @@ namespace LoadView
         public List<string> BatteryTiles = new List<string>();
         public int BatteryLowPct = 20;
         public bool BatteryLogitech = true;
+        // The other makers' own protocols (Razer, SteelSeries, ...): experimental, see VendorBattery.
+        public bool BatteryVendors = true;
 
         // Sections folded to a single row (see Fold), by section key: graphs and process lists.
         public List<string> Collapsed = new List<string>();
@@ -430,6 +432,7 @@ namespace LoadView
             s.BatteryTiles = SplitList(GetString(kv, "batterytiles", ""));
             s.BatteryLowPct = GetInt(kv, "batterylow", s.BatteryLowPct);
             s.BatteryLogitech = GetBool(kv, "batterylogitech", s.BatteryLogitech);
+            s.BatteryVendors = GetBool(kv, "batteryvendors", s.BatteryVendors);
             s.TileHeight = GetInt(kv, "tileheight", s.TileHeight);
             s.TileColumns = GetInt(kv, "tilecolumns", s.TileColumns);
             s.TileLabelSize = GetFloat(kv, "tilelabelsize", s.TileLabelSize);
@@ -642,6 +645,7 @@ namespace LoadView
                 l.Add("batterytiles=" + string.Join(",", BatteryTiles.ToArray()));
                 l.Add("batterylow=" + BatteryLowPct.ToString(CultureInfo.InvariantCulture));
                 l.Add("batterylogitech=" + B(BatteryLogitech));
+                l.Add("batteryvendors=" + B(BatteryVendors));
                 l.Add("tileheight=" + TileHeight.ToString(CultureInfo.InvariantCulture));
                 l.Add("tilecolumns=" + TileColumns.ToString(CultureInfo.InvariantCulture));
                 l.Add("tilelabelsize=" + F(TileLabelSize));

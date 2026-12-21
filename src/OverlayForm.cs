@@ -133,6 +133,8 @@ namespace LoadView
             _procs = new ProcessSampler();
             _sysinfo = new SystemInfoProvider();
             _batteries = new BatteryProvider();
+            DeviceReport.Earbuds = _batteries.Earbuds;
+            DeviceReport.Vendors = _batteries.Vendors;
 
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
@@ -828,7 +830,7 @@ namespace LoadView
             _battery.LabelSize = _settings.TileLabelSize;
             _battery.ValueSize = _settings.TileValueSize;
             _battery.LowPct = _settings.BatteryLowPct;
-            _batteries.SetWanted(WantBatteries(), _settings.BatteryLogitech);
+            _batteries.SetWanted(WantBatteries(), _settings.BatteryLogitech, _settings.BatteryVendors);
             _batterySig = "";   // names are translated and sizes may have changed: lay out again
             _lastBatteryUtc = DateTime.MinValue;
 
@@ -1714,9 +1716,14 @@ namespace LoadView
 
             BatteryReading[] show = PickBatteries(_batteries.Readings(), _settings.BatteryTiles);
             _shownBatteries = show;
-            string detail = "";
+            // Under the tiles: the computer's battery line, then a line per pair of earbuds read directly.
+            List<string> lines = new List<string>();
             for (int i = 0; i < show.Length; i++)
-                if (show[i].Id == "sys") detail = BatteryProvider.Describe(_batteries.Power(), show[i].Percent);
+                if (show[i].Id == "sys") lines.Add(BatteryProvider.Describe(_batteries.Power(), show[i].Percent));
+            for (int i = 0; i < show.Length; i++)
+                if (show[i].HasParts) lines.Add(BatteryPanel.DisplayName(show[i]) + ": " + BatteryProvider.PartsText(show[i]));
+            lines.RemoveAll(delegate(string l) { return string.IsNullOrEmpty(l); });
+            string detail = string.Join("\n", lines.ToArray());
 
             // What changes the section's size: which tiles, how wide their text, whether there is a
             // detail line. The values themselves only need a repaint.
@@ -1724,7 +1731,7 @@ namespace LoadView
             for (int i = 0; i < show.Length; i++)
                 sb.Append(show[i].Id).Append('|').Append(show[i].Approx).Append(show[i].Percent >= 100)
                   .Append(show[i].Percent >= 10).Append(show[i].State == ChargeState.Charging).Append(';');
-            sb.Append(detail.Length > 0);
+            sb.Append(lines.Count);
             _battery.Items = show;
             _battery.Detail = detail;
             _battery.Invalidate();
@@ -1927,6 +1934,7 @@ namespace LoadView
                 case BatteryKind.Keyboard: return Lang.T("KEYB");
                 case BatteryKind.Headset: return Lang.T("HEAD");
                 case BatteryKind.Gamepad: return Lang.T("PAD");
+                case BatteryKind.Phone: return Lang.T("PHONE");
             }
             return Lang.T("DEV");
         }

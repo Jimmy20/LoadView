@@ -4,11 +4,33 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "4.0.0";
+        public const string Version = "4.1.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "4.1.0",
+            "  - New, experimental: the batteries of other makers' devices (Settings -> Batteries",
+            "    -> Other makers). Over 800 USB IDs of some 70 makers, each asked in its maker's own",
+            "    protocol: Razer, ASUS ROG and TUF, SteelSeries, Corsair, HyperX, Pulsar, VGN, VXE,",
+            "    ATK, Lamzu, WLMouse, Glorious, Keychron, Endgame Gear, ROCCAT, NZXT and dozens more;",
+            "    PlayStation, Switch, 8BitDo, GameSir and Flydigi controllers; headsets from Arctis",
+            "    and Void to HyperX Cloud and Audeze Maxwell",
+            "  - Earbuds read directly over Bluetooth - Sony, Samsung Galaxy Buds and Nothing - with",
+            "    each bud and the case on a line under the tiles; an Android phone through Phone Link",
+            "  - Only devices LoadView knows by their IDs, only the questions their makers' apps ask",
+            "    to show the battery - never a setting, a mode or a profile - and a device that does",
+            "    not answer is asked less and less often. PlayStation and Switch controllers are only",
+            "    listened to (asking one over Bluetooth breaks it for other games until it is turned",
+            "    off), and the collection Xbox-mode controllers are read through is never opened",
+            "  - Checked against the Linux kernel, SDL, OpenRazer, G-Helper, HeadsetControl and other",
+            "    projects; where they show BatTray's reading to be wrong (the Arctis 1, 7, 9 and 7+,",
+            "    Nova Pro Wireless, Razer keyboards on HyperSpeed receivers, DualShock 4 errors shown",
+            "    as full, Corsair Void charging shown as full, and more), LoadView follows them",
+            "  - New: Report a device - what LoadView sees of one device (IDs, report sizes, the last",
+            "    question and answer, names masked) to check, edit and send by e-mail. Missing or",
+            "    wrong readings are welcome: that is how the list gets better",
+            "",
             "4.0.0",
             "  - New: BATTERIES - a tile per battery, with a bar along the bottom and red when low",
             "    (Settings -> Batteries): the computer's own, with charge rate, time left and wear",
