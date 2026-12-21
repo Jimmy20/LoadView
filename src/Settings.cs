@@ -29,17 +29,19 @@ namespace LoadView
         public const string SecFooter = "footer";
         public const string SecTemps = "temps";
         public const string SecFans = "fans";
+        public const string SecBattery = "battery";
 
         public static readonly string[] AllSections = new string[]
         {
-            SecClock, SecTemps, SecFans, SecCpu, SecGpu, SecMem, SecDisk, SecNet,
+            SecClock, SecTemps, SecFans, SecBattery, SecCpu, SecGpu, SecMem, SecDisk, SecNet,
             SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopDisk, SecTopNet, SecDrives, SecIp, SecFooter
         };
 
         // Sections added after a release: an existing settings.ini has an order= line without them,
         // and appending would bury them at the bottom. These go in right after the clock instead,
         // which is where they belong by default.
-        private static readonly string[] AfterClock = new string[] { SecTemps, SecFans };
+        // BATTERIES (4.0.0) follows them the same way.
+        private static readonly string[] AfterClock = new string[] { SecTemps, SecFans, SecBattery };
         // Likewise the 3.3.0 process lists go in after TOP RAM, with the other two, and TOP NET (3.5.0)
         // after them.
         private static readonly string[] AfterTopRam = new string[] { SecTopGpu, SecTopDisk, SecTopNet };
@@ -106,6 +108,13 @@ namespace LoadView
         public float TileLabelSize = 8f;
         public float TileValueSize = 13f;
         public bool TilesFill = false;       // stretch the tiles to fill the row instead of squares
+
+        // Batteries (see BatteryProvider). BatteryTiles works like TempTiles: empty = every battery
+        // found. BatteryLowPct is where a tile turns red (0 = never); BatteryLogitech lets the reader
+        // talk HID++ to Logitech receivers, which is the one source that sends anything to a device.
+        public List<string> BatteryTiles = new List<string>();
+        public int BatteryLowPct = 20;
+        public bool BatteryLogitech = true;
 
         // Sections folded to a single row (see Fold), by section key: graphs and process lists.
         public List<string> Collapsed = new List<string>();
@@ -209,6 +218,8 @@ namespace LoadView
         // nothing to show simply never displays the section rather than an empty frame.
         public bool ShowTemps = true;
         public bool ShowFans = true;
+        // On by default for the same reason: no battery, no section.
+        public bool ShowBattery = true;
 
         public Settings Clone()
         {
@@ -216,6 +227,7 @@ namespace LoadView
             s.Order = new List<string>(Order);          // deep-copy the mutable lists
             s.TempTiles = new List<string>(TempTiles);
             s.FanTiles = new List<string>(FanTiles);
+            s.BatteryTiles = new List<string>(BatteryTiles);
             s.Positions = new Dictionary<string, int[]>();
             foreach (KeyValuePair<string, int[]> e in Positions)
                 s.Positions[e.Key] = new int[] { e.Value[0], e.Value[1] };
@@ -274,6 +286,7 @@ namespace LoadView
                 case SecFooter: return ShowFooter;
                 case SecTemps: return ShowTemps;
                 case SecFans: return ShowFans;
+                case SecBattery: return ShowBattery;
             }
             return false;
         }
@@ -299,6 +312,7 @@ namespace LoadView
                 case SecFooter: ShowFooter = v; break;
                 case SecTemps: ShowTemps = v; break;
                 case SecFans: ShowFans = v; break;
+                case SecBattery: ShowBattery = v; break;
             }
         }
 
@@ -328,6 +342,7 @@ namespace LoadView
                 case SecFooter: return "Date / weekday";
                 case SecTemps: return "Temperatures";
                 case SecFans: return "Fans";
+                case SecBattery: return "Batteries";
             }
             return key;
         }
@@ -412,6 +427,9 @@ namespace LoadView
             s.TempTiles = SplitList(GetString(kv, "temptiles", ""));
             s.FanTiles = SplitList(GetString(kv, "fantiles", ""));
             s.WideSensors = GetBool(kv, "widesensors", s.WideSensors);
+            s.BatteryTiles = SplitList(GetString(kv, "batterytiles", ""));
+            s.BatteryLowPct = GetInt(kv, "batterylow", s.BatteryLowPct);
+            s.BatteryLogitech = GetBool(kv, "batterylogitech", s.BatteryLogitech);
             s.TileHeight = GetInt(kv, "tileheight", s.TileHeight);
             s.TileColumns = GetInt(kv, "tilecolumns", s.TileColumns);
             s.TileLabelSize = GetFloat(kv, "tilelabelsize", s.TileLabelSize);
@@ -528,6 +546,7 @@ namespace LoadView
         public const float MinSmallPt = 7f, MaxSmallPt = 72f;  // drive labels, lists, IP, net totals
         public const double MinHotC = 30.0, MaxHotC = 120.0;
         public const float MinMeterPt = 7f, MaxMeterPt = 14f;
+        public const int MaxBatteryLow = 50;
 
         private void ClampAll()
         {
@@ -547,6 +566,7 @@ namespace LoadView
             IpSize = C(IpSize, MinSmallPt, MaxSmallPt);
             NetTotalsSize = C(NetTotalsSize, MinSmallPt, MaxSmallPt);
             MeterTextSize = C(MeterTextSize, MinMeterPt, MaxMeterPt);
+            BatteryLowPct = C(BatteryLowPct, 0, MaxBatteryLow);
 
             if (Opacity < 0.30) Opacity = 0.30; else if (Opacity > 1.0) Opacity = 1.0;
 
@@ -619,6 +639,9 @@ namespace LoadView
                 l.Add("temptiles=" + string.Join(",", TempTiles.ToArray()));
                 l.Add("fantiles=" + string.Join(",", FanTiles.ToArray()));
                 l.Add("widesensors=" + B(WideSensors));
+                l.Add("batterytiles=" + string.Join(",", BatteryTiles.ToArray()));
+                l.Add("batterylow=" + BatteryLowPct.ToString(CultureInfo.InvariantCulture));
+                l.Add("batterylogitech=" + B(BatteryLogitech));
                 l.Add("tileheight=" + TileHeight.ToString(CultureInfo.InvariantCulture));
                 l.Add("tilecolumns=" + TileColumns.ToString(CultureInfo.InvariantCulture));
                 l.Add("tilelabelsize=" + F(TileLabelSize));

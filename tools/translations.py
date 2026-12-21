@@ -134,12 +134,6 @@ T = {
   "Výška řádku každé jednotky včetně ukazatele zaplnění.", "Altura de cada fila de unidad, incluida su barra de uso.",
   "Höhe jeder Laufwerkszeile samt Belegungsbalken.", "Hauteur de chaque ligne de lecteur, barre d'occupation comprise.",
   "Altezza di ogni riga unità, barra di utilizzo compresa."),
-"Height of each tile; the width follows so they stay roughly square. Shared with Fans.": (
-  "Výška každé dlaždice; šířka se přizpůsobí, aby zůstaly zhruba čtvercové. Společné se stránkou Ventilátory.",
-  "Altura de cada mosaico; el ancho se ajusta para que sigan siendo casi cuadrados. Compartido con Ventiladores.",
-  "Höhe jeder Kachel; die Breite folgt, damit sie etwa quadratisch bleiben. Gilt auch für Lüfter.",
-  "Hauteur de chaque tuile ; la largeur suit pour qu'elles restent à peu près carrées. Partagé avec Ventilateurs.",
-  "Altezza di ogni riquadro; la larghezza segue perché restino quasi quadrati. Condiviso con Ventole."),
 "Height of every metric graph. (This used to sit under Layout, which is why it was hard to find.)": (
   "Výška všech grafů.", "Altura de todos los gráficos.", "Höhe aller Diagramme.", "Hauteur de tous les graphiques.", "Altezza di tutti i grafici."),
 "Highlight when hot": ("Zvýraznit při přehřátí", "Resaltar si está caliente", "Hervorheben, wenn heiß", "Signaler si chaud", "Evidenzia se caldo"),
@@ -259,10 +253,6 @@ T = {
 "Sections": ("Sekce", "Secciones", "Abschnitte", "Sections", "Sezioni"),
 "Set it up now?": ("Nastavit to teď?", "¿Configurarlo ahora?", "Jetzt einrichten?", "Le configurer maintenant ?", "Configurarlo ora?"),
 "Settings...": ("Nastavení...", "Configuración...", "Einstellungen...", "Paramètres...", "Impostazioni..."),
-"Shared with the Fans page, so both sections match.": (
-  "Společné se stránkou Ventilátory, aby obě sekce vypadaly stejně.", "Compartido con la página Ventiladores, para que ambas secciones coincidan.",
-  "Gilt auch für die Seite Lüfter, damit beide Abschnitte gleich aussehen.", "Partagé avec la page Ventilateurs, pour que les deux sections s'accordent.",
-  "Condiviso con la pagina Ventole, così le due sezioni coincidono."),
 "Show / Hide": ("Zobrazit / skrýt", "Mostrar / ocultar", "Anzeigen / ausblenden", "Afficher / masquer", "Mostra / nascondi"),
 "Show country": ("Zobrazit zemi", "Mostrar país", "Land anzeigen", "Afficher le pays", "Mostra paese"),
 "Show flag": ("Zobrazit vlajku", "Mostrar bandera", "Flagge anzeigen", "Afficher le drapeau", "Mostra bandiera"),
@@ -293,9 +283,7 @@ T = {
 "Text size of the date line.": ("Velikost textu řádku s datem.", "Tamaño del texto de la línea de fecha.", "Textgröße der Datumszeile.", "Taille du texte de la ligne de date.", "Dimensione del testo della riga della data."),
 "Text size of the drive labels.": ("Velikost textu popisků jednotek.", "Tamaño del texto de las etiquetas de unidad.", "Textgröße der Laufwerksbezeichnungen.", "Taille du texte des libellés des lecteurs.", "Dimensione del testo delle etichette delle unità."),
 "Text size of the LAN / WAN lines.": ("Velikost textu řádků LAN / WAN.", "Tamaño del texto de las líneas LAN / WAN.", "Textgröße der LAN-/WAN-Zeilen.", "Taille du texte des lignes LAN / WAN.", "Dimensione del testo delle righe LAN / WAN."),
-"Text size of the readings. Shared with Fans.": ("Velikost textu hodnot. Společné se stránkou Ventilátory.", "Tamaño del texto de las lecturas. Compartido con Ventiladores.", "Textgröße der Werte. Gilt auch für Lüfter.", "Taille du texte des valeurs. Partagé avec Ventilateurs.", "Dimensione del testo dei valori. Condiviso con Ventole."),
 "Text size of the session download/upload totals.": ("Velikost textu součtů stahování/odesílání za relaci.", "Tamaño del texto de los totales de descarga/subida de la sesión.", "Textgröße der Download-/Upload-Summen der Sitzung.", "Taille du texte des totaux de téléchargement/envoi de la session.", "Dimensione del testo dei totali di download/upload della sessione."),
-"Text size of the tile labels. Shared with Fans.": ("Velikost textu popisků dlaždic. Společné se stránkou Ventilátory.", "Tamaño del texto de las etiquetas de los mosaicos. Compartido con Ventiladores.", "Textgröße der Kachelbeschriftungen. Gilt auch für Lüfter.", "Taille du texte des libellés des tuiles. Partagé avec Ventilateurs.", "Dimensione del testo delle etichette dei riquadri. Condiviso con Ventole."),
 "Text size of the weekday line.": ("Velikost textu řádku se dnem v týdnu.", "Tamaño del texto de la línea del día de la semana.", "Textgröße der Wochentagszeile.", "Taille du texte de la ligne du jour.", "Dimensione del testo della riga del giorno."),
 "The graph goes red at or above this value.": ("Graf zčervená od této hodnoty výš.", "El gráfico se vuelve rojo a partir de este valor.", "Das Diagramm wird ab diesem Wert rot.", "Le graphique passe au rouge à partir de cette valeur.", "Il grafico diventa rosso da questo valore in su."),
 "The language of the weekday name. The date itself is always shown as dd.MM.yyyy.": (
@@ -578,12 +566,6 @@ T = {
 "Refresh rate": ("Obnovovací frekvence", "Frecuencia de actualización", "Aktualisierungsrate", "Fréquence d'actualisation", "Frequenza di aggiornamento"),
 "New versions": ("Nové verze", "Nuevas versiones", "Neue Versionen", "Nouvelles versions", "Nuove versioni"),
 "Check for new versions": ("Hledat aktualizace", "Buscar actualizaciones", "Nach Updates suchen", "Vérifier les mises à jour", "Cerca aggiornamenti"),
-"Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent, and nothing is downloaded or installed: a newer version shows up here, on a page of its own.": (
-  "Zeptá se GitHubu (api.github.com) na nejnovější vydání LoadView chvíli po startu, dvakrát denně a při otevření Nastavení. Nic dalšího se neposílá a nic se nestahuje ani neinstaluje: novější verze se objeví tady, na vlastní stránce.",
-  "Pregunta a GitHub (api.github.com) por la última versión de LoadView poco después de iniciarse, dos veces al día y al abrir la configuración. No se envía nada más ni se descarga o instala nada: una versión nueva aparece aquí, en su propia página.",
-  "Fragt GitHub (api.github.com) kurz nach dem Start, zweimal täglich und beim Öffnen der Einstellungen nach der neuesten LoadView-Version. Sonst wird nichts gesendet und nichts heruntergeladen oder installiert: Eine neuere Version erscheint hier auf einer eigenen Seite.",
-  "Demande à GitHub (api.github.com) la dernière version de LoadView peu après le démarrage, deux fois par jour et à l'ouverture des réglages. Rien d'autre n'est envoyé, rien n'est téléchargé ni installé : une version plus récente apparaît ici, sur sa propre page.",
-  "Chiede a GitHub (api.github.com) l'ultima versione di LoadView poco dopo l'avvio, due volte al giorno e all'apertura delle impostazioni. Non viene inviato altro e non si scarica né installa nulla: una versione più recente compare qui, in una pagina tutta sua."),
 # ---- first-start internet question (3.2.0) ----
 "LoadView - internet connections": ("LoadView – připojení k internetu", "LoadView: conexiones a internet", "LoadView – Internetverbindungen", "LoadView – connexions à Internet", "LoadView – connessioni a internet"),
 "LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings.": (
@@ -648,12 +630,164 @@ T = {
   "Diagramme über der Taskleiste: Overlay unten andocken, auf der Seite Fenster.",
   "Des graphiques au-dessus de la barre des tâches : ancrez le panneau en bas, page Fenêtre.",
   "Grafici sopra la barra delle applicazioni: aggancia il pannello in basso, nella pagina Finestra."),
+# ---- 4.0.0: batteries ----
+"BATTERIES": ("BATERIE", "BATERÍAS", "AKKUS", "BATTERIES", "BATTERIE"),
+"Batteries": ("Baterie", "Baterías", "Akkus", "Batteries", "Batterie"),
+"Battery": ("Baterie", "Batería", "Akku", "Batterie", "Batteria"),
+"Controller {0}": ("Ovladač {0}", "Mando {0}", "Controller {0}", "Manette {0}", "Controller {0}"),
+"Charging {0}": ("Nabíjí {0}", "Cargando {0}", "Lädt {0}", "En charge {0}", "In carica {0}"),
+"Charging": ("Nabíjí", "Cargando", "Lädt", "En charge", "In carica"),
+"full in {0}": ("plně za {0}", "llena en {0}", "voll in {0}", "pleine dans {0}", "piena tra {0}"),
+"On battery {0}": ("Na baterii {0}", "Con batería {0}", "Akkubetrieb {0}", "Sur batterie {0}", "A batteria {0}"),
+"On battery": ("Na baterii", "Con batería", "Akkubetrieb", "Sur batterie", "A batteria"),
+"{0} left": ("zbývá {0}", "quedan {0}", "noch {0}", "reste {0}", "restano {0}"),
+"Plugged in, full": ("V síti, nabito", "Conectado, llena", "Am Netz, voll", "Branché, pleine", "Collegato, piena"),
+"Plugged in, not charging": ("V síti, nenabíjí", "Conectado, sin cargar", "Am Netz, lädt nicht", "Branché, pas en charge", "Collegato, non in carica"),
+"health {0}": ("kondice {0}", "salud {0}", "Zustand {0}", "santé {0}", "salute {0}"),
+"BAT": ("BAT", "BAT", "AKKU", "BAT", "BAT"),
+"MOUSE": ("MYŠ", "RATÓN", "MAUS", "SOURIS", "MOUSE"),
+"KEYB": ("KLÁV", "TECL", "TAST", "CLAV", "TAST"),
+"HEAD": ("SLUCH", "AURIC", "HEAD", "CASQ", "CUFF"),
+"PAD": ("OVL", "MANDO", "PAD", "MAN", "PAD"),
+"DEV": ("ZAŘ", "DISP", "GER", "APP", "DISP"),
+"Check the batteries to show.  ▲ ▼ sets their order.": (
+  "Zaškrtněte baterie, které se mají zobrazit.  ▲ ▼ mění pořadí.",
+  "Marca las baterías que se mostrarán.  ▲ ▼ fija el orden.",
+  "Akkus ankreuzen, die angezeigt werden.  ▲ ▼ legt die Reihenfolge fest.",
+  "Cochez les batteries à afficher.  ▲ ▼ fixe leur ordre.",
+  "Spunta le batterie da mostrare.  ▲ ▼ ne stabilisce l'ordine."),
+"Red at or below (%)": ("Červeně od (%) níž", "Rojo con (%) o menos", "Rot ab (%) abwärts", "Rouge à (%) ou moins", "Rosso a (%) o meno"),
+"A battery turns red at this charge or below, unless it is on charge. 0 = never.": (
+  "Baterie zčervená při tomto nabití a nižším, pokud se zrovna nenabíjí. 0 = nikdy.",
+  "Una batería se pone en rojo con esta carga o menos, salvo que esté cargando. 0 = nunca.",
+  "Ein Akku wird bei diesem Ladestand oder darunter rot, außer er lädt gerade. 0 = nie.",
+  "Une batterie passe au rouge à ce niveau ou en dessous, sauf si elle est en charge. 0 = jamais.",
+  "Una batteria diventa rossa a questa carica o meno, a meno che non sia in carica. 0 = mai."),
+"Tile and text sizes are shared with the Temperatures page. The taskbar meter can show the same batteries as pies (Taskbar page).": (
+  "Velikost dlaždic a textu je společná se stránkou Teploty. Ukazatel na hlavním panelu umí stejné baterie zobrazit jako koláče (stránka Hlavní panel).",
+  "Los tamaños de mosaicos y texto se comparten con la página Temperaturas. El medidor de la barra de tareas puede mostrar las mismas baterías como gráficos circulares (página Barra de tareas).",
+  "Kachel- und Textgrößen gelten auch für die Seite Temperaturen. Die Taskleistenanzeige kann dieselben Akkus als Kreise zeigen (Seite Taskleiste).",
+  "Les tailles des tuiles et du texte sont partagées avec la page Températures. L'indicateur de la barre des tâches peut afficher les mêmes batteries en camemberts (page Barre des tâches).",
+  "Le dimensioni di riquadri e testo sono condivise con la pagina Temperature. L'indicatore sulla barra applicazioni può mostrare le stesse batterie come torte (pagina Barra applicazioni)."),
+"Where the readings come from": ("Odkud údaje pocházejí", "De dónde salen los datos", "Woher die Werte kommen", "D'où viennent les valeurs", "Da dove arrivano i valori"),
+"The computer's battery from Windows; Bluetooth headphones and other devices as Windows shows them in Settings; Xbox controllers; and devices that report their battery the standard USB or Bluetooth way. None of it needs administrator rights.": (
+  "Baterie počítače z Windows; Bluetooth sluchátka a další zařízení tak, jak je Windows ukazují v Nastavení; ovladače Xbox; a zařízení, která hlásí baterii standardní cestou USB nebo Bluetooth. Nic z toho nepotřebuje práva správce.",
+  "La batería del equipo, desde Windows; los auriculares y otros dispositivos Bluetooth, tal como los muestra Windows en Configuración; los mandos de Xbox; y los dispositivos que informan de su batería de la forma estándar por USB o Bluetooth. Nada de ello requiere permisos de administrador.",
+  "Der Akku des Computers von Windows; Bluetooth-Kopfhörer und andere Geräte so, wie Windows sie in den Einstellungen zeigt; Xbox-Controller; und Geräte, die ihren Akku auf dem Standardweg über USB oder Bluetooth melden. Nichts davon braucht Administratorrechte.",
+  "La batterie de l'ordinateur, depuis Windows ; les casques et autres appareils Bluetooth, tels que Windows les affiche dans Paramètres ; les manettes Xbox ; et les appareils qui signalent leur batterie de la façon standard en USB ou Bluetooth. Rien de tout cela ne demande de droits d'administrateur.",
+  "La batteria del computer, da Windows; cuffie e altri dispositivi Bluetooth, come Windows li mostra in Impostazioni; i controller Xbox; e i dispositivi che comunicano la batteria nel modo standard via USB o Bluetooth. Niente di tutto ciò richiede diritti di amministratore."),
+"Ask Logitech devices": ("Ptát se zařízení Logitech", "Consultar a Logitech", "Logitech-Geräte abfragen", "Interroger Logitech", "Interroga Logitech"),
+"Logitech mice, keyboards and headsets - on a Unifying, Bolt or Lightspeed receiver, a cable or Bluetooth - only report their battery when asked, in Logitech's own protocol (HID++). LoadView asks every two minutes and only ever reads. Turn it off if it gets in the way of Logitech's own software.": (
+  "Myši, klávesnice a sluchátka Logitech (na přijímači Unifying, Bolt nebo Lightspeed, na kabelu i přes Bluetooth) hlásí baterii jen na dotaz, ve vlastním protokolu Logitechu (HID++). LoadView se ptá každé dvě minuty a jen čte. Vypněte, pokud by to překáželo softwaru Logitech.",
+  "Los ratones, teclados y auriculares Logitech (con receptor Unifying, Bolt o Lightspeed, por cable o Bluetooth) solo informan de su batería si se les pregunta, en el protocolo propio de Logitech (HID++). LoadView pregunta cada dos minutos y solo lee. Desactívalo si interfiere con el software de Logitech.",
+  "Logitech-Mäuse, -Tastaturen und -Headsets (an einem Unifying-, Bolt- oder Lightspeed-Empfänger, per Kabel oder Bluetooth) melden ihren Akku nur auf Anfrage, in Logitechs eigenem Protokoll (HID++). LoadView fragt alle zwei Minuten und liest nur. Schalten Sie es ab, falls es Logitechs eigener Software in die Quere kommt.",
+  "Les souris, claviers et casques Logitech (sur un récepteur Unifying, Bolt ou Lightspeed, par câble ou en Bluetooth) ne signalent leur batterie que sur demande, dans le protocole propre à Logitech (HID++). LoadView demande toutes les deux minutes et se contente de lire. Désactivez-le s'il gêne le logiciel de Logitech.",
+  "Mouse, tastiere e cuffie Logitech (con ricevitore Unifying, Bolt o Lightspeed, via cavo o Bluetooth) comunicano la batteria solo se interrogati, nel protocollo di Logitech (HID++). LoadView chiede ogni due minuti e si limita a leggere. Disattivalo se interferisce con il software di Logitech."),
+"A ~ before the number: the device reports only a rough level (Xbox controllers, some Logitech mice), shown as an approximate percentage.": (
+  "~ před číslem: zařízení hlásí jen hrubou úroveň (ovladače Xbox, některé myši Logitech), zobrazenou jako přibližná procenta.",
+  "Un ~ delante del número: el dispositivo solo informa de un nivel aproximado (mandos de Xbox, algunos ratones Logitech), mostrado como porcentaje aproximado.",
+  "Ein ~ vor der Zahl: Das Gerät meldet nur eine grobe Stufe (Xbox-Controller, manche Logitech-Mäuse), als ungefährer Prozentwert gezeigt.",
+  "Un ~ devant le nombre : l'appareil ne signale qu'un niveau approximatif (manettes Xbox, certaines souris Logitech), affiché en pourcentage approché.",
+  "Una ~ davanti al numero: il dispositivo indica solo un livello approssimativo (controller Xbox, alcuni mouse Logitech), mostrato come percentuale approssimata."),
+"No battery is readable right now.": ("Teď nejde přečíst žádnou baterii.", "Ahora mismo no se puede leer ninguna batería.", "Gerade ist kein Akku lesbar.", "Aucune batterie n'est lisible pour l'instant.", "Al momento non è leggibile nessuna batteria."),
+"Shared with the Fans and Batteries pages, so the sections match.": (
+  "Společné se stránkami Ventilátory a Baterie, aby sekce vypadaly stejně.",
+  "Compartido con las páginas Ventiladores y Baterías, para que las secciones coincidan.",
+  "Gilt auch für die Seiten Lüfter und Akkus, damit die Abschnitte gleich aussehen.",
+  "Partagé avec les pages Ventilateurs et Batteries, pour que les sections s'accordent.",
+  "Condiviso con le pagine Ventole e Batterie, così le sezioni coincidono."),
+"Height of each tile; the width follows so they stay roughly square. Shared with Fans and Batteries.": (
+  "Výška každé dlaždice; šířka se přizpůsobí, aby zůstaly zhruba čtvercové. Společné se stránkami Ventilátory a Baterie.",
+  "Altura de cada mosaico; el ancho se ajusta para que sigan siendo casi cuadrados. Compartido con Ventiladores y Baterías.",
+  "Höhe jeder Kachel; die Breite folgt, damit sie etwa quadratisch bleiben. Gilt auch für Lüfter und Akkus.",
+  "Hauteur de chaque tuile ; la largeur suit pour qu'elles restent à peu près carrées. Partagé avec Ventilateurs et Batteries.",
+  "Altezza di ogni riquadro; la larghezza segue perché restino quasi quadrati. Condiviso con Ventole e Batterie."),
+"Text size of the tile labels. Shared with Fans and Batteries.": (
+  "Velikost textu popisků dlaždic. Společné se stránkami Ventilátory a Baterie.",
+  "Tamaño del texto de las etiquetas de los mosaicos. Compartido con Ventiladores y Baterías.",
+  "Textgröße der Kachelbeschriftungen. Gilt auch für Lüfter und Akkus.",
+  "Taille du texte des libellés des tuiles. Partagé avec Ventilateurs et Batteries.",
+  "Dimensione del testo delle etichette dei riquadri. Condiviso con Ventole e Batterie."),
+"Text size of the readings. Shared with Fans and Batteries.": (
+  "Velikost textu hodnot. Společné se stránkami Ventilátory a Baterie.",
+  "Tamaño del texto de las lecturas. Compartido con Ventiladores y Baterías.",
+  "Textgröße der Werte. Gilt auch für Lüfter und Akkus.",
+  "Taille du texte des valeurs. Partagé avec Ventilateurs et Batteries.",
+  "Dimensione del testo dei valori. Condiviso con Ventole e Batterie."),
+
+# ---- 4.0.0: Update now ----
+"Update now": ("Aktualizovat", "Actualizar ahora", "Jetzt aktualisieren", "Mettre à jour", "Aggiorna ora"),
+"Downloads the new LoadView.exe from GitHub, checks it, puts it in place of this one and restarts LoadView. Your settings stay.": (
+  "Stáhne nový LoadView.exe z GitHubu, zkontroluje ho, nahradí jím tento a LoadView restartuje. Nastavení zůstane.",
+  "Descarga el nuevo LoadView.exe de GitHub, lo comprueba, lo pone en lugar de este y reinicia LoadView. Tu configuración se conserva.",
+  "Lädt die neue LoadView.exe von GitHub, prüft sie, ersetzt diese hier damit und startet LoadView neu. Ihre Einstellungen bleiben erhalten.",
+  "Télécharge le nouveau LoadView.exe depuis GitHub, le vérifie, le met à la place de celui-ci et redémarre LoadView. Vos réglages sont conservés.",
+  "Scarica il nuovo LoadView.exe da GitHub, lo verifica, lo mette al posto di questo e riavvia LoadView. Le impostazioni restano."),
+"Update now downloads the new LoadView.exe from GitHub, checks it against the checksum GitHub publishes for it, replaces this one and restarts LoadView. Your settings stay. With the sensor driver or TOP NET on, Windows asks for administrator permission once for the new version.": (
+  "Aktualizovat stáhne nový LoadView.exe z GitHubu, ověří ho podle kontrolního součtu, který k němu GitHub zveřejňuje, nahradí jím tento a LoadView restartuje. Nastavení zůstane. Se zapnutým ovladačem senzorů nebo TOP NET se Windows u nové verze jednou zeptá na oprávnění správce.",
+  "Actualizar ahora descarga el nuevo LoadView.exe de GitHub, lo comprueba con la suma de verificación que GitHub publica para él, sustituye este y reinicia LoadView. Tu configuración se conserva. Con el controlador de sensores o TOP NET activados, Windows pedirá permiso de administrador una vez para la nueva versión.",
+  "Jetzt aktualisieren lädt die neue LoadView.exe von GitHub, prüft sie gegen die Prüfsumme, die GitHub dafür veröffentlicht, ersetzt diese hier und startet LoadView neu. Ihre Einstellungen bleiben erhalten. Mit Sensortreiber oder TOP NET fragt Windows für die neue Version einmal nach Administratorrechten.",
+  "Mettre à jour télécharge le nouveau LoadView.exe depuis GitHub, le vérifie avec la somme de contrôle que GitHub publie pour lui, remplace celui-ci et redémarre LoadView. Vos réglages sont conservés. Avec le pilote de capteurs ou TOP NET activé, Windows demandera une fois l'autorisation administrateur pour la nouvelle version.",
+  "Aggiorna ora scarica il nuovo LoadView.exe da GitHub, lo verifica con il checksum che GitHub pubblica, sostituisce questo e riavvia LoadView. Le impostazioni restano. Con il driver dei sensori o TOP NET attivi, Windows chiederà una volta il permesso di amministratore per la nuova versione."),
+"Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent. A newer version shows up here, on a page of its own, and is only downloaded when you click Update now there.": (
+  "Zeptá se GitHubu (api.github.com) na nejnovější vydání LoadView chvíli po startu, dvakrát denně a při otevření Nastavení. Nic dalšího se neposílá. Novější verze se objeví tady, na vlastní stránce, a stáhne se, až když tam kliknete na Aktualizovat.",
+  "Pregunta a GitHub (api.github.com) por la última versión de LoadView poco después de iniciarse, dos veces al día y al abrir la configuración. No se envía nada más. Una versión nueva aparece aquí, en su propia página, y solo se descarga cuando pulsas allí Actualizar ahora.",
+  "Fragt GitHub (api.github.com) kurz nach dem Start, zweimal täglich und beim Öffnen der Einstellungen nach der neuesten LoadView-Version. Sonst wird nichts gesendet. Eine neuere Version erscheint hier auf einer eigenen Seite und wird erst heruntergeladen, wenn Sie dort auf Jetzt aktualisieren klicken.",
+  "Demande à GitHub (api.github.com) la dernière version de LoadView peu après le démarrage, deux fois par jour et à l'ouverture des réglages. Rien d'autre n'est envoyé. Une version plus récente apparaît ici, sur sa propre page, et n'est téléchargée que si vous y cliquez sur Mettre à jour.",
+  "Chiede a GitHub (api.github.com) l'ultima versione di LoadView poco dopo l'avvio, due volte al giorno e all'apertura delle impostazioni. Non viene inviato altro. Una versione più recente compare qui, in una pagina tutta sua, e viene scaricata solo quando lì fai clic su Aggiorna ora."),
+"Downloading... {0} %": ("Stahuji... {0} %", "Descargando... {0} %", "Wird geladen... {0} %", "Téléchargement... {0} %", "Download... {0} %"),
+"Checking the download...": ("Kontroluji stažený soubor...", "Comprobando la descarga...", "Download wird geprüft...", "Vérification du téléchargement...", "Verifica del download..."),
+"Restarting LoadView...": ("Restartuji LoadView...", "Reiniciando LoadView...", "LoadView wird neu gestartet...", "Redémarrage de LoadView...", "Riavvio di LoadView..."),
+"LoadView could not replace its exe ({0}). Nothing was changed; the download page has the new version.": (
+  "LoadView nemohl nahradit svůj exe ({0}). Nic se nezměnilo; novou verzi najdete na stránce ke stažení.",
+  "LoadView no pudo sustituir su exe ({0}). No se ha cambiado nada; la página de descarga tiene la nueva versión.",
+  "LoadView konnte seine exe nicht ersetzen ({0}). Es wurde nichts geändert; die Downloadseite hat die neue Version.",
+  "LoadView n'a pas pu remplacer son exe ({0}). Rien n'a été modifié ; la page de téléchargement propose la nouvelle version.",
+  "LoadView non è riuscito a sostituire il suo exe ({0}). Non è cambiato nulla; la pagina di download ha la nuova versione."),
+"The download did not finish. Check the connection and try again, or use the download page.": (
+  "Stahování se nedokončilo. Zkontrolujte připojení a zkuste to znovu, nebo použijte stránku ke stažení.",
+  "La descarga no terminó. Comprueba la conexión e inténtalo de nuevo, o usa la página de descarga.",
+  "Der Download wurde nicht fertig. Prüfen Sie die Verbindung und versuchen Sie es erneut, oder nutzen Sie die Downloadseite.",
+  "Le téléchargement n'a pas abouti. Vérifiez la connexion et réessayez, ou utilisez la page de téléchargement.",
+  "Il download non è stato completato. Controlla la connessione e riprova, oppure usa la pagina di download."),
+"This release has no file LoadView can update itself from. Use the download page.": (
+  "Toto vydání nemá soubor, ze kterého by se LoadView mohl aktualizovat sám. Použijte stránku ke stažení.",
+  "Esta versión no tiene un archivo con el que LoadView pueda actualizarse solo. Usa la página de descarga.",
+  "Diese Version hat keine Datei, mit der sich LoadView selbst aktualisieren kann. Nutzen Sie die Downloadseite.",
+  "Cette version n'a pas de fichier permettant à LoadView de se mettre à jour seul. Utilisez la page de téléchargement.",
+  "Questa versione non ha un file con cui LoadView possa aggiornarsi da solo. Usa la pagina di download."),
+"Cancelled.": ("Zrušeno.", "Cancelado.", "Abgebrochen.", "Annulé.", "Annullato."),
+"The downloaded file does not match the release's checksum. Nothing was changed.": (
+  "Stažený soubor neodpovídá kontrolnímu součtu vydání. Nic se nezměnilo.",
+  "El archivo descargado no coincide con la suma de verificación de la versión. No se ha cambiado nada.",
+  "Die heruntergeladene Datei passt nicht zur Prüfsumme der Version. Es wurde nichts geändert.",
+  "Le fichier téléchargé ne correspond pas à la somme de contrôle de la version. Rien n'a été modifié.",
+  "Il file scaricato non corrisponde al checksum della versione. Non è cambiato nulla."),
+"The new version did not start - Windows or security software may have blocked it. Nothing was changed.": (
+  "Nová verze se nespustila - možná ji zablokovaly Windows nebo bezpečnostní software. Nic se nezměnilo.",
+  "La nueva versión no se inició: puede que Windows o un software de seguridad la haya bloqueado. No se ha cambiado nada.",
+  "Die neue Version ist nicht gestartet - Windows oder Sicherheitssoftware hat sie vielleicht blockiert. Es wurde nichts geändert.",
+  "La nouvelle version n'a pas démarré : Windows ou un logiciel de sécurité l'a peut-être bloquée. Rien n'a été modifié.",
+  "La nuova versione non si è avviata: forse Windows o un software di sicurezza l'ha bloccata. Non è cambiato nulla."),
+"LoadView cannot write to its own folder ({0}). Use the download page instead.": (
+  "LoadView nemůže zapisovat do své složky ({0}). Použijte raději stránku ke stažení.",
+  "LoadView no puede escribir en su propia carpeta ({0}). Usa la página de descarga.",
+  "LoadView kann nicht in seinen eigenen Ordner schreiben ({0}). Nutzen Sie stattdessen die Downloadseite.",
+  "LoadView ne peut pas écrire dans son propre dossier ({0}). Utilisez plutôt la page de téléchargement.",
+  "LoadView non può scrivere nella propria cartella ({0}). Usa invece la pagina di download."),
+"The downloaded file is not LoadView {0}. Nothing was changed.": (
+  "Stažený soubor není LoadView {0}. Nic se nezměnilo.",
+  "El archivo descargado no es LoadView {0}. No se ha cambiado nada.",
+  "Die heruntergeladene Datei ist nicht LoadView {0}. Es wurde nichts geändert.",
+  "Le fichier téléchargé n'est pas LoadView {0}. Rien n'a été modifié.",
+  "Il file scaricato non è LoadView {0}. Non è cambiato nulla."),
 }
 
 # Deliberately the same in every language.
 IDENTITY = {"CPU", "GPU", "IP", "OK", "Auto", "TOP CPU", "TOP RAM", "TOP GPU", "Top CPU", "Top RAM", "Top GPU",
             "English", "Čeština", "Español", "Deutsch", "Français", "Italiano",
-            "°C  Celsius", "°F  Fahrenheit"}
+            "°C  Celsius", "°F  Fahrenheit",
+            "Windows", "Bluetooth", "Logitech", "XInput", "HID"}
 
 LANGS = [("Czech", 0), ("Spanish", 1), ("German", 2), ("French", 3), ("Italian", 4)]
 

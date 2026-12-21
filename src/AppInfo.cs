@@ -4,11 +4,27 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "3.6.0";
+        public const string Version = "4.0.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "4.0.0",
+            "  - New: BATTERIES - a tile per battery, with a bar along the bottom and red when low",
+            "    (Settings -> Batteries): the computer's own, with charge rate, time left and wear",
+            "    on a line underneath; Bluetooth headphones, mice and keyboards; Xbox controllers;",
+            "    devices that report their battery the standard way; and Logitech mice, keyboards",
+            "    and headsets on a Unifying, Bolt or Lightspeed receiver, a cable or Bluetooth",
+            "    (Logitech's HID++, only ever reading; can be switched off). No administrator",
+            "    rights, no driver, no helper. Hidden when there is no battery to show",
+            "  - The taskbar meter can show the same batteries, as pies",
+            "  - Thanks to BatTray (github.com/MertBak/battray) for the idea and a reference",
+            "    for the protocols, and to Solaar for its long-standing HID++ work",
+            "  - New: Update now - the New version page downloads the release's exe from GitHub,",
+            "    checks it against the SHA-256 GitHub publishes for it, test-starts it, swaps it in",
+            "    and restarts LoadView. Settings stay. Nothing is downloaded until it is clicked;",
+            "    if anything fails, the old exe stays as it was",
+            "",
             "3.6.0",
             "  - New: a graphical style for the taskbar meter (Settings -> Taskbar -> Style): CPU,",
             "    RAM, GPU, disk and drives as pies in the graphs' colours with their value beside",

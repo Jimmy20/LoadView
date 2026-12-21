@@ -10,7 +10,9 @@ namespace LoadView
         {
             d["(not present)"] = "(není k dispozici)";
             d["0 = fit as many as the window width allows. Shared with Fans."] = "0 = tolik, kolik se vejde do šířky okna. Společné se stránkou Ventilátory.";
+            d["A battery turns red at this charge or below, unless it is on charge. 0 = never."] = "Baterie zčervená při tomto nabití a nižším, pokud se zrovna nenabíjí. 0 = nikdy.";
             d["A compact readout on the taskbar, beside the notification icons. Click it to show or hide the overlay; right-click it for the menu."] = "Úsporný přehled na hlavním panelu, vedle ikon oznamovací oblasti. Kliknutím zobrazíte nebo skryjete panel LoadView, pravým tlačítkem otevřete menu.";
+            d["A ~ before the number: the device reports only a rough level (Xbox controllers, some Logitech mice), shown as an approximate percentage."] = "~ před číslem: zařízení hlásí jen hrubou úroveň (ovladače Xbox, některé myši Logitech), zobrazenou jako přibližná procenta.";
             d["About"] = "O aplikaci";
             d["About {0}"] = "O aplikaci {0}";
             d["Accurate CPU temperature"] = "Přesná teplota CPU";
@@ -18,27 +20,38 @@ namespace LoadView
             d["Advanced"] = "Pokročilé";
             d["Also show its country and flag"] = "Zobrazovat i její zemi a vlajku";
             d["Always on top"] = "Vždy navrchu";
+            d["Ask Logitech devices"] = "Ptát se zařízení Logitech";
             d["Asks api.ipify.org every 10 minutes. Off: only your local network address is shown."] = "Ptá se api.ipify.org každých 10 minut. Vypnuto: zobrazí se jen adresa v místní síti.";
             d["Asks GitHub (api.github.com) a little after start and twice a day. Nothing is downloaded or installed by itself."] = "Ptá se GitHubu (api.github.com) chvíli po startu a dvakrát denně. Nic se samo nestahuje ani neinstaluje.";
-            d["Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent, and nothing is downloaded or installed: a newer version shows up here, on a page of its own."] = "Zeptá se GitHubu (api.github.com) na nejnovější vydání LoadView chvíli po startu, dvakrát denně a při otevření Nastavení. Nic dalšího se neposílá a nic se nestahuje ani neinstaluje: novější verze se objeví tady, na vlastní stránce.";
+            d["Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent. A newer version shows up here, on a page of its own, and is only downloaded when you click Update now there."] = "Zeptá se GitHubu (api.github.com) na nejnovější vydání LoadView chvíli po startu, dvakrát denně a při otevření Nastavení. Nic dalšího se neposílá. Novější verze se objeví tady, na vlastní stránce, a stáhne se, až když tam kliknete na Aktualizovat.";
             d["Asks ipwho.is once per address and fetches the flag from flagcdn.com."] = "Zeptá se ipwho.is jednou za každou adresu a vlajku stáhne z flagcdn.com.";
             d["At"] = "Od";
+            d["BAT"] = "BAT";
+            d["BATTERIES"] = "BATERIE";
+            d["Batteries"] = "Baterie";
+            d["Battery"] = "Baterie";
             d["Bold"] = "Tučně";
             d["Bottom"] = "Dole";
             d["Bytes is what file managers show; bits is what internet plans are sold in."] = "Bajty ukazují správci souborů, v bitech se prodává internetové připojení.";
             d["Cancel"] = "Zrušit";
+            d["Cancelled."] = "Zrušeno.";
             d["Changes apply live.  Cancel reverts them."] = "Změny platí hned.  Zrušit je vrátí.";
+            d["Charging"] = "Nabíjí";
+            d["Charging {0}"] = "Nabíjí {0}";
             d["Check = visible.  Select an item and use ▲ ▼ to reorder."] = "Zaškrtnuto = viditelné.  Vyberte položku a pořadí změňte ▲ ▼.";
             d["Check for new versions"] = "Hledat aktualizace";
+            d["Check the batteries to show.  ▲ ▼ sets their order."] = "Zaškrtněte baterie, které se mají zobrazit.  ▲ ▼ mění pořadí.";
             d["Check the components to show as tiles.  ▲ ▼ sets their order."] = "Zaškrtněte součásti, které se mají zobrazit jako dlaždice.  ▲ ▼ mění pořadí.";
             d["Check the fans to show.  ▲ ▼ sets their order."] = "Zaškrtněte ventilátory, které se mají zobrazit.  ▲ ▼ mění pořadí.";
             d["Check what to show.  ▲ ▼ sets the order: in text, two rows filled column by column; graphical, one row."] = "Zaškrtněte, co se má zobrazit.  ▲ ▼ mění pořadí: v textu dva řádky plněné po sloupcích, v grafickém stylu jeden řádek.";
+            d["Checking the download..."] = "Kontroluji stažený soubor...";
             d["Chipset & others"] = "Čipset a ostatní";
             d["Clock"] = "Hodiny";
             d["Clock & date"] = "Hodiny a datum";
             d["Colour"] = "Barva";
             d["colour"] = "barva";
             d["Contact me"] = "Napsat autorovi";
+            d["Controller {0}"] = "Ovladač {0}";
             d["CPU graph"] = "Graf CPU";
             d["CPU temperature"] = "Teplota CPU";
             d["CPU usage"] = "Vytížení CPU";
@@ -47,6 +60,7 @@ namespace LoadView
             d["Date / weekday"] = "Datum / den";
             d["Defaults"] = "Výchozí nastavení";
             d["Degrees Celsius, whichever unit is displayed."] = "Ve stupních Celsia, ať se zobrazuje jakákoli jednotka.";
+            d["DEV"] = "ZAŘ";
             d["Diagnostics"] = "Diagnostika";
             d["DISK"] = "DISK";
             d["Disk activity"] = "Aktivita disku";
@@ -59,6 +73,8 @@ namespace LoadView
             d["Dock to edge"] = "Ukotvit k okraji";
             d["Download series colour."] = "Barva křivky stahování.";
             d["Download speed"] = "Rychlost stahování";
+            d["Downloading... {0} %"] = "Stahuji... {0} %";
+            d["Downloads the new LoadView.exe from GitHub, checks it, puts it in place of this one and restarts LoadView. Your settings stay."] = "Stáhne nový LoadView.exe z GitHubu, zkontroluje ho, nahradí jím tento a LoadView restartuje. Nastavení zůstane.";
             d["Draw the date in bold."] = "Zobrazit datum tučně.";
             d["Draw the drive labels in bold."] = "Zobrazit popisky jednotek tučně.";
             d["Draw the weekday in bold."] = "Zobrazit den v týdnu tučně.";
@@ -78,6 +94,7 @@ namespace LoadView
             d["Follow system"] = "Podle systému";
             d["Follow system tracks the Windows app theme, including when you switch it."] = "Podle systému sleduje motiv aplikací Windows, i když ho přepnete.";
             d["Follow system uses the Windows display language when LoadView has it, and English otherwise."] = "Podle systému použije jazyk zobrazení Windows, pokud ho LoadView umí, jinak angličtinu.";
+            d["full in {0}"] = "plně za {0}";
             d["GPU graph"] = "Graf GPU";
             d["GPU temperature"] = "Teplota GPU";
             d["GPU usage"] = "Vytížení GPU";
@@ -85,8 +102,10 @@ namespace LoadView
             d["Graphical: pies and tiles"] = "Grafický: koláče a dlaždice";
             d["Graphs"] = "Grafy";
             d["Graphs above the taskbar: dock the overlay to the bottom, on the Window page."] = "Grafy nad hlavním panelem: ukotvěte panel LoadView dole, na stránce Okno.";
+            d["HEAD"] = "SLUCH";
+            d["health {0}"] = "kondice {0}";
             d["Height of each drive row, including its usage bar."] = "Výška řádku každé jednotky včetně ukazatele zaplnění.";
-            d["Height of each tile; the width follows so they stay roughly square. Shared with Fans."] = "Výška každé dlaždice; šířka se přizpůsobí, aby zůstaly zhruba čtvercové. Společné se stránkou Ventilátory.";
+            d["Height of each tile; the width follows so they stay roughly square. Shared with Fans and Batteries."] = "Výška každé dlaždice; šířka se přizpůsobí, aby zůstaly zhruba čtvercové. Společné se stránkami Ventilátory a Baterie.";
             d["Height of every metric graph. (This used to sit under Layout, which is why it was hard to find.)"] = "Výška všech grafů.";
             d["Hide the overlay window"] = "Skrýt panel LoadView";
             d["Highlight when hot"] = "Zvýraznit při přehřátí";
@@ -102,6 +121,7 @@ namespace LoadView
             d["IP addresses"] = "IP adresy";
             d["Keep the current configuration as your own defaults, or go back to them."] = "Uložte současné nastavení jako vlastní výchozí, nebo se k němu vraťte.";
             d["Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it. Unticked, windows can still go underneath."] = "Vyhradí pruh panelu, stejně jako si hlavní panel vyhrazuje ten svůj: maximalizovaná okna se zastaví u jeho okraje, místo aby ho překryla. Nezaškrtnuté: okna můžou zajet pod něj.";
+            d["KEYB"] = "KLÁV";
             d["Label bold"] = "Tučné popisky";
             d["Label size (pt)"] = "Velikost popisku (pt)";
             d["LAN refresh (s)"] = "Obnova LAN (s)";
@@ -112,6 +132,8 @@ namespace LoadView
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Načte vaše uložené výchozí nastavení, nebo vestavěné, pokud jste žádné neuložili.";
             d["LoadView - internet connections"] = "LoadView – připojení k internetu";
             d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView může internet použít na věci níže. Vyberte, co chcete; v Nastavení to můžete kdykoli změnit.";
+            d["LoadView cannot write to its own folder ({0}). Use the download page instead."] = "LoadView nemůže zapisovat do své složky ({0}). Použijte raději stránku ke stažení.";
+            d["LoadView could not replace its exe ({0}). Nothing was changed; the download page has the new version."] = "LoadView nemohl nahradit svůj exe ({0}). Nic se nezměnilo; novou verzi najdete na stránce ke stažení.";
             d["LoadView has been updated, so the accurate CPU temperature and TOP NET need their one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže přesná teplota CPU a TOP SÍŤ potřebují znovu jednorázové nastavení (pomocník, který běží se systémovými právy, se musí obnovit).";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže přesná teplota CPU potřebuje znovu jednorázové nastavení (čtecí komponenta, která běží se systémovými právy, se musí obnovit).";
             d["LoadView has been updated, so TOP NET needs its one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže TOP SÍŤ potřebuje znovu jednorázové nastavení (pomocník, který běží se systémovými právy, se musí obnovit).";
@@ -122,6 +144,7 @@ namespace LoadView
             d["Lock"] = "Zamknout";
             d["Lock position"] = "Zamknout pozici";
             d["Log to %APPDATA%\\LoadView\\loadview.log. Off by default; the file self-truncates."] = "Zapisuje do %APPDATA%\\LoadView\\loadview.log. Ve výchozím stavu vypnuto; soubor se sám zkracuje.";
+            d["Logitech mice, keyboards and headsets - on a Unifying, Bolt or Lightspeed receiver, a cable or Bluetooth - only report their battery when asked, in Logitech's own protocol (HID++). LoadView asks every two minutes and only ever reads. Turn it off if it gets in the way of Logitech's own software."] = "Myši, klávesnice a sluchátka Logitech (na přijímači Unifying, Bolt nebo Lightspeed, na kabelu i přes Bluetooth) hlásí baterii jen na dotaz, ve vlastním protokolu Logitechu (HID++). LoadView se ptá každé dvě minuty a jen čte. Vypněte, pokud by to překáželo softwaru Logitech.";
             d["Look up your public IP over HTTPS (api.ipify.org). Off = no IP lookups at all."] = "Zjistí vaši veřejnou IP přes HTTPS (api.ipify.org). Vypnuto = žádné zjišťování IP.";
             d["MB/s  (bytes)"] = "MB/s  (bajty)";
             d["Mbps  (bits)"] = "Mbps  (bity)";
@@ -129,6 +152,7 @@ namespace LoadView
             d["MEM graph"] = "Graf paměti";
             d["Memory usage"] = "Využití paměti";
             d["Metrics refresh (ms)"] = "Obnova měření (ms)";
+            d["MOUSE"] = "MYŠ";
             d["Move the selected reading down"] = "Posunout vybranou hodnotu dolů";
             d["Move the selected reading up"] = "Posunout vybranou hodnotu nahoru";
             d["Move the selected section down"] = "Posunout vybranou sekci dolů";
@@ -143,6 +167,7 @@ namespace LoadView
             d["New version"] = "Nová verze";
             d["New version available"] = "K dispozici je nová verze";
             d["New versions"] = "Nové verze";
+            d["No battery is readable right now."] = "Teď nejde přečíst žádnou baterii.";
             d["No fan speeds are readable right now."] = "Momentálně nejdou přečíst žádné otáčky ventilátorů.";
             d["No network traffic"] = "Žádný síťový provoz";
             d["No temperature sensors are readable right now."] = "Momentálně nejde přečíst žádný teplotní senzor.";
@@ -152,12 +177,17 @@ namespace LoadView
             d["Now: {0}"] = "Teď: {0}";
             d["Off"] = "Vypnuto";
             d["off"] = "vypnuto";
+            d["On battery"] = "Na baterii";
+            d["On battery {0}"] = "Na baterii {0}";
             d["One setting for every monitor layout and resolution."] = "Jedno nastavení pro všechna uspořádání monitorů a rozlišení.";
             d["Opacity"] = "Neprůhlednost";
             d["Open the download page"] = "Otevřít stránku ke stažení";
             d["Opens the release on GitHub in your browser."] = "Otevře vydání na GitHubu v prohlížeči.";
             d["over the taskbar (Windows did not let it inside)"] = "přes hlavní panel (Windows ho dovnitř nepustil)";
             d["Overall width of the overlay panel."] = "Celková šířka panelu.";
+            d["PAD"] = "OVL";
+            d["Plugged in, full"] = "V síti, nabito";
+            d["Plugged in, not charging"] = "V síti, nenabíjí";
             d["Privacy details"] = "Podrobnosti o soukromí";
             d["Process lists"] = "Seznamy procesů";
             d["Processes shown"] = "Počet procesů";
@@ -167,6 +197,7 @@ namespace LoadView
             d["Readings"] = "Hodnoty";
             d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt) and works even with Windows Memory Integrity on. After that it starts silently — no more prompts. Off = no driver."] = "Čte skutečnou teplotu jader CPU. Při prvním zapnutí nainstaluje bezplatný podepsaný ovladač PawnIO (jeden dotaz na správce) a funguje i se zapnutou integritou paměti Windows. Pak už se spouští potichu, bez dalších dotazů. Vypnuto = bez ovladače.";
             d["red alert"] = "výstraha";
+            d["Red at or below (%)"] = "Červeně od (%) níž";
             d["Refresh rate"] = "Obnovovací frekvence";
             d["Refresh WAN now"] = "Obnovit WAN teď";
             d["Released {0}."] = "Vydáno {0}.";
@@ -174,6 +205,7 @@ namespace LoadView
             d["Reserve the space"] = "Rezervovat místo";
             d["Reset position"] = "Obnovit pozici";
             d["Reset to defaults"] = "Obnovit výchozí";
+            d["Restarting LoadView..."] = "Restartuji LoadView...";
             d["Right"] = "Vpravo";
             d["Row height (px)"] = "Výška řádku (px)";
             d["Same as the interface"] = "Stejně jako rozhraní";
@@ -185,7 +217,7 @@ namespace LoadView
             d["Set it up now?"] = "Nastavit to teď?";
             d["Setting up…"] = "Nastavuje se…";
             d["Settings..."] = "Nastavení...";
-            d["Shared with the Fans page, so both sections match."] = "Společné se stránkou Ventilátory, aby obě sekce vypadaly stejně.";
+            d["Shared with the Fans and Batteries pages, so the sections match."] = "Společné se stránkami Ventilátory a Baterie, aby sekce vypadaly stejně.";
             d["Show / Hide"] = "Zobrazit / skrýt";
             d["Show country"] = "Zobrazit zemi";
             d["Show flag"] = "Zobrazit vlajku";
@@ -218,23 +250,30 @@ namespace LoadView
             d["Text size of the date line."] = "Velikost textu řádku s datem.";
             d["Text size of the drive labels."] = "Velikost textu popisků jednotek.";
             d["Text size of the LAN / WAN lines."] = "Velikost textu řádků LAN / WAN.";
-            d["Text size of the readings. Shared with Fans."] = "Velikost textu hodnot. Společné se stránkou Ventilátory.";
+            d["Text size of the readings. Shared with Fans and Batteries."] = "Velikost textu hodnot. Společné se stránkami Ventilátory a Baterie.";
             d["Text size of the session download/upload totals."] = "Velikost textu součtů stahování/odesílání za relaci.";
-            d["Text size of the tile labels. Shared with Fans."] = "Velikost textu popisků dlaždic. Společné se stránkou Ventilátory.";
+            d["Text size of the tile labels. Shared with Fans and Batteries."] = "Velikost textu popisků dlaždic. Společné se stránkami Ventilátory a Baterie.";
             d["Text size of the top-process lists."] = "Velikost textu seznamů procesů.";
             d["Text size of the weekday line."] = "Velikost textu řádku se dnem v týdnu.";
             d["Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in the graphs' colours, temperatures as tiles, speeds in pairs, all in one row."] = "Text: popisky a hodnoty ve dvou řádcích. Grafický: CPU, RAM, GPU, disk a jednotky jako koláče v barvách grafů, teploty jako dlaždice, rychlosti ve dvojicích, vše v jednom řádku.";
+            d["The computer's battery from Windows; Bluetooth headphones and other devices as Windows shows them in Settings; Xbox controllers; and devices that report their battery the standard USB or Bluetooth way. None of it needs administrator rights."] = "Baterie počítače z Windows; Bluetooth sluchátka a další zařízení tak, jak je Windows ukazují v Nastavení; ovladače Xbox; a zařízení, která hlásí baterii standardní cestou USB nebo Bluetooth. Nic z toho nepotřebuje práva správce.";
+            d["The download did not finish. Check the connection and try again, or use the download page."] = "Stahování se nedokončilo. Zkontrolujte připojení a zkuste to znovu, nebo použijte stránku ke stažení.";
+            d["The downloaded file does not match the release's checksum. Nothing was changed."] = "Stažený soubor neodpovídá kontrolnímu součtu vydání. Nic se nezměnilo.";
+            d["The downloaded file is not LoadView {0}. Nothing was changed."] = "Stažený soubor není LoadView {0}. Nic se nezměnilo.";
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Pomocník počítá jen bajty, které který program odešle a přijme: žádné adresy, žádný obsah. Vypnutím se zastaví.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Pomocník jen počítá bajty, které který program odešle a přijme: žádné adresy, žádný obsah a nic se nikam neodesílá.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Jazyk názvu dne v týdnu. Samotné datum se vždy zobrazuje jako dd.MM.yyyy.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "Dvě barvy grafu sítě jsou na stránce Grafy, spolu s jeho stupnicí.";
+            d["The new version did not start - Windows or security software may have blocked it. Nothing was changed."] = "Nová verze se nespustila - možná ji zablokovaly Windows nebo bezpečnostní software. Nic se nezměnilo.";
             d["The programs using the network most, the way Resource Monitor shows it."] = "Programy, které nejvíc využívají síť, jak je ukazuje Sledování prostředků.";
             d["The release notes are in English."] = "Poznámky k vydání jsou v angličtině.";
             d["The right-click menu has the same choice, under Dock to edge."] = "Stejnou volbu má menu pravého tlačítka pod „Ukotvit k okraji“.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Stejný přepínač jako „Měřič na hlavním panelu“ v menu pravého tlačítka.";
             d["Theme"] = "Motiv";
+            d["This release has no file LoadView can update itself from. Use the download page."] = "Toto vydání nemá soubor, ze kterého by se LoadView mohl aktualizovat sám. Použijte stránku ke stažení.";
             d["Tile and text sizes are shared with the Temperatures page."] = "Velikost dlaždic a textu je společná se stránkou Teploty.";
+            d["Tile and text sizes are shared with the Temperatures page. The taskbar meter can show the same batteries as pies (Taskbar page)."] = "Velikost dlaždic a textu je společná se stránkou Teploty. Ukazatel na hlavním panelu umí stejné baterie zobrazit jako koláče (stránka Hlavní panel).";
             d["Tile appearance"] = "Vzhled dlaždic";
             d["Tile size (px)"] = "Velikost dlaždice (px)";
             d["Tiles"] = "Dlaždice";
@@ -258,6 +297,8 @@ namespace LoadView
             d["Unit used for every temperature LoadView shows."] = "Jednotka všech teplot, které LoadView zobrazuje.";
             d["Units"] = "Jednotka";
             d["Unticked, each monitor layout and resolution remembers its own choice, just as it remembers its own window position."] = "Nezaškrtnuto: každé uspořádání monitorů a rozlišení si pamatuje vlastní volbu, stejně jako vlastní pozici okna.";
+            d["Update now"] = "Aktualizovat";
+            d["Update now downloads the new LoadView.exe from GitHub, checks it against the checksum GitHub publishes for it, replaces this one and restarts LoadView. Your settings stay. With the sensor driver or TOP NET on, Windows asks for administrator permission once for the new version."] = "Aktualizovat stáhne nový LoadView.exe z GitHubu, ověří ho podle kontrolního součtu, který k němu GitHub zveřejňuje, nahradí jím tento a LoadView restartuje. Nastavení zůstane. Se zapnutým ovladačem senzorů nebo TOP NET se Windows u nové verze jednou zeptá na oprávnění správce.";
             d["Upload series colour."] = "Barva křivky odesílání.";
             d["Upload speed"] = "Rychlost odesílání";
             d["Use on every display setup"] = "Použít všude";
@@ -269,6 +310,7 @@ namespace LoadView
             d["What's new"] = "Co je nového";
             d["Where"] = "Umístění";
             d["Where fan speeds come from"] = "Odkud se berou otáčky";
+            d["Where the readings come from"] = "Odkud údaje pocházejí";
             d["Window"] = "Okno";
             d["Window width (px)"] = "Šířka okna (px)";
             d["Windows did not allow the network trace (error {0})."] = "Windows nepovolil sledování sítě (chyba {0}).";
@@ -282,6 +324,7 @@ namespace LoadView
             d["Write debug log"] = "Zapisovat ladicí log";
             d["Writes defaults.ini, which \"Reset to defaults\" and a fresh start use."] = "Zapíše defaults.ini, které používá „Obnovit výchozí“ i první spuštění.";
             d["{0} free"] = "volno {0}";
+            d["{0} left"] = "zbývá {0}";
         }
     }
 }

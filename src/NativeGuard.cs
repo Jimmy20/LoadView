@@ -36,8 +36,11 @@ namespace LoadView
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr LoadLibraryEx(string lpFileName, IntPtr hFile, uint dwFlags);
 
+        // The battery readers' libraries are on the list for the same reason: hid.dll, the Bluetooth
+        // API and XInput are not KnownDLLs either, and SetupAPI is imported by bare name like the rest.
         private static readonly string[] Guarded =
-            { "pdh.dll", "nvml.dll", "atiadlxx.dll", "ControlLib.dll" };
+            { "pdh.dll", "nvml.dll", "atiadlxx.dll", "ControlLib.dll",
+              "setupapi.dll", "hid.dll", "BluetoothApis.dll", "xinput1_4.dll" };
 
         private static readonly HashSet<string> _blocked =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);

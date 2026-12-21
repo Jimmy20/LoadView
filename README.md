@@ -11,7 +11,7 @@
 <p><strong>Task Manager's performance graphs, pinned to the corner of your screen.</strong>
 LoadView is a lightweight, always-on-top overlay showing live <strong>CPU, GPU, RAM, disk and
 network</strong> graphs — plus <strong>temperature tiles for the CPU, GPU and every disk</strong>,
-fan speeds, per-drive usage, top processes, a clock and your IP — as a
+fan speeds, <strong>batteries</strong> (laptop, Bluetooth headphones, wireless mice), per-drive usage, top processes, a clock and your IP — as a
 <strong>single portable <code>.exe</code></strong>. No install, no dependencies.</p>
 <p><em>A tiny, portable alternative to Rainmeter, Sidebar Diagnostics and heavyweight monitoring suites.</em></p>
 <p><strong>⬇ <a href="https://github.com/Jimmy20/LoadView/releases/latest">Download the latest release</a></strong> &nbsp;·&nbsp; Windows 10/11 &nbsp;·&nbsp; free &amp; open-source</p>
@@ -20,6 +20,7 @@ fan speeds, per-drive usage, top processes, a clock and your IP — as a
 <li><strong>Everything at a glance</strong> — live CPU / GPU / RAM / disk / network graphs, plus <strong>session data-transfer totals</strong> (downloaded / uploaded), top-5 CPU &amp; RAM processes, and a clock, date &amp; weekday.</li>
 <li><strong>Temperature tiles</strong> — CPU, GPU and <strong>every disk that reports one</strong>, as labelled squares. <strong>Disk temperatures need no driver and no administrator</strong> (SATA drives included, read from SMART). Each kind of component has its own "too hot" threshold, because 70&nbsp;°C is an ordinary CPU and a worrying disk.</li>
 <li><strong>Fan speeds (RPM)</strong> — their own section on boards that expose them, next to a <strong>chipset temperature</strong>.</li>
+<li><strong>Batteries</strong> — the laptop's own with its <strong>charge rate, time left and wear</strong>, Bluetooth headphones, mice and keyboards, Xbox controllers and <strong>Logitech devices on their receivers</strong>. No administrator rights.</li>
 <li><strong>Accurate CPU temperature</strong> (optional) — one administrator prompt once, then it starts silently on every launch, <strong>works with Windows Memory Integrity on</strong>, and keeps working <strong>even when your Windows account is not an administrator</strong>.</li>
 <li><strong>Drives &amp; IP</strong> — per-drive usage bars with free space, <strong>including mapped network drives</strong>, plus your <strong>LAN and public (WAN) IP</strong> with an optional country and flag.</li>
 <li><strong>Dark, light or follow-system theme</strong>; vendor-neutral and DPI-agnostic — the same counters Task Manager uses, crisp at any scaling, and it remembers its position per screen resolution.</li>
@@ -75,7 +76,7 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   the taskbar, or a strip above it), text
   size, which readings in which order, and *Hide the overlay window*.
 - **Sections** — a checklist that controls both **visibility** (the checkbox) and **order**
-  (the ▲▼ buttons) for every section: clock, temperatures, fans, each graph, net totals, top CPU,
+  (the ▲▼ buttons) for every section: clock, temperatures, fans, batteries, each graph, net totals, top CPU,
   RAM, GPU, disk and network, drives, IP, date/weekday.
 - **Graphs** — graph height; per graph: accent **colour**, **scale** (*Auto* or a fixed top), and
   a red **alert** threshold (e.g. CPU ≥ 90 turns the whole graph red). The network scale is in the
@@ -91,6 +92,10 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   real CPU temperature, a **"too hot"** threshold per kind of component, tile sizes, and square
   tiles or tiles that **fill the row**.
 - **Fans** — which fan tiles, and the separate switch for chipset + fan sensors.
+- **Batteries** — which batteries in which order, the charge they turn red at, and whether to ask
+  Logitech devices (see [Batteries](#batteries)).
+- **New version** (only when there is one) — what changed, **Update now** and the download page (see
+  [Updating](#updating)).
 - **Advanced** — refresh interval; **check for new versions**; **write debug log**; *Save current
   as defaults* writes your config to `defaults.ini`, *Reset to defaults* restores it. When `settings.ini` is absent the app
   falls back to `defaults.ini` (then to the built-in defaults), so you can copy `defaults.ini` to
@@ -186,6 +191,7 @@ and `SIGN_PFX_PASSWORD`; otherwise that step is skipped.
 | Top GPU     | top processes by GPU, each by its busiest engine, as Task Manager counts it |
 | Top disk    | top processes by disk read + write (MB/s) — what each program reads and writes, cache hits included, so it can exceed the DISK graph |
 | Top network | top processes by network traffic, received + sent, `↓`/`↑` for the main direction — **off by default**, needs a one-time setup ([TOP NET](#top-net-optional-helper)) |
+| Batteries   | a tile per battery: name, charge (red when low), a bar; the laptop's charge rate, time left and wear underneath ([Batteries](#batteries)) |
 | Drives      | per drive: usage bar (red ≥90%), used/total, **free space** on the right; includes mapped network drives |
 | IP          | `LAN:` internal + `WAN:` public address, optionally with the WAN country + flag |
 | Date        | `29.06.2026` then the weekday below                                   |
@@ -313,6 +319,49 @@ Pick which components appear, and in what order, under *Settings → Temperature
 Selections are remembered per component (by serial number for disks), so adding a drive later does not
 shuffle what you chose.
 
+## Batteries
+
+The **BATTERIES** section has a tile per battery — its name, its charge (red at 20 % or below unless it is
+charging, adjustable) and a bar along the bottom. A bolt means it is charging; `~` means the device reports
+only a rough level. The section hides itself when there is no battery to show. Everything below works
+**without administrator rights, without a driver and without the helper**:
+
+- **The computer's battery** — the percentage as the tray icon shows it, and a line under the tiles with the
+  **charge or discharge rate in watts**, **time left** (or time to full) and the battery's **health** (its
+  full-charge capacity against what it was designed for). A UPS on USB shows up here too.
+- **Bluetooth headphones and other devices** — the level Windows itself shows in *Settings → Bluetooth &
+  devices*, and the standard Battery Service of Bluetooth LE mice, keyboards and controllers.
+- **Xbox controllers** through XInput (a rough level).
+- **Devices that report a standard HID battery value** (some keyboards and receivers).
+- **Logitech mice, keyboards and headsets** — on a Unifying, Bolt or Lightspeed receiver, a cable or
+  Bluetooth. They only report their battery when asked, in Logitech's own protocol (HID++), so LoadView asks
+  every two minutes, with reading requests only. *Settings → Batteries → Ask Logitech devices* turns it off,
+  should it ever get in the way of Logitech's own software. Other makers' 2.4 GHz receivers (Razer,
+  SteelSeries, Corsair…) each speak a protocol of their own and are not read.
+
+*Settings → Batteries* picks which batteries appear and in what order. The **taskbar meter** can show the same
+batteries as pies (*Settings → Taskbar*, item *Batteries*). With thanks to
+[BatTray](https://github.com/MertBak/battray) (MIT) for the idea and for a reference to the protocols, and to
+[Solaar](https://github.com/pwr-Solaar/Solaar), whose HID++ work LoadView's Logitech reading was checked against.
+
+## Updating
+
+When **Check for new versions** is on (*Settings → Advanced*) and a newer release is out, Settings opens on a
+**New version** page with what changed. **Update now** then:
+
+1. downloads the release's `LoadView.exe` from GitHub into the folder LoadView is in;
+2. checks it against the **SHA-256 GitHub publishes for the file**, and that it really is LoadView of that
+   version;
+3. starts it once in a test mode that only loads it and exits — so an exe Windows or security software would
+   block is caught while nothing has changed yet;
+4. renames the running exe to `LoadView.exe.old`, puts the new one in its place, starts it and closes; the new
+   one deletes the `.old` once the old one is gone.
+
+Your settings stay. If anything fails before the last step, nothing is changed; if the last step fails, the old
+exe is put back. LoadView needs to be able to write to its own folder for this (otherwise the page offers the
+download link, as before). With the sensor driver or TOP NET on, Windows asks for administrator permission once
+for the new version, as after any update.
+
 ## Theme
 
 *Settings → Window → Theme*: **Follow system** (the default), **Dark** or **Light**. Follow system
@@ -355,7 +404,8 @@ video on that monitor is not covered. Settings from 3.1.0 carry over as a reserv
 Right-click → **Taskbar meter** puts a compact, XMeters-style readout on the taskbar, just left of the
 notification icons: two rows filled column by column, by default **CPU / RAM**, **GPU / CPU
 temperature** and **download / upload**. Disk activity, GPU temperature, **disk read and write speed**
-and **drives** (the used space of every drive in the DRIVES section) can be added. A value turns red past
+and **drives** (the used space of every drive in the DRIVES section) can be added, and so can
+**batteries** (those of the BATTERIES section, as pies; the label turns yellow while one charges). A value turns red past
 the same thresholds the graphs and tiles use, a drive from 90 %. **Click** it to show or hide the overlay;
 **right-click** it for the menu. Tick *Settings → Taskbar → Hide the overlay window* to keep just the
 meter.
@@ -404,6 +454,7 @@ services, always over HTTPS, and to nothing else:
 | `api.ipify.org` | Your public (WAN) IP | Every 10 minutes (adjustable); **Refresh WAN now** on demand | *Settings → Network & IP → Show public (WAN) IP* |
 | `ipwho.is`, `flagcdn.com` | Country and flag of that IP | Once per address; off by default | *Show country* / *Show flag* on the same page |
 | `api.github.com` | Is there a newer LoadView? | A little after start, twice a day, when Settings opens | *Settings → Advanced → Check for new versions* |
+| `github.com` (this project's release) | The new `LoadView.exe` | Only when you click **Update now** | — |
 | `github.com` (LibreHardwareMonitor, PawnIO releases) | Sensor library and driver | Only when you turn on *Accurate CPU temperature*, which asks first | Leave that option off (the default) |
 
 TOP NET makes no connection at all: its helper reads Windows' own record of local network traffic and keeps
@@ -413,8 +464,12 @@ A request carries nothing beyond what any web request does: the service sees you
 `LoadView` User-Agent. Replies are treated as untrusted input — size-capped, and only the fields used are
 read (a country code is only accepted as two letters, since it becomes part of a file name; a release link
 is only followed if it points at this project's releases). The flag images are cached in
-`%APPDATA%\LoadView\flags`. LoadView never downloads or installs a new version of itself: when one is out,
-**Settings opens on a page saying so**, with the release notes and a link to the download.
+`%APPDATA%\LoadView\flags`. LoadView never downloads a new version of itself on its own: when one is out,
+**Settings opens on a page saying so**, with the release notes, a link to the download and **Update now**,
+which is the only thing that downloads it ([Updating](#updating)).
+
+Batteries are read on the PC only. The one thing LoadView sends to a device is the Logitech battery request
+(HID++, reading only), and only to Logitech devices, with *Ask Logitech devices* on.
 
 ## Notes
 
@@ -425,7 +480,8 @@ is only followed if it points at this project's releases). The flag images are c
 - Disk and network values are aggregated across all physical disks / real network
   adapters (loopback and tunnel pseudo-interfaces are excluded).
 - **Where you run it from matters.** Windows looks for a program's libraries next to the program
-  first, so a file named `pdh.dll`, `nvml.dll`, `atiadlxx.dll` or `ControlLib.dll` sitting beside
+  first, so a file named `pdh.dll`, `nvml.dll`, `atiadlxx.dll`, `ControlLib.dll`, `setupapi.dll`, `hid.dll`,
+  `BluetoothApis.dll` or `xinput1_4.dll` sitting beside
   `LoadView.exe` could otherwise be loaded as part of the app. LoadView refuses to use any of those
   libraries if it finds one there (the affected reading simply shows `n/a`). Even so, prefer a folder
   only you can write to rather than a shared or public one.

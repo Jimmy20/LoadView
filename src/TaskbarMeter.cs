@@ -66,10 +66,10 @@ namespace LoadView
 
         public const string Cpu = "cpu", Mem = "mem", Gpu = "gpu", Disk = "disk",
             CpuTemp = "cputemp", GpuTemp = "gputemp", Down = "netdown", Up = "netup",
-            DiskRead = "diskread", DiskWrite = "diskwrite", Drives = "drives";
+            DiskRead = "diskread", DiskWrite = "diskwrite", Drives = "drives", Battery = "battery";
 
         // The order Settings lists them in.
-        public static readonly string[] AllItems = { Cpu, Mem, Gpu, CpuTemp, Down, Up, Disk, GpuTemp, DiskRead, DiskWrite, Drives };
+        public static readonly string[] AllItems = { Cpu, Mem, Gpu, CpuTemp, Down, Up, Disk, GpuTemp, DiskRead, DiskWrite, Drives, Battery };
 
         // Two rows, filled column by column: CPU over RAM, GPU over the CPU temperature, download over
         // upload.
@@ -92,6 +92,7 @@ namespace LoadView
                 case DiskRead: return "Disk read speed";
                 case DiskWrite: return "Disk write speed";
                 case Drives: return "Drives (space used)";
+                case Battery: return "Batteries";
             }
             return item;
         }

@@ -17,6 +17,11 @@ namespace LoadView
         public string Url;           // the release page on GitHub
         public DateTime Published;   // local date of the newest one; MinValue if unknown
         public string Notes;         // plain text: every release newer than this build, newest first
+        // The release's LoadView.exe, for Update now (see Updater): null when the release has none
+        // or GitHub gave no checksum for it.
+        public string AssetUrl;
+        public string AssetSha256;   // lower-case hex
+        public long AssetSize;
     }
 
     // Asks GitHub whether a newer LoadView has been released. One HTTPS request to api.github.com, on
@@ -24,9 +29,8 @@ namespace LoadView
     // answer more than an hour old. Nothing is sent beyond the request itself - GitHub insists on a
     // User-Agent, which says "LoadView/<version>". Switched off in Settings, it sends nothing at all.
     //
-    // It never downloads or installs anything. Settings shows what is new and links to the release
-    // page; replacing the exe stays the user's move (and with it the one administrator prompt the
-    // CPU-temperature helper needs per version).
+    // It never downloads anything by itself. Settings shows what is new, links to the release page
+    // and offers Update now, which is when the new exe is downloaded (see Updater).
     internal static class UpdateCheck
     {
         private const string Api = "https://api.github.com/repos/Jimmy20/LoadView/releases?per_page=20";
@@ -140,6 +144,7 @@ namespace LoadView
             string url = Str(top, "html_url");
             u.Url = url.StartsWith(ReleasesPage + "/", StringComparison.Ordinal) ? url : ReleasesPage + "/latest";
             u.Published = Date(Str(top, "published_at"));
+            ReadAsset(top, u);
 
             StringBuilder sb = new StringBuilder();
             foreach (KeyValuePair<Version, Dictionary<string, object>> e in newer)
@@ -156,6 +161,33 @@ namespace LoadView
             if (notes.Length > MaxNotes) notes = notes.Substring(0, MaxNotes) + "\r\n...";
             u.Notes = notes;
             return u;
+        }
+
+        // The asset named LoadView.exe, if its address is one of this project's release downloads and
+        // GitHub published a SHA-256 for it ("digest": "sha256:<hex>").
+        private static void ReadAsset(Dictionary<string, object> release, UpdateInfo u)
+        {
+            object o;
+            if (!release.TryGetValue("assets", out o)) return;
+            object[] assets = o as object[];
+            if (assets == null) return;
+            foreach (object a in assets)
+            {
+                Dictionary<string, object> d = a as Dictionary<string, object>;
+                if (d == null || Str(d, "name") != "LoadView.exe") continue;
+                string url = Str(d, "browser_download_url");
+                string digest = Str(d, "digest");
+                object sz;
+                long size = d.TryGetValue("size", out sz) && (sz is int || sz is long) ? Convert.ToInt64(sz) : 0;
+                if (!url.StartsWith("https://github.com/Jimmy20/LoadView/releases/download/", StringComparison.Ordinal)) return;
+                if (!digest.StartsWith("sha256:", StringComparison.Ordinal)) return;
+                string hex = digest.Substring(7).ToLowerInvariant();
+                if (!Regex.IsMatch(hex, "^[0-9a-f]{64}$") || size <= 0) return;
+                u.AssetUrl = url;
+                u.AssetSha256 = hex;
+                u.AssetSize = size;
+                return;
+            }
         }
 
         // "v3.2.0" / "3.2" / "3.2.0-beta" -> 3.2.0; anything else -> null.

@@ -45,10 +45,22 @@ namespace LoadView
             { PawnIoSetup.RunSetup(argv); return; }
             // Elevated undo: remove the task and everything the setup installed.
             if (argv.Length > 1 && argv[1] == "--temp-remove") { PawnIoSetup.RunRemove(); return; }
+            // Asked by an older LoadView that is updating itself to this one (see Updater): prove this
+            // exe runs, then exit. No mutex, no window.
+            if (argv.Length > 2 && argv[1] == "--selftest") { Environment.ExitCode = Updater.RunSelfTest(argv[2]); return; }
 
-            bool createdNew;
-            _instanceMutex = new Mutex(true, @"Local\LoadView_SingleInstance", out createdNew);
-            if (!createdNew) return; // another LoadView is already running
+            // Started by the LoadView this one replaced: it is closing (and saving its settings) right
+            // now, so wait for it rather than find its single-instance mutex and quit.
+            bool afterUpdate = argv.Length > 2 && argv[1] == "--after-update";
+            if (afterUpdate) Updater.WaitForOld(argv[2]);
+
+            _instanceMutex = new Mutex(false, @"Local\LoadView_SingleInstance");
+            bool owned;
+            try { owned = _instanceMutex.WaitOne(afterUpdate ? 15000 : 0); }
+            catch (AbandonedMutexException) { owned = true; }   // its owner ended without letting go
+            if (!owned) return; // another LoadView is already running
+
+            Updater.CleanUp();   // the previous exe after an update, or an update that never ran
 
             // Belt-and-suspenders with the manifest: ignored on Windows < 1703.
             try { SetProcessDpiAwarenessContext(PerMonitorV2); }

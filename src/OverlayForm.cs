@@ -45,6 +45,7 @@ namespace LoadView
         private readonly MetricsSampler _sampler;
         private readonly ProcessSampler _procs;
         private readonly SystemInfoProvider _sysinfo;
+        private readonly BatteryProvider _batteries;
         private readonly Timer _timer;
         private Settings _settings;
 
@@ -55,6 +56,10 @@ namespace LoadView
         private DrivesPanel _drives;
         private TilePanel _tempTiles, _fanTiles;
         private string _tileSig = "";     // relayout only when the set of tiles changes
+        private BatteryPanel _battery;
+        private string _batterySig = "";  // likewise for the battery tiles and their detail line
+        private DateTime _lastBatteryUtc = DateTime.MinValue;
+        private BatteryReading[] _shownBatteries = new BatteryReading[0];
         private IpPanel _ip;
         private readonly Dictionary<string, Image> _flagCache = new Dictionary<string, Image>();
         private FooterPanel _footer;
@@ -127,6 +132,7 @@ namespace LoadView
             _sampler = new MetricsSampler();
             _procs = new ProcessSampler();
             _sysinfo = new SystemInfoProvider();
+            _batteries = new BatteryProvider();
 
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
@@ -192,10 +198,11 @@ namespace LoadView
             _tempTiles.Header = "TEMPERATURES";
             _fanTiles = new TilePanel();
             _fanTiles.Header = "FANS (RPM)";
+            _battery = new BatteryPanel();
 
             Control[] all = new Control[]
             {
-                _clock, _tempTiles, _fanTiles, _cpu, _gpu, _ram, _disk, _net,
+                _clock, _tempTiles, _fanTiles, _battery, _cpu, _gpu, _ram, _disk, _net,
                 _netTotals, _topCpu, _topRam, _topGpu, _topDisk, _topNet, _drives, _ip, _footer
             };
             foreach (Control c in all)
@@ -234,6 +241,7 @@ namespace LoadView
                 case Settings.SecFooter: return _footer;
                 case Settings.SecTemps: return _tempTiles;
                 case Settings.SecFans: return _fanTiles;
+                case Settings.SecBattery: return _battery;
             }
             return null;
         }
@@ -401,16 +409,18 @@ namespace LoadView
                 UpdateCheck.CheckIfOlderThan(TimeSpan.FromHours(1));
             }
             _inSettings = true;
+            string staged = null;
             try
             {
                 using (SettingsForm f = new SettingsForm(_settings.Clone(), PreviewSettings, _sampler.Sensors,
-                    delegate { return _meter.StatusEnglish; }, update))
+                    delegate { return _meter.StatusEnglish; }, update, _batteries.Readings))
                 {
                     _openSettings = f;
                     if (f.ShowDialog(this) == DialogResult.OK)
                     {
                         PreviewSettings(f.Result);
                         SaveSettings();          // persist only on OK
+                        staged = f.StagedUpdate;
                     }
                     else
                     {
@@ -419,8 +429,20 @@ namespace LoadView
                 }
             }
             finally { _inSettings = false; _openSettings = null; }
+            if (staged != null && ApplyUpdate(staged)) return;
             ApplyOverlayVisibility();   // "Hide the overlay window" waits for the dialog to close
             if (_helperEngaged && NeedsSetup()) PromptAndSetup();   // so does asking for a setup
+        }
+
+        // Update now finished in Settings: the new exe goes in, starts, and this one closes the usual
+        // way (settings saved, the taskbar and the screen edge given back). False if it could not.
+        private bool ApplyUpdate(string staged)
+        {
+            string error;
+            if (Updater.Swap(staged, out error)) { Close(); return true; }
+            MessageBox.Show(this, Lang.F("LoadView could not replace its exe ({0}). Nothing was changed; the download "
+                + "page has the new version.", error), "LoadView", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
         }
 
         // On the checker's worker thread.
@@ -730,6 +752,7 @@ namespace LoadView
             }
             _tempTiles.Header = Lang.T("TEMPERATURES");
             _fanTiles.Header = Lang.T("FANS (RPM)");
+            _battery.Header = Lang.T("BATTERIES");
             _topCpu.Header = Lang.T("TOP CPU");
             _topRam.Header = Lang.T("TOP RAM");
             _topGpu.Header = Lang.T("TOP GPU");
@@ -801,6 +824,14 @@ namespace LoadView
                 tiles[i].Fahrenheit = _settings.TempFahrenheit;
                 tiles[i].FillRow = _settings.TilesFill;
             }
+            _battery.TilePx = _settings.TileHeight;
+            _battery.LabelSize = _settings.TileLabelSize;
+            _battery.ValueSize = _settings.TileValueSize;
+            _battery.LowPct = _settings.BatteryLowPct;
+            _batteries.SetWanted(WantBatteries(), _settings.BatteryLogitech);
+            _batterySig = "";   // names are translated and sizes may have changed: lay out again
+            _lastBatteryUtc = DateTime.MinValue;
+
             // Fans have no "too hot", so only the temperature tiles get thresholds.
             _tempTiles.HotCpuC = _settings.TempHotCpuC;
             _tempTiles.HotGpuC = _settings.TempHotGpuC;
@@ -1159,6 +1190,7 @@ namespace LoadView
             // Stacked: the sections lay themselves out by width, not by a band's height.
             _tempTiles.BandRows = 0;
             _fanTiles.BandRows = 0;
+            _battery.BandRows = 0;
             _drives.RowsPerColumn = 0;
             SetFoldable(true);
 
@@ -1209,6 +1241,7 @@ namespace LoadView
                     case Settings.SecNet: graph = true; break;
                     case Settings.SecTemps: cw = _tempTiles.BandWidth(h); break;
                     case Settings.SecFans: cw = _fanTiles.BandWidth(h); break;
+                    case Settings.SecBattery: cw = _battery.BandWidth(h); break;
                     case Settings.SecDrives: cw = _drives.BandWidth(h, driveCount, w); break;
                 }
                 if (cw <= 0) { c.Visible = false; continue; }   // nothing to show, like a zero height
@@ -1294,6 +1327,7 @@ namespace LoadView
                 case Settings.SecFooter: return _footer.PreferredHeight();
                 case Settings.SecTemps: return _tempTiles.ContentHeight(w);   // 0 when nothing is readable
                 case Settings.SecFans: return _fanTiles.ContentHeight(w);
+                case Settings.SecBattery: return _battery.ContentHeight(w);   // 0 with no battery at all
             }
             return graphH;
         }
@@ -1527,6 +1561,7 @@ namespace LoadView
                 if (_sampler != null) _sampler.Dispose();
                 if (_procs != null) _procs.Dispose();
                 if (_sysinfo != null) _sysinfo.Dispose();
+                if (_batteries != null) _batteries.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -1649,6 +1684,58 @@ namespace LoadView
             panel.Invalidate();
         }
 
+        // ---------- batteries ----------
+
+        // Read only while something shows them: the section, or the meter with its battery item.
+        private bool WantBatteries()
+        {
+            return _settings.GetShow(Settings.SecBattery)
+                || (_settings.MeterOn && _settings.MeterItems.Contains(TaskbarMeter.Battery));
+        }
+
+        // The user's choice and order, as for the temperature tiles: an empty list means every
+        // battery found.
+        internal static BatteryReading[] PickBatteries(BatteryReading[] all, List<string> chosen)
+        {
+            if (chosen == null || chosen.Count == 0) return all;
+            List<BatteryReading> show = new List<BatteryReading>();
+            foreach (string id in chosen)
+                for (int i = 0; i < all.Length; i++)
+                    if (all[i].Id == id) { show.Add(all[i]); break; }
+            return show.ToArray();
+        }
+
+        private void RefreshBatteries()
+        {
+            if (!WantBatteries()) { _shownBatteries = new BatteryReading[0]; return; }
+            DateTime utc = DateTime.UtcNow;
+            if ((utc - _lastBatteryUtc).TotalSeconds < 2) return;   // the provider moves every 3 s
+            _lastBatteryUtc = utc;
+
+            BatteryReading[] show = PickBatteries(_batteries.Readings(), _settings.BatteryTiles);
+            _shownBatteries = show;
+            string detail = "";
+            for (int i = 0; i < show.Length; i++)
+                if (show[i].Id == "sys") detail = BatteryProvider.Describe(_batteries.Power(), show[i].Percent);
+
+            // What changes the section's size: which tiles, how wide their text, whether there is a
+            // detail line. The values themselves only need a repaint.
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            for (int i = 0; i < show.Length; i++)
+                sb.Append(show[i].Id).Append('|').Append(show[i].Approx).Append(show[i].Percent >= 100)
+                  .Append(show[i].Percent >= 10).Append(show[i].State == ChargeState.Charging).Append(';');
+            sb.Append(detail.Length > 0);
+            _battery.Items = show;
+            _battery.Detail = detail;
+            _battery.Invalidate();
+            string sig = sb.ToString();
+            if (sig != _batterySig && _settings.GetShow(Settings.SecBattery))
+            {
+                _batterySig = sig;
+                DoLayout();
+            }
+        }
+
         // ---------- tick ----------
 
         private void OnTick(object sender, EventArgs e)
@@ -1667,6 +1754,7 @@ namespace LoadView
             DateTime now = DateTime.Now;
 
             RefreshTiles();
+            RefreshBatteries();
 
             _clock.TimeText = now.ToString(_settings.ShowSeconds ? "HH:mm:ss" : "HH:mm", CultureInfo.CurrentCulture);
             _clock.Invalidate();
@@ -1803,6 +1891,22 @@ namespace LoadView
                 case TaskbarMeter.DiskWrite:
                     if (s.DiskValid) Cell("W", Units.Rate(s.DiskWriteBps, false), "999.9 MB/s", false, Color.Empty, MeterShape.Rate);
                     break;
+                // Every battery the BATTERIES section shows, as a pie in green, red when low; the label
+                // turns the bolt's yellow while it charges.
+                case TaskbarMeter.Battery:
+                    Dictionary<string, int> seen = new Dictionary<string, int>();
+                    foreach (BatteryReading b in _shownBatteries)
+                    {
+                        string label = BatteryLabel(b.Kind);
+                        int count;
+                        seen.TryGetValue(label, out count);
+                        seen[label] = ++count;
+                        if (count > 1) label += count.ToString(CultureInfo.InvariantCulture);
+                        Cell(label, BatteryPanel.ValueText(b), "~100%", b.IsLow(_settings.BatteryLowPct),
+                            b.State == ChargeState.Charging ? BatteryPanel.Bolt : Color.Empty,
+                            MeterShape.Pie, b.Percent / 100.0, BatteryPanel.Charge);
+                    }
+                    break;
                 // Every drive of the DRIVES section, red from 90 % as there.
                 case TaskbarMeter.Drives:
                     DriveLine[] drives = _drives.Drives ?? new DriveLine[0];
@@ -1811,6 +1915,20 @@ namespace LoadView
                             MeterShape.Pie, drives[i].Pct / 100.0, _drives.Accent);
                     break;
             }
+        }
+
+        // Short, like CPU and RAM: what kind of battery it is.
+        private static string BatteryLabel(BatteryKind k)
+        {
+            switch (k)
+            {
+                case BatteryKind.System: return Lang.T("BAT");
+                case BatteryKind.Mouse: return Lang.T("MOUSE");
+                case BatteryKind.Keyboard: return Lang.T("KEYB");
+                case BatteryKind.Headset: return Lang.T("HEAD");
+                case BatteryKind.Gamepad: return Lang.T("PAD");
+            }
+            return Lang.T("DEV");
         }
 
         private void PieCell(string label, double percent, double alertAt, Color fill)

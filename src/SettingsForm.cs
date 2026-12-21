@@ -45,13 +45,23 @@ namespace LoadView
         private NumericUpDown _width, _graphH, _driveH, _refreshMs, _clockSize, _dateSize, _daySize,
             _driveLblSize, _listSize, _topRows, _ipSize, _netTotalsSize, _ipLanSec, _ipWanSec,
             _tileH, _tileCols, _tileLabel, _tileValue;
-        private CheckedListBox _tiles, _fans;
+        private CheckedListBox _tiles, _fans, _batteryList;
+        private NumericUpDown _batteryLow;
+        private CheckBox _batteryLogi;
+        private readonly Func<BatteryReading[]> _batteryReadings;
         private Label _fansEmptyHint, _fansNeedDriver;
         private CheckBox _checkUpdates, _tilesFill, _topNet;
         private bool _syncingTopNet;   // the TOP NET checkbox and its row under Sections follow each other
         // A newer release to show on a page of its own, first and selected (null: no such page).
         private UpdateInfo _update;
         private bool _navTouched;   // the user has picked a page; a late update must not take over
+        private Button _updateNow;
+        private Label _updateStatus;
+        private bool _updating;
+
+        // Set when Update now has downloaded, checked and test-started the new exe: the overlay swaps
+        // it in and restarts once this dialog has closed (see Updater).
+        public string StagedUpdate { get; private set; }
         private Font _bigFont;
         private CheckBox _seconds, _dateBold, _dayBold, _driveLblBold, _extIp, _top, _lock, _startup, _debugLog,
             _accurateDriver, _showWanCountry, _showWanFlag, _wideSensors;
@@ -104,7 +114,12 @@ namespace LoadView
 
         public SettingsForm(Settings working, Action<Settings> preview, Func<SensorReading[]> sensors,
             Func<string> meterStatus, UpdateInfo update)
+            : this(working, preview, sensors, meterStatus, update, null) { }
+
+        public SettingsForm(Settings working, Action<Settings> preview, Func<SensorReading[]> sensors,
+            Func<string> meterStatus, UpdateInfo update, Func<BatteryReading[]> batteries)
         {
+            _batteryReadings = batteries;
             _working = working;
             _preview = preview;
             _sensors = sensors;
@@ -177,6 +192,7 @@ namespace LoadView
             AddPage("Network & IP", BuildNetwork);
             AddPage("Temperatures", BuildTemperatures);
             AddPage("Fans", BuildFans);
+            AddPage("Batteries", BuildBatteries);
             AddPage("Advanced", BuildAdvanced);
         }
 
@@ -286,9 +302,26 @@ namespace LoadView
             if (u.Published != DateTime.MinValue)
                 RawHint(Lang.F("Released {0}.", u.Published.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)), 1);
 
+            // Update now where the release allows it (an exe with a published checksum), and the
+            // download page either way.
+            int bx = LabelX;
+            if (Updater.Usable(u))
+            {
+                Button now = new Button();
+                now.Text = Lang.T("Update now");
+                now.SetBounds(bx, _y, Math.Max(140, TextRenderer.MeasureText(now.Text, Font).Width + 24), 30);
+                StyleButton(now);
+                Tip(now, "Downloads the new LoadView.exe from GitHub, checks it, puts it in place of this one "
+                    + "and restarts LoadView. Your settings stay.");
+                UpdateInfo target = u;
+                now.Click += delegate { StartUpdate(target); };
+                _panel.Controls.Add(now);
+                _updateNow = now;
+                bx = now.Right + 10;
+            }
             Button get = new Button();
             get.Text = Lang.T("Open the download page");
-            get.SetBounds(LabelX, _y, Math.Max(200, TextRenderer.MeasureText(get.Text, Font).Width + 24), 30);
+            get.SetBounds(bx, _y, Math.Max(200, TextRenderer.MeasureText(get.Text, Font).Width + 24), 30);
             StyleButton(get);
             Tip(get, "Opens the release on GitHub in your browser.");
             string url = u.Url;
@@ -299,6 +332,7 @@ namespace LoadView
             };
             _panel.Controls.Add(get);
             _y += 36;
+            if (_updateNow != null) _updateStatus = Hint("", 1);
 
             // The address itself as well, so it is plain where the button goes.
             LinkLabel link = new LinkLabel();
@@ -318,8 +352,12 @@ namespace LoadView
             };
             _panel.Controls.Add(link);
             _y += 28;
-            Hint("Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate "
-                + "CPU temperature, Windows asks for administrator permission once for the new version.");
+            Hint(Updater.Usable(u)
+                ? "Update now downloads the new LoadView.exe from GitHub, checks it against the checksum GitHub "
+                  + "publishes for it, replaces this one and restarts LoadView. Your settings stay. With the "
+                  + "sensor driver or TOP NET on, Windows asks for administrator permission once for the new version."
+                : "Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate "
+                  + "CPU temperature, Windows asks for administrator permission once for the new version.", 3);
 
             GroupHeader("What's new");
             if (Lang.Code != "en") Hint("The release notes are in English.");
@@ -335,6 +373,71 @@ namespace LoadView
             notes.SetBounds(LabelX, _y, HintW, Math.Max(140, ClientSize.Height - 52 - _y - 16));
             _panel.Controls.Add(notes);
             _y += notes.Height + 8;
+        }
+
+        private void StartUpdate(UpdateInfo u)
+        {
+            if (_updating) return;
+            _updating = true;
+            _updateNow.Enabled = false;
+            SetUpdateStatus(Lang.F("Downloading... {0} %", 0), false);
+            Updater.Prepare(u,
+                delegate(int pct)
+                {
+                    PostUi(delegate
+                    {
+                        SetUpdateStatus(pct < 0 ? Lang.T("Checking the download...") : Lang.F("Downloading... {0} %", pct), false);
+                    });
+                },
+                delegate(Updater.Result r)
+                {
+                    // Closed in the meantime: nothing is waiting for the file, so it goes.
+                    if (IsDisposed && r.StagedPath != null)
+                    {
+                        try { System.IO.File.Delete(r.StagedPath); } catch { }
+                        return;
+                    }
+                    PostUi(delegate { UpdateDone(r); });
+                });
+        }
+
+        private void PostUi(MethodInvoker m)
+        {
+            try { if (!IsDisposed && IsHandleCreated) BeginInvoke(m); }
+            catch (InvalidOperationException) { }   // the dialog is going away
+        }
+
+        private void UpdateDone(Updater.Result r)
+        {
+            _updating = false;
+            if (r.StagedPath != null)
+            {
+                StagedUpdate = r.StagedPath;
+                SetUpdateStatus(Lang.T("Restarting LoadView..."), false);
+                // As OK: what was changed in the dialog is kept, then the overlay restarts.
+                CommitToWorking();
+                Startup.SetEnabled(_startup.Checked);
+                DialogResult = DialogResult.OK;
+                return;
+            }
+            if (_updateNow != null) _updateNow.Enabled = true;
+            SetUpdateStatus(r.ErrorArg != null ? Lang.F(r.Error, r.ErrorArg) : Lang.T(r.Error), true);
+        }
+
+        private void SetUpdateStatus(string text, bool error)
+        {
+            if (_updateStatus == null || _updateStatus.IsDisposed) return;
+            _updateStatus.Text = text;
+            _updateStatus.ForeColor = error ? Theme.Alert : Ink;
+            int h = TextRenderer.MeasureText(text, Font, new Size(HintW, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height;
+            _updateStatus.Height = Math.Max(_updateStatus.Height, h + 2);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (_updating && StagedUpdate == null) Updater.Cancel();
+            base.OnFormClosing(e);
         }
 
         // A release that turns up while the dialog is already open (the check runs in the background):
@@ -726,15 +829,15 @@ namespace LoadView
             UpdateHotEquivalent();
 
             GroupHeader("Tile appearance");
-            Hint("Shared with the Fans page, so both sections match.");
+            Hint("Shared with the Fans and Batteries pages, so the sections match.");
             _tileH = AddNum("Tile size (px)", 24, 120, _working.TileHeight,
-                "Height of each tile; the width follows so they stay roughly square. Shared with Fans.");
+                "Height of each tile; the width follows so they stay roughly square. Shared with Fans and Batteries.");
             _tileCols = AddNum("Tiles per row", 0, 12, _working.TileColumns,
                 "0 = fit as many as the window width allows. Shared with Fans.");
             _tileLabel = AddNum("Label size (pt)", 6, 24, (int)_working.TileLabelSize,
-                "Text size of the tile labels. Shared with Fans.");
+                "Text size of the tile labels. Shared with Fans and Batteries.");
             _tileValue = AddNum("Reading size (pt)", 7, 40, (int)_working.TileValueSize,
-                "Text size of the readings. Shared with Fans.");
+                "Text size of the readings. Shared with Fans and Batteries.");
             _tilesFill = AddCheck("Fill the row", _working.TilesFill,
                 "Stretch the tiles across the whole row instead of keeping them square. Shared with Fans.");
         }
@@ -832,6 +935,8 @@ namespace LoadView
             public readonly string Id;
             private readonly string _text;
 
+            public TileItem(string id, string text) { Id = id; _text = text; }
+
             public TileItem(string id, SensorReading? found)
             {
                 Id = id;
@@ -869,6 +974,76 @@ namespace LoadView
                 }
                 else _tempHotEquiv[i].Text = "";
             }
+        }
+
+        private void BuildBatteries()
+        {
+            GroupHeader("Tiles");
+            Hint("Check the batteries to show.  ▲ ▼ sets their order.");
+            _batteryList = BuildBatteryList(_working.BatteryTiles);
+            _batteryLow = AddNum("Red at or below (%)", 0, Settings.MaxBatteryLow, _working.BatteryLowPct,
+                "A battery turns red at this charge or below, unless it is on charge. 0 = never.");
+            Hint("Tile and text sizes are shared with the Temperatures page. The taskbar meter can show "
+                + "the same batteries as pies (Taskbar page).");
+
+            GroupHeader("Where the readings come from");
+            Hint("The computer's battery from Windows; Bluetooth headphones and other devices as Windows "
+                + "shows them in Settings; Xbox controllers; and devices that report their battery the "
+                + "standard USB or Bluetooth way. None of it needs administrator rights.", 3);
+            _batteryLogi = AddCheck("Ask Logitech devices", _working.BatteryLogitech,
+                "Logitech mice, keyboards and headsets - on a Unifying, Bolt or Lightspeed receiver, a "
+                + "cable or Bluetooth - only report their battery when asked, in Logitech's own protocol "
+                + "(HID++). LoadView asks every two minutes and only ever reads. Turn it off if it gets in "
+                + "the way of Logitech's own software.");
+            Hint("A ~ before the number: the device reports only a rough level (Xbox controllers, some "
+                + "Logitech mice), shown as an approximate percentage.", 2);
+        }
+
+        // Like the temperature list, from the batteries found right now plus any saved but absent.
+        private CheckedListBox BuildBatteryList(List<string> chosen)
+        {
+            CheckedListBox box = new CheckedListBox();
+            box.BackColor = FieldBg;
+            box.ForeColor = Ink;
+            box.BorderStyle = BorderStyle.FixedSingle;
+            box.IntegralHeight = false;
+            box.CheckOnClick = true;
+            box.SetBounds(LabelX, _y, 300, 108);
+
+            BatteryReading[] found = _batteryReadings != null ? _batteryReadings() : new BatteryReading[0];
+            List<string> order = new List<string>(chosen);
+            for (int i = 0; i < found.Length; i++)
+                if (!order.Contains(found[i].Id)) order.Add(found[i].Id);
+
+            bool showAll = chosen.Count == 0;
+            foreach (string id in order)
+            {
+                string text = id + "   " + Lang.T("(not present)");
+                for (int i = 0; i < found.Length; i++)
+                {
+                    if (found[i].Id != id) continue;
+                    text = BatteryPanel.DisplayName(found[i]) + "   " + BatteryPanel.ValueText(found[i])
+                        + "   (" + Lang.T(found[i].Source ?? "") + ")";
+                    break;
+                }
+                int idx = box.Items.Add(new TileItem(id, text));
+                box.SetItemChecked(idx, showAll || chosen.Contains(id));
+            }
+            box.ItemCheck += delegate { BeginInvoke(new MethodInvoker(OnChanged)); };
+            _panel.Controls.Add(box);
+
+            Button up = SmallButton("▲", box.Right + 10, _y);
+            up.Click += delegate { MoveInList(box, -1); };
+            Tip(up, "Move the selected tile left");
+            _panel.Controls.Add(up);
+            Button down = SmallButton("▼", box.Right + 10, _y + 36);
+            down.Click += delegate { MoveInList(box, 1); };
+            Tip(down, "Move the selected tile right");
+            _panel.Controls.Add(down);
+            _y += box.Height + 4;
+            if (box.Items.Count == 0) Hint("No battery is readable right now.");
+            _y += 4;
+            return box;
         }
 
         private void BuildFans()
@@ -917,8 +1092,8 @@ namespace LoadView
             GroupHeader("New versions");
             _checkUpdates = AddCheck("Check for new versions", _working.CheckUpdates,
                 "Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a "
-                + "day and when Settings opens. Nothing else is sent, and nothing is downloaded or "
-                + "installed: a newer version shows up here, on a page of its own.");
+                + "day and when Settings opens. Nothing else is sent. A newer version shows up here, on a "
+                + "page of its own, and is only downloaded when you click Update now there.");
 
             GroupHeader("Diagnostics");
             _debugLog = AddCheck("Write debug log", _working.DebugLog,
@@ -1191,6 +1366,9 @@ namespace LoadView
 
             _working.TempTiles = ListFrom(_tiles);
             _working.FanTiles = ListFrom(_fans);
+            _working.BatteryTiles = ListFrom(_batteryList);
+            _working.BatteryLowPct = (int)_batteryLow.Value;
+            _working.BatteryLogitech = _batteryLogi.Checked;
             _working.WideSensors = _wideSensors.Checked;
             _working.TileHeight = (int)_tileH.Value;
             _working.TileColumns = (int)_tileCols.Value;
