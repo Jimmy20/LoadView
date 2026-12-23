@@ -17,13 +17,19 @@ using LoadView;
 //   & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /main:Shot ^
 //       /platform:x64 /codepage:65001 /out:shot.exe /r:System.dll /r:System.Drawing.dll ^
 //       /r:System.Windows.Forms.dll /r:System.Management.dll /r:System.IO.Compression.dll ^
-//       /r:System.IO.Compression.FileSystem.dll tools\shot.cs src\*.cs
+//       /r:System.IO.Compression.FileSystem.dll /r:System.Core.dll /r:System.Web.Extensions.dll ^
+//       tools\shot.cs src\*.cs
 //   .\shot.exe docs
 //
 // writes, all from the real drawing code:
 //   Screenshot.png, Screenshot-light.png   the overlay (dark / light)
 //   meter-graphic.png, meter-text.png      the taskbar meter in both styles, on a Windows 11-like taskbar
 //   band.png                               the overlay docked at the bottom: graphs above the taskbar
+//   batteries.png                          a laptop's corner: the BATTERIES section and the battery pies
+//                                          in the taskbar meter
+//
+//   .\shot.exe DIR frames   writes frame-00.png .. frame-47.png: a looping demo (overlay + taskbar meter)
+//                           that tools\make-gif.py turns into demo.gif
 //
 // Then tools\make-social.ps1 rebuilds the link card from docs\Screenshot.png.
 internal static class Shot
@@ -35,7 +41,9 @@ internal static class Shot
     {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        Lang.Apply(UiLanguage.English);   // the battery names and lines LoadView words itself
         string dir = a.Length > 0 ? a[0] : ".";
+        if (a.Length > 1 && a[1] == "frames") { Theme.Apply(ThemeMode.Dark); Frames(dir); return; }
 
         Render(dir + "\\Screenshot.png", ThemeMode.Dark);
         Render(dir + "\\Screenshot-light.png", ThemeMode.Light);
@@ -43,6 +51,7 @@ internal static class Shot
         Meter(dir + "\\meter-graphic.png", MeterStyle.Graphic);
         Meter(dir + "\\meter-text.png", MeterStyle.Text);
         Band(dir + "\\band.png");
+        BatteryScene(dir + "\\batteries.png");
         Console.WriteLine("done");
     }
 
@@ -63,6 +72,7 @@ internal static class Shot
             stack.Add(Clock());
             stack.Add(Temps());
             stack.Add(Fans());
+            stack.Add(BatteryTiles(Devices(), null, W));
             stack.Add(Graph("CPU", "34%", Color.FromArgb(0x4F, 0x8C, 0xFF), Cpu()));
             // Folded to its one line with a pie (3.4.0): any graph or list can be.
             stack.Add(Folded((GraphPanel)Graph("GPU", "18%", Color.FromArgb(0x36, 0xC7, 0x9B), Gpu())));
@@ -206,6 +216,7 @@ internal static class Shot
     {
         ListPanel p = new ListPanel();
         p.Header = header;
+        p.HeaderInk = HeaderInk(header);
         p.Kind = kind;
         p.TextSize = 11f;
         p.MaxRows = names.Length;
@@ -220,6 +231,21 @@ internal static class Shot
         p.Width = W;
         p.Height = p.PreferredHeight();
         return p;
+    }
+
+    // Each TOP list's heading in its graph's colour (4.1.1), as OverlayForm sets them.
+    private static Color HeaderInk(string header)
+    {
+        Settings d = new Settings();
+        switch (header)
+        {
+            case "TOP CPU": return d.CpuColor;
+            case "TOP RAM": return d.MemColor;
+            case "TOP GPU": return d.GpuColor;
+            case "TOP DISK": return d.DiskColor;
+            case "TOP NET": return d.NetDownColor;
+        }
+        return Color.Empty;
     }
 
     private static Control Drives()
@@ -258,6 +284,40 @@ internal static class Shot
         p.DayInk = Theme.DefaultDay(Theme.IsDark);
         p.Width = W;
         p.Height = p.PreferredHeight();
+        return p;
+    }
+
+    // Illustrative wireless devices, one of each kind LoadView reads: a mouse and a keyboard on their
+    // receivers, a headset running low (so red), a controller on charge and a phone through Phone Link.
+    private static BatteryReading[] Devices()
+    {
+        return new BatteryReading[]
+        {
+            B("dev:1532:00c1:Viper V3 Pro", "Viper V3 Pro", BatteryKind.Mouse, 71, ChargeState.Discharging),
+            B("dev:1038:227e:Arctis Nova 7", "Arctis Nova 7", BatteryKind.Headset, 17, ChargeState.Discharging),
+            B("logi:c548:2:MX Keys S", "MX Keys S", BatteryKind.Keyboard, 92, ChargeState.Discharging),
+            B("dev:054c:0ce6:DualSense", "DualSense", BatteryKind.Gamepad, 48, ChargeState.Charging),
+            B("phone:demo", "Pixel 9", BatteryKind.Phone, 64, ChargeState.Discharging)
+        };
+    }
+
+    private static BatteryReading B(string id, string name, BatteryKind k, int pct, ChargeState st)
+    {
+        BatteryReading r = new BatteryReading();
+        r.Id = id; r.Name = name; r.Kind = k; r.Percent = pct; r.State = st; r.Source = "demo";
+        return r;
+    }
+
+    private static BatteryPanel BatteryTiles(BatteryReading[] items, string detail, int w)
+    {
+        BatteryPanel p = new BatteryPanel();
+        p.Font = new Font("Segoe UI", 9f);   // the overlay's font, before the panel has a parent
+        p.Header = "BATTERIES";
+        p.Items = items;
+        p.Detail = detail ?? "";
+        p.LowPct = 20;
+        p.Width = w;
+        p.Height = p.ContentHeight(w);
         return p;
     }
 
@@ -352,7 +412,14 @@ internal static class Shot
 
     private static Bitmap MeterBitmap(MeterStyle style, int dpi, int barH)
     {
-        List<MeterCell> cells = new List<MeterCell>();
+        return MeterBitmap(style, dpi, barH, null);
+    }
+
+    private static Bitmap MeterBitmap(MeterStyle style, int dpi, int barH, List<MeterCell> given)
+    {
+        List<MeterCell> cells = given ?? new List<MeterCell>();
+        if (given == null)
+        {
         Settings d = new Settings();
         cells.Add(Pie("CPU", 13, d.CpuColor));
         cells.Add(Pie("RAM", 62, d.MemColor));
@@ -363,6 +430,10 @@ internal static class Shot
         cells.Add(Rate("R", "1.1 MB/s", Color.Empty));
         cells.Add(Rate("W", "240 kB/s", Color.Empty));
         cells.Add(Pie("C:", 44, Color.FromArgb(0x4F, 0x8C, 0xFF)));
+        BatteryReading[] dev = Devices();
+        cells.Add(BattPie("MOUSE", dev[0]));
+        cells.Add(BattPie("HEAD", dev[1]));
+        }
 
         TaskbarMeter m = new TaskbarMeter();
         Set(m, "_pt", 9f);
@@ -401,6 +472,18 @@ internal static class Shot
         MeterCell c = new MeterCell();
         c.Label = label; c.Value = deg + "\u00B0C"; c.Widest = "100\u00B0C"; c.Alert = hot;
         c.Shape = MeterShape.Tile; c.Short = deg + "\u00B0";
+        return c;
+    }
+
+    // As OverlayForm builds the meter's battery item: a green pie, red when low, the label in the
+    // bolt's yellow while it charges.
+    private static MeterCell BattPie(string label, BatteryReading b)
+    {
+        MeterCell c = new MeterCell();
+        c.Label = label; c.Value = BatteryPanel.ValueText(b); c.Widest = "~100%";
+        c.Alert = b.IsLow(20);
+        c.LabelInk = b.State == ChargeState.Charging ? BatteryPanel.Bolt : Color.Empty;
+        c.Shape = MeterShape.Pie; c.Fraction = b.Percent / 100.0; c.Fill = BatteryPanel.Charge;
         return c;
     }
 
@@ -510,6 +593,100 @@ internal static class Shot
         }
     }
 
+    // ---- batteries: a laptop's corner, the BATTERIES section above and the meter's pies below ----
+
+    private static void BatteryScene(string path)
+    {
+        const int ow = 330, barH = 48, trayW = 330, top = 22;
+        Theme.Apply(ThemeMode.Dark);
+        BatteryReading laptop = B("sys", "Battery", BatteryKind.System, 86, ChargeState.Charging);
+        BatteryReading[] dev = Devices();
+        List<BatteryReading> all = new List<BatteryReading>();
+        all.Add(laptop);
+        all.AddRange(dev);
+        SystemPower pw = new SystemPower();
+        pw.Present = true; pw.Online = true; pw.RateMw = 18400; pw.SecondsToFull = 42 * 60; pw.SecondsLeft = -1; pw.HealthPct = 81;
+
+        Settings d = new Settings();
+        List<MeterCell> cells = new List<MeterCell>();
+        cells.Add(Pie("CPU", 13, d.CpuColor));
+        cells.Add(Pie("RAM", 62, d.MemColor));
+        cells.Add(BattPie("BAT", laptop));
+        cells.Add(BattPie("MOUSE", dev[0]));
+        cells.Add(BattPie("HEAD", dev[1]));
+        cells.Add(BattPie("KEYB", dev[2]));
+        cells.Add(BattPie("PAD", dev[3]));
+        cells.Add(BattPie("PHONE", dev[4]));
+
+        using (Form f = new Form())
+        using (Bitmap meter = MeterBitmap(MeterStyle.Graphic, 96, barH, cells))
+        {
+            f.FormBorderStyle = FormBorderStyle.None;
+            f.ShowInTaskbar = false;
+            f.StartPosition = FormStartPosition.Manual;
+            f.Location = new Point(-4000, -4000);
+            f.Font = new Font("Segoe UI", 9f);
+            f.BackColor = Theme.WindowBack;
+
+            ClockPanel clock = new ClockPanel();
+            clock.TimeText = "14:32"; clock.SizePt = 40f; clock.Ink = Theme.DefaultClock(true); clock.Height = 74;
+            TilePanel temps = new TilePanel();
+            temps.Header = "TEMPERATURES"; temps.TilePx = 46;
+            temps.HotCpuC = 90; temps.HotGpuC = 85; temps.HotDiskC = 55;
+            temps.Items = new SensorReading[]
+            {
+                S("cpu", "CPU", SensorKind.Temperature, 58),
+                S("gpu", "GPU", SensorKind.Temperature, 47),
+                S("disk:a", "C:", SensorKind.Temperature, 41)
+            };
+            temps.Height = temps.ContentHeight(ow);
+            Control cpu = Graph("CPU", "13%", d.CpuColor, Cpu());
+            cpu.Height = 96;
+
+            List<Control> stack = new List<Control>(new Control[] {
+                clock, BatteryTiles(all.ToArray(), BatteryProvider.Describe(pw, 86), ow), temps, cpu });
+            int y = 0;
+            foreach (Control c in stack)
+            {
+                c.BackColor = Theme.PanelBack;
+                c.SetBounds(0, y, ow, c.Height);
+                f.Controls.Add(c);
+                y += c.Height + 1;
+            }
+            int oh = y - 1;
+            f.ClientSize = new Size(ow, oh);
+            f.Show();
+
+            // Just the right part of the screen: tight, so the picture stays readable when a site shrinks it.
+            int sceneW = Math.Max(ow + 48, meter.Width + trayW + 12 + 24);
+            int sceneH = top + oh + 26 + barH;
+            using (Bitmap scene = new Bitmap(sceneW, sceneH))
+            using (Graphics sg = Graphics.FromImage(scene))
+            {
+                Desktop(sg, sceneW, sceneH - barH);
+                using (Bitmap ov = new Bitmap(ow, oh))
+                {
+                    f.DrawToBitmap(ov, new Rectangle(0, 0, ow, oh));
+                    ColorMatrix cm = new ColorMatrix(); cm.Matrix33 = 0.93f;
+                    using (ImageAttributes ia = new ImageAttributes())
+                    {
+                        ia.SetColorMatrix(cm);
+                        sg.DrawImage(ov, new Rectangle(sceneW - ow - 24, top, ow, oh), 0, 0, ow, oh, GraphicsUnit.Pixel, ia);
+                    }
+                }
+                sg.TranslateTransform(0, sceneH - barH);
+                Taskbar(sg, sceneW, barH);
+                int mx = sceneW - trayW - 12 - meter.Width;
+                sg.DrawImage(meter, mx, 0);
+                Tray(sg, sceneW - trayW, barH, trayW, 96);
+                sg.ResetTransform();
+                scene.Save(path, ImageFormat.Png);
+            }
+            Console.WriteLine(System.IO.Path.GetFileName(path) + ": " + sceneW + "x" + sceneH);
+            f.Hide();
+        }
+    }
+
     private static void Set(object o, string name, object v)
     {
         o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(o, v);
@@ -518,5 +695,215 @@ internal static class Shot
     private static object Call(object o, string name, params object[] args)
     {
         return o.GetType().GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance).Invoke(o, args);
+    }
+
+    // ---- the looping demo: a desktop corner with the overlay, and the taskbar meter below ----
+
+    private const int Period = 48;     // frames in the loop; the data repeats with it, so the loop is seamless
+
+    private static double Noise(int t, int seed)
+    {
+        int k = ((t % Period) + Period) % Period;
+        uint x = (uint)(k * 73856093 ^ seed * 19349663);
+        x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+        return (x % 1000) / 1000.0;
+    }
+
+    private static bool Burst(int t) { int k = ((t % Period) + Period) % Period; return k >= 12 && k <= 30; }
+    private static double Phase(int t) { return 2 * Math.PI * (((t % Period) + Period) % Period) / Period; }
+
+    private static double CpuAt(int t)
+    {
+        double v = 17 + 7 * Math.Sin(Phase(t)) + 9 * Noise(t, 1);
+        if (Burst(t)) v += 26 + 8 * Noise(t, 2);   // the download keeps it busy
+        return Math.Min(96, v);
+    }
+    private static double GpuAt(int t) { return 9 + 5 * Math.Sin(Phase(t + 14)) + 6 * Noise(t, 3); }
+    private static double MemAt(int t) { return 61 + 1.2 * Math.Sin(Phase(t)) + (Burst(t) ? 2 : 0); }
+    private static double DownAt(int t)
+    {
+        int k = ((t % Period) + Period) % Period;
+        if (!Burst(t)) return 90e3 + 120e3 * Noise(t, 4);
+        double ramp = Math.Min(1.0, (k - 11) / 3.0) * Math.Min(1.0, (31 - k) / 3.0);
+        return 600e3 + ramp * (7.2e6 + 1.6e6 * Noise(t, 5));
+    }
+    private static double UpAt(int t) { return 20e3 + 60e3 * Noise(t, 6) + (Burst(t) ? 140e3 : 0); }
+    private static double CpuTempAt(int t) { return Math.Round(56 + CpuAt(t) * 0.22); }
+
+    private static void Frames(string dir)
+    {
+        const int sceneW = 1200, barH = 48, ow = W;
+        int sceneH = 0;   // from the overlay's height, at the first frame
+        using (Form f = new Form())
+        {
+            f.FormBorderStyle = FormBorderStyle.None;
+            f.ShowInTaskbar = false;
+            f.StartPosition = FormStartPosition.Manual;
+            f.Location = new Point(-4000, -4000);
+            f.Font = new Font("Segoe UI", 9f);
+            f.BackColor = Theme.WindowBack;
+
+            ClockPanel clock = new ClockPanel();
+            clock.TimeText = "14:32"; clock.SizePt = 40f; clock.Ink = Theme.DefaultClock(true); clock.Height = 74;
+            TilePanel temps = new TilePanel();
+            temps.Header = "TEMPERATURES"; temps.TilePx = 46;
+            temps.HotCpuC = 90; temps.HotGpuC = 85; temps.HotDiskC = 55;
+            GraphPanel cpu = DemoGraph("CPU", Color.FromArgb(0x4F, 0x8C, 0xFF));
+            GraphPanel gpu = DemoGraph("GPU", Color.FromArgb(0x36, 0xC7, 0x9B));
+            GraphPanel mem = DemoGraph("MEM", Color.FromArgb(0xB0, 0x7C, 0xFF));
+            GraphPanel net = new GraphPanel(true);
+            net.Title = "NET"; net.Accent = Color.FromArgb(0x57, 0xD0, 0x6F); net.Accent2 = Color.FromArgb(0xE0, 0x5A, 0x5A);
+            net.Percent = false; net.Height = 96;
+            ListPanel topNet = new ListPanel();
+            topNet.Header = "TOP NET"; topNet.HeaderInk = HeaderInk("TOP NET"); topNet.Kind = ListValue.Net; topNet.TextSize = 11f; topNet.MaxRows = 3;
+            BatteryReading[] dev = Devices();
+            BatteryPanel batt = BatteryTiles(dev, null, ow);
+
+            // A minute of history first, from the same periodic data, so frame 48 looks exactly like frame 0.
+            for (int t = -60; t < 0; t++)
+            {
+                cpu.Add(CpuAt(t)); gpu.Add(GpuAt(t)); mem.Add(MemAt(t)); net.Add(DownAt(t) / 1e6, UpAt(t) / 1e6);
+            }
+
+            List<Control> stack = new List<Control>(new Control[] { clock, batt, temps, cpu, gpu, mem, net, topNet });
+            for (int frame = 0; frame < Period; frame++)
+            {
+                int t = frame;
+                double c = CpuAt(t), g = GpuAt(t), m = MemAt(t), dn = DownAt(t), up = UpAt(t), ct = CpuTempAt(t);
+                cpu.Add(c); gpu.Add(g); mem.Add(m); net.Add(dn / 1e6, up / 1e6);
+                cpu.ValueText = Math.Round(c) + "%";
+                gpu.ValueText = Math.Round(g) + "%";
+                mem.ValueText = string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.0}/31.7 GB ({1:0}%)", 31.7 * m / 100, m);
+                net.ValueText = "\u2193 " + Units.Rate(dn, false) + "  \u2191 " + Units.Rate(up, false);
+                temps.Items = new SensorReading[]
+                {
+                    S("cpu", "CPU", SensorKind.Temperature, ct),
+                    S("gpu", "GPU", SensorKind.Temperature, Math.Round(46 + g * 0.1)),
+                    S("disk:a", "C:", SensorKind.Temperature, 41),
+                    S("disk:b", "D:", SensorKind.Temperature, 36)
+                };
+                temps.Width = ow;
+                temps.Height = temps.ContentHeight(ow);
+                topNet.Rows = Burst(t)
+                    ? new ProcEntry[] { PE("steam", dn - 80e3, 30e3), PE("chrome", 80e3, 6e3), PE("OneDrive", up * 0.4, up * 0.4) }
+                    : new ProcEntry[] { PE("chrome", dn * 0.7, 4e3), PE("OneDrive", up * 0.8, up * 0.8), PE("svchost", dn * 0.2, 2e3) };
+                topNet.Height = topNet.PreferredHeight();
+                mem.Collapsed = true;   // folded to one line, with its pie
+                mem.Height = mem.CollapsedHeight(ow);
+
+                int y = 0;
+                foreach (Control ctl in stack)
+                {
+                    ctl.BackColor = Theme.PanelBack;
+                    ctl.SetBounds(0, y, ow, ctl.Height);
+                    if (ctl.Parent == null) f.Controls.Add(ctl);
+                    y += ctl.Height + 1;
+                }
+                f.ClientSize = new Size(ow, y - 1);
+                if (!f.Visible) f.Show();
+                if (sceneH == 0) sceneH = Math.Max(640, 22 + (y - 1) + 26 + barH);
+
+                using (Bitmap scene = new Bitmap(sceneW, sceneH))
+                using (Graphics sg = Graphics.FromImage(scene))
+                {
+                    Desktop(sg, sceneW, sceneH - barH);
+                    using (Bitmap ov = new Bitmap(ow, y - 1))
+                    {
+                        f.DrawToBitmap(ov, new Rectangle(0, 0, ow, y - 1));
+                        // The overlay's default opacity (90 %), over the wallpaper.
+                        ColorMatrix cm = new ColorMatrix(); cm.Matrix33 = 0.93f;
+                        using (ImageAttributes ia = new ImageAttributes())
+                        {
+                            ia.SetColorMatrix(cm);
+                            sg.DrawImage(ov, new Rectangle(sceneW - ow - 24, 22, ow, y - 1), 0, 0, ow, y - 1, GraphicsUnit.Pixel, ia);
+                        }
+                    }
+                    sg.TranslateTransform(0, sceneH - barH);
+                    Taskbar(sg, sceneW, barH);
+                    List<MeterCell> cells = new List<MeterCell>();
+                    cells.Add(Pie("CPU", c, Color.FromArgb(0x4F, 0x8C, 0xFF)));
+                    cells.Add(Pie("RAM", m, Color.FromArgb(0xB0, 0x7C, 0xFF)));
+                    cells.Add(Pie("GPU", g, Color.FromArgb(0x36, 0xC7, 0x9B)));
+                    cells.Add(Tile("CPU", ct, false));
+                    cells.Add(Rate("\u2193", Units.Rate(dn, false), Color.FromArgb(0x57, 0xD0, 0x6F)));
+                    cells.Add(Rate("\u2191", Units.Rate(up, false), Color.FromArgb(0xE0, 0x5A, 0x5A)));
+                    cells.Add(BattPie("MOUSE", dev[0]));
+                    cells.Add(BattPie("HEAD", dev[1]));
+                    int trayW = 330;
+                    using (Bitmap meter = MeterBitmap(MeterStyle.Graphic, 96, barH, cells))
+                    {
+                        int mx = sceneW - trayW - 12 - meter.Width;
+                        sg.DrawImage(meter, mx, 0);
+                        StartButtons(sg, mx - 20, barH);   // the app icons in the room left of the meter
+                    }
+                    Tray(sg, sceneW - trayW, barH, trayW, 96);
+                    sg.ResetTransform();
+                    scene.Save(System.IO.Path.Combine(dir, "frame-" + frame.ToString("00") + ".png"), ImageFormat.Png);
+                }
+            }
+            Console.WriteLine(Period + " frames, " + sceneW + "x" + sceneH);
+            f.Hide();
+        }
+    }
+
+    private static GraphPanel DemoGraph(string title, Color accent)
+    {
+        GraphPanel g = new GraphPanel(false);
+        g.Title = title; g.Accent = accent; g.Percent = true; g.Height = 96;
+        return g;
+    }
+
+    private static ProcEntry PE(string name, double total, double up)
+    {
+        ProcEntry e = new ProcEntry(); e.Name = name; e.Value = total; e.Up = up;
+        return e;
+    }
+
+    // A calm wallpaper: two soft glows on a dark blue.
+    private static void Desktop(Graphics g, int w, int h)
+    {
+        using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(0, 0, w, h),
+            Color.FromArgb(18, 26, 48), Color.FromArgb(34, 22, 52), 30f))
+            g.FillRectangle(b, 0, 0, w, h);
+        foreach (Rectangle r in new Rectangle[] { new Rectangle(-200, -160, 760, 620), new Rectangle(380, 160, 640, 560) })
+            using (GraphicsPath p = new GraphicsPath())
+            {
+                p.AddEllipse(r);
+                using (PathGradientBrush pb = new PathGradientBrush(p))
+                {
+                    pb.CenterColor = Color.FromArgb(70, 70, 120, 220);
+                    pb.SurroundColors = new Color[] { Color.FromArgb(0, 70, 120, 220) };
+                    g.FillPath(pb, p);
+                }
+            }
+    }
+
+    // The middle of a Windows 11 taskbar: the start button and a few app icons, as plain shapes.
+    private static void StartButtons(Graphics g, int w, int h)
+    {
+        SmoothingMode was = g.SmoothingMode;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        int size = 24, gap = 16, n = 5;
+        int x = (w - (n * size + (n - 1) * gap)) / 2, y = (h - size) / 2;
+        using (SolidBrush blue = new SolidBrush(Color.FromArgb(0x3C, 0x9C, 0xF0)))
+        {
+            int q = size / 2 - 1;
+            g.FillRectangle(blue, x, y, q, q); g.FillRectangle(blue, x + q + 2, y, q, q);
+            g.FillRectangle(blue, x, y + q + 2, q, q); g.FillRectangle(blue, x + q + 2, y + q + 2, q, q);
+        }
+        Color[] apps = { Color.FromArgb(0xF2, 0xC8, 0x4B), Color.FromArgb(0x4A, 0x90, 0xE2), Color.FromArgb(0x2E, 0xB8, 0x72), Color.FromArgb(0xC0, 0x5C, 0xE0) };
+        for (int i = 0; i < apps.Length; i++)
+        {
+            int ax = x + (i + 1) * (size + gap);
+            using (GraphicsPath p = new GraphicsPath())
+            {
+                int r = 6;
+                p.AddArc(ax, y, r, r, 180, 90); p.AddArc(ax + size - r, y, r, r, 270, 90);
+                p.AddArc(ax + size - r, y + size - r, r, r, 0, 90); p.AddArc(ax, y + size - r, r, r, 90, 90);
+                p.CloseFigure();
+                using (SolidBrush b = new SolidBrush(apps[i])) g.FillPath(b, p);
+            }
+        }
+        g.SmoothingMode = was;
     }
 }

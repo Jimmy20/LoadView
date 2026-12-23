@@ -11,7 +11,7 @@
 <p><strong>Task Manager's performance graphs, pinned to the corner of your screen.</strong>
 LoadView is a lightweight, always-on-top overlay showing live <strong>CPU, GPU, RAM, disk and
 network</strong> graphs — plus <strong>temperature tiles for the CPU, GPU and every disk</strong>,
-fan speeds, <strong>batteries</strong> (laptop, Bluetooth headphones, wireless mice), per-drive usage, top processes, a clock and your IP — as a
+fan speeds, <strong>batteries</strong> (the laptop's, and your wireless mouse, keyboard, headset, controller and phone), per-drive usage, top processes, a clock and your IP — as a
 <strong>single portable <code>.exe</code></strong>. No install, no dependencies.</p>
 <p><em>A tiny, portable alternative to Rainmeter, Sidebar Diagnostics and heavyweight monitoring suites.</em></p>
 <p><strong>⬇ <a href="https://github.com/Jimmy20/LoadView/releases/latest">Download the latest release</a></strong> &nbsp;·&nbsp; Windows 10/11 &nbsp;·&nbsp; free &amp; open-source</p>
@@ -20,7 +20,7 @@ fan speeds, <strong>batteries</strong> (laptop, Bluetooth headphones, wireless m
 <li><strong>Everything at a glance</strong> — live CPU / GPU / RAM / disk / network graphs, plus <strong>session data-transfer totals</strong> (downloaded / uploaded), top-5 CPU &amp; RAM processes, and a clock, date &amp; weekday.</li>
 <li><strong>Temperature tiles</strong> — CPU, GPU and <strong>every disk that reports one</strong>, as labelled squares. <strong>Disk temperatures need no driver and no administrator</strong> (SATA drives included, read from SMART). Each kind of component has its own "too hot" threshold, because 70&nbsp;°C is an ordinary CPU and a worrying disk.</li>
 <li><strong>Fan speeds (RPM)</strong> — their own section on boards that expose them, next to a <strong>chipset temperature</strong>.</li>
-<li><strong>Batteries</strong> — the laptop's own with its <strong>charge rate, time left and wear</strong>, Bluetooth headphones, mice and keyboards, Xbox controllers, <strong>Logitech devices on their receivers</strong> and, experimentally, <strong>Razer, ASUS ROG, HyperX, Pulsar, VGN, Lamzu, Keychron and hundreds of other models</strong>, PlayStation and Switch controllers, earbuds (each bud and the case) and an Android phone. No administrator rights.</li>
+<li><strong>Batteries</strong> — the laptop's own with its <strong>charge rate, time left and wear</strong>, Bluetooth headphones, mice and keyboards, Xbox controllers, <strong>Logitech devices on their receivers</strong> and, experimentally, <strong>Razer, ASUS ROG, HyperX, Pulsar, VGN, Lamzu, Keychron and hundreds of other models</strong>, PlayStation and Switch controllers, earbuds (each bud and the case) and an Android phone. <strong>No G HUB, Synapse or iCUE needed</strong>, no administrator rights.</li>
 <li><strong>Accurate CPU temperature</strong> (optional) — one administrator prompt once, then it starts silently on every launch, <strong>works with Windows Memory Integrity on</strong>, and keeps working <strong>even when your Windows account is not an administrator</strong>.</li>
 <li><strong>Drives &amp; IP</strong> — per-drive usage bars with free space, <strong>including mapped network drives</strong>, plus your <strong>LAN and public (WAN) IP</strong> with an optional country and flag.</li>
 <li><strong>Dark, light or follow-system theme</strong>; vendor-neutral and DPI-agnostic — the same counters Task Manager uses, crisp at any scaling, and it remembers its position per screen resolution.</li>
@@ -29,10 +29,12 @@ fan speeds, <strong>batteries</strong> (laptop, Bluetooth headphones, wireless m
 </ul>
 </td>
 <td valign="top" width="260">
-<img src="docs/Screenshot.png" width="245" alt="LoadView overlay: clock, temperature tiles, fan speeds, CPU/GPU/RAM/disk/network graphs, top processes, drives and IP">
+<img src="docs/Screenshot.png" width="245" alt="LoadView overlay: clock, temperature tiles, fan speeds, battery tiles, CPU/GPU/RAM/disk/network graphs, top processes, drives and IP">
 </td>
 </tr>
 </table>
+
+<p align="center"><img src="docs/demo.gif" width="900" alt="LoadView running: the overlay in the corner of the desktop with battery tiles, temperatures and moving CPU, GPU and network graphs while a download runs, and the graphical meter in the taskbar beside the clock"></p>
 
 ## Build
 
@@ -321,6 +323,8 @@ shuffle what you chose.
 
 ## Batteries
 
+<img src="docs/batteries.png" width="1019" alt="The BATTERIES section with tiles for the laptop (charging), a mouse, a headset running low in red, a keyboard, a controller (charging) and a phone, a line with the charge rate, time to full and health, and the same batteries as pies in the taskbar meter (illustrative readings)">
+
 The **BATTERIES** section has a tile per battery — its name, its charge (red at 20 % or below unless it is
 charging, adjustable) and a bar along the bottom. A bolt means it is charging; `~` means the device reports
 only a rough level. The section hides itself when there is no battery to show. Everything below works
@@ -423,9 +427,9 @@ video on that monitor is not covered. Settings from 3.1.0 carry over as a reserv
 
 ## Taskbar meter
 
-<img src="docs/meter-graphic.png" width="906" alt="The graphical taskbar meter: pies for CPU, RAM, GPU and drive C:, a CPU temperature tile, download/upload and disk read/write speeds, beside the clock">
+<img src="docs/meter-graphic.png" width="1072" alt="The graphical taskbar meter: pies for CPU, RAM, GPU and drive C:, a CPU temperature tile, download/upload and disk read/write speeds, and battery pies for a mouse and a headset running low, beside the clock">
 
-<img src="docs/meter-text.png" width="768" alt="The text taskbar meter: the same readings in two rows">
+<img src="docs/meter-text.png" width="894" alt="The text taskbar meter: the same readings in two rows">
 
 Right-click → **Taskbar meter** puts a compact, XMeters-style readout on the taskbar, just left of the
 notification icons: two rows filled column by column, by default **CPU / RAM**, **GPU / CPU

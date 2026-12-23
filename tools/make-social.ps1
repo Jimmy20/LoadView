@@ -47,15 +47,25 @@ $ty += 42
 $gfx.DrawString(('Taskbar meter' + $sep + 'Top processes, network too' + $sep + 'Temperatures' + $sep + 'Fans'),
     $fLine, $bInk, ($tx + 4), $ty)
 $ty += 42
-$gfx.DrawString(('Dock to any edge' + $sep + 'fold sections' + $sep + 'dark / light' + $sep +
+$gfx.DrawString('Batteries: laptop, mouse, keyboard, headset, controller, phone', $fLine, $bInk, ($tx + 4), $ty)
+$ty += 42
+$gfx.DrawString(('Dock to any edge' + $sep + 'dark / light' + $sep +
     $deg + 'C/' + $deg + 'F' + $sep + '6 languages'), $fLine, $bDim, ($tx + 4), $ty)
 
 $gfx.DrawString(('Single portable exe' + $sep + 'Windows 10 / 11' + $sep + 'Free & open-source (MIT)' + $sep + 'No telemetry'),
     $fFoot, $bDim, ($tx + 4), 470)
 $gfx.DrawString('github.com/Jimmy20/LoadView', $fFoot, $bAcc, ($tx + 4), 516)
 
-# The overlay itself on the right, in a rounded frame, scaled to fit the card height.
-$img = [System.Drawing.Image]::FromFile($shot)
+# The top of the overlay on the right - clock, temperatures, fans, batteries, CPU, GPU and RAM -
+# in a rounded frame: the whole of it would be too narrow to read at the card's height.
+$full = [System.Drawing.Image]::FromFile($shot)
+$cropH = [Math]::Min($full.Height, 612)   # just below the RAM graph
+$img = New-Object System.Drawing.Bitmap($full.Width, $cropH)
+$cg = [System.Drawing.Graphics]::FromImage($img)
+$whole = New-Object System.Drawing.Rectangle(0, 0, $full.Width, $cropH)
+$cg.DrawImage($full, $whole, $whole, [System.Drawing.GraphicsUnit]::Pixel)
+$cg.Dispose()
+$full.Dispose()
 $imgH = 550
 $scale = $imgH / [double]$img.Height
 $imgW = [int]($img.Width * $scale)

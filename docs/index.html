@@ -10,11 +10,27 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jimmy20.github.io/LoadView/">
 <meta property="og:title" content="LoadView — Windows system monitor overlay and taskbar meter">
-<meta property="og:description" content="Task Manager's performance graphs, pinned to your screen or right in your taskbar. CPU/GPU/RAM/disk/network, temperatures and top processes, in a single portable exe.">
+<meta property="og:description" content="Task Manager's performance graphs, pinned to your screen or right in your taskbar. CPU/GPU/RAM/disk/network, temperatures, top processes and the batteries of your wireless mouse, headset and controller, in a single portable exe.">
 <meta property="og:image" content="https://raw.githubusercontent.com/Jimmy20/LoadView/main/docs/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "LoadView",
+  "url": "https://jimmy20.github.io/LoadView/",
+  "downloadUrl": "https://github.com/Jimmy20/LoadView/releases/latest",
+  "image": "https://raw.githubusercontent.com/Jimmy20/LoadView/main/docs/social.png",
+  "operatingSystem": "Windows 10, Windows 11",
+  "applicationCategory": "UtilitiesApplication",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "description": "Free, portable Windows system monitor: an always-on-top overlay or a taskbar meter with live CPU, GPU, RAM, disk and network graphs, temperatures, top processes and the batteries of wireless mice, keyboards, headsets, controllers and phones."
+}
+</script>
 <style>
   :root{--bg:#0e0e11;--panel:#1a1a1e;--ink:#e8e8ed;--dim:#9a9aa2;--accent:#4f8cff;--green:#57d06f;--border:#2a2a31}
   *{box-sizing:border-box}
@@ -41,8 +57,16 @@
   figure{margin:0 0 14px}
   figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px}
   figcaption{color:var(--dim);font-size:14px;margin-top:6px}
-  .meter-graphic{width:906px}
-  .meter-text{width:768px}
+  .meter-graphic{width:1072px}
+  .meter-text{width:894px}
+  .demo{margin-top:44px}
+  .hl{margin:26px 0 0;padding-left:20px;color:var(--dim)}
+  .hl li{margin:4px 0}
+  .hl strong{color:var(--ink);font-weight:600}
+  .new{display:inline-block;background:var(--green);color:#0e0e11;font-size:12px;font-weight:700;padding:0 7px;border-radius:10px;margin-left:6px;vertical-align:2px}
+  .faq h3{margin:22px 0 4px;font-size:17px}
+  .faq p{margin:0;color:var(--dim);max-width:800px}
+  .faq strong{color:var(--ink);font-weight:600}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:8px}
   .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
   .card h3{margin:0 0 6px;font-size:17px}
@@ -60,7 +84,8 @@
       <p class="tag">Task Manager's performance graphs, pinned to your screen &mdash; or right in your taskbar.</p>
       <p>A lightweight Windows system monitor: live <strong>CPU, GPU, RAM, disk and network</strong> graphs,
       temperatures and fan speeds, the <strong>top processes by CPU, RAM, GPU, disk and network</strong>,
-      drives, your IP and a clock. Keep it as an always-on-top overlay, dock it to any edge of the screen,
+      the <strong>batteries of your wireless mouse, keyboard, headset and controller</strong>, drives, your IP
+      and a clock. Keep it as an always-on-top overlay, dock it to any edge of the screen,
       or put a compact <strong>meter into the taskbar</strong>. One portable <code>.exe</code>: no install,
       no dependencies, no telemetry.</p>
       <div class="badges">
@@ -73,28 +98,64 @@
       <p><a class="btn" href="https://github.com/Jimmy20/LoadView/releases/latest">&#x2B07; Download LoadView</a><a class="btn ghost" href="https://github.com/Jimmy20/LoadView">Source on GitHub</a></p>
       <p class="meta">A tiny, portable alternative to Rainmeter skins, Sidebar Diagnostics, XMeters and heavyweight
       monitoring suites. English, Czech, Spanish, German, French and Italian.</p>
+      <ul class="hl">
+        <li><strong>Live graphs</strong> of CPU, GPU, RAM, disk and network, with data totals</li>
+        <li><strong>Top processes</strong> by CPU, RAM, GPU, disk &mdash; and network</li>
+        <li><strong>A taskbar meter that works on Windows 11</strong>: pies or text beside the clock</li>
+        <li><strong>Batteries</strong> of wireless mice, keyboards, headsets, controllers and phones,
+          without the makers' apps<span class="new">NEW</span></li>
+        <li><strong>Temperatures</strong> of the CPU, GPU and every disk, and fan speeds</li>
+        <li><strong>Dock to any edge</strong>, or a band of graphs right above the taskbar</li>
+        <li><strong>Update now</strong>: new versions in one click, checked against GitHub's SHA-256</li>
+      </ul>
     </div>
     <div class="shot">
-      <img src="Screenshot.png" alt="The LoadView overlay: clock, temperature and fan tiles, CPU, GPU, RAM, disk and network graphs (GPU folded to one line with a pie), data totals, top processes by CPU, RAM, GPU, disk and network, drives, IP and date">
+      <img src="Screenshot.png" alt="The LoadView overlay: clock, temperature and fan tiles, battery tiles for a wireless mouse, headset, keyboard, controller and phone, CPU, GPU, RAM, disk and network graphs (GPU folded to one line with a pie), data totals, top processes by CPU, RAM, GPU, disk and network, drives, IP and date">
     </div>
   </div>
+
+  <figure class="demo">
+    <img src="demo.gif" width="1200" height="749" alt="LoadView running: the overlay in the corner of the desktop with battery tiles, temperatures and moving CPU, GPU and network graphs while a download runs, and the graphical meter in the taskbar beside the clock">
+    <figcaption>The overlay in the corner and the meter in the taskbar, while a download runs</figcaption>
+  </figure>
 
   <section>
     <h2>In the taskbar</h2>
     <p class="lead">Right-click &rarr; <em>Taskbar meter</em> puts the numbers right beside the clock. Choose the
     <strong>graphical</strong> style &mdash; pies in the graphs' colours, temperatures as tiles, speeds in
     pairs &mdash; or plain <strong>text</strong> in two rows. Pick the readings and their order: CPU, RAM, GPU,
-    disk activity, disk read and write, drives, temperatures, download and upload. A value turns red past your
+    disk activity, disk read and write, drives, temperatures, download and upload, and batteries. A value turns red past your
     threshold. It sits inside the taskbar, or in a thin strip reserved above it; click it to show or hide the
     overlay.</p>
     <figure>
-      <img class="meter-graphic" src="meter-graphic.png" alt="The graphical taskbar meter: pies for CPU, RAM, GPU and drive C:, a CPU temperature tile, download/upload and disk read/write speeds, beside the clock">
+      <img class="meter-graphic" src="meter-graphic.png" alt="The graphical taskbar meter: pies for CPU, RAM, GPU and drive C:, a CPU temperature tile, download/upload and disk read/write speeds, and battery pies for a mouse and a headset running low, beside the clock">
       <figcaption>Graphical style</figcaption>
     </figure>
     <figure>
-      <img class="meter-text" src="meter-text.png" alt="The text taskbar meter: CPU, RAM, GPU, CPU temperature, download, upload, disk read, write and drive C: in two rows">
+      <img class="meter-text" src="meter-text.png" alt="The text taskbar meter: CPU, RAM, GPU, CPU temperature, download, upload, disk read, write, drive C: and the mouse and headset batteries in two rows">
       <figcaption>Text style</figcaption>
     </figure>
+  </section>
+
+  <section id="batteries">
+    <h2>Batteries of your wireless gear</h2>
+    <p class="lead">Windows shows the battery of some Bluetooth devices, and only in Settings. Most mice, keyboards
+    and headsets on a <strong>2.4&nbsp;GHz receiver</strong> don't tell Windows at all &mdash; each maker speaks a
+    protocol of its own, and you need its app to see the level. LoadView speaks them: <strong>Logitech</strong>
+    on Unifying, Bolt and Lightspeed receivers and, experimentally, <strong>Razer, SteelSeries, HyperX, Corsair,
+    ASUS ROG, Pulsar, VGN, Lamzu, Keychron</strong> and hundreds of other models from some 70 makers, plus
+    Bluetooth headphones and earbuds (each bud and the case), Xbox, PlayStation and Switch controllers, an
+    Android phone through Phone Link and the laptop's own battery with its charge rate, time left and wear.
+    <strong>No G&nbsp;HUB, Synapse or iCUE</strong>, no administrator rights: it only ever asks for the battery,
+    never changes a setting. Each one is a tile that turns red when low, and a pie in the taskbar meter if you
+    like.</p>
+    <figure>
+      <img src="batteries.png" width="1019" height="470" alt="A laptop's screen corner: the BATTERIES section of the overlay with tiles for the laptop (charging), a Viper V3 Pro mouse, an Arctis Nova 7 headset running low in red, an MX Keys S keyboard, a DualSense controller (charging) and a Pixel 9 phone, a line with the charge rate, time to full and battery health, and the same batteries as pies in the taskbar meter">
+      <figcaption>The BATTERIES section and the same batteries in the taskbar meter (illustrative readings)</figcaption>
+    </figure>
+    <p class="lead">Most makers' protocols are written from public descriptions and could not all be tried on real
+    devices. If yours is missing or wrong, <em>Settings &rarr; Batteries &rarr; Report a device</em> shows what
+    LoadView sees of it, for you to check and e-mail &mdash; that is how support grows.</p>
   </section>
 
   <section>
@@ -122,11 +183,9 @@
         as tiles &mdash; disk temperatures need no driver and no administrator. Fan speeds and chipset sensors
         where the board exposes them, and a &ldquo;too hot&rdquo; threshold per kind of component.</p></div>
       <div class="card"><h3>Batteries</h3><p>The laptop's own with its <strong>charge rate, time left and
-        wear</strong>, plus <strong>Bluetooth headphones</strong>, mice, keyboards, Xbox controllers,
-        <strong>Logitech devices on their receivers</strong> and, experimentally, <strong>over 800 models of
-        Razer, ASUS ROG, SteelSeries, Corsair, HyperX, Pulsar, VGN, Lamzu, Keychron</strong> and others,
-        PlayStation and Switch controllers, earbuds (each bud and the case) and an Android phone &mdash; as tiles
-        that turn red when low, and as pies in the taskbar meter. No administrator rights.</p></div>
+        wear</strong>, Bluetooth headphones and earbuds, <strong>mice, keyboards and headsets on their
+        receivers</strong> (Logitech, and experimentally hundreds of other models), controllers and an Android
+        phone &mdash; tiles that turn red when low. <a href="#batteries">More</a>.</p></div>
       <div class="card"><h3>Accurate CPU temperature</h3><p>Optional. One administrator prompt once, then silent
         on every launch &mdash; also with <strong>Memory Integrity on</strong> and for accounts that are not
         administrators.</p></div>
@@ -153,6 +212,36 @@
         says what is new. <strong>Update now</strong> downloads it from GitHub, checks it against GitHub's
         published SHA-256 and swaps it in &mdash; only when you click it.</p></div>
     </div>
+  </section>
+
+  <section class="faq">
+    <h2>Questions</h2>
+    <h3>How do I see the battery of my wireless mouse or headset on Windows 11?</h3>
+    <p>Windows lists the battery of some Bluetooth devices under <em>Settings &rarr; Bluetooth &amp; devices</em>,
+    but most 2.4&nbsp;GHz receivers don't report it to Windows at all. LoadView reads them itself &mdash;
+    Logitech receivers, and experimentally Razer, SteelSeries, HyperX, Corsair and many others &mdash; and shows
+    them in its overlay or right in the taskbar, <strong>without the makers' apps</strong>.</p>
+    <h3>How can I show network speed, CPU usage or temperature in the Windows 11 taskbar?</h3>
+    <p>Windows 11 dropped the taskbar toolbars that older tools such as NetSpeedMonitor relied on. LoadView's
+    <strong>taskbar meter</strong> works on Windows 11: right-click the overlay &rarr; <em>Taskbar meter</em>
+    puts download and upload speed, CPU, RAM and GPU use, temperatures, drives and batteries beside the clock,
+    inside the taskbar or in a thin strip above it.</p>
+    <h3>Can it show CPU, GPU and disk temperatures?</h3>
+    <p>Yes, as tiles. Disk temperatures (NVMe and SATA) need <strong>no driver and no administrator</strong>;
+    the GPU's comes from its driver (NVIDIA, AMD, Intel). An accurate CPU temperature is optional: one
+    administrator prompt once, then it starts silently with LoadView.</p>
+    <h3>Does it need installing or administrator rights?</h3>
+    <p>No. It is one portable <code>LoadView.exe</code> that runs as you. Only two optional extras &mdash; the
+    accurate CPU temperature and per-program network use &mdash; need a small helper, set up once with your
+    consent.</p>
+    <h3>Why does Windows warn me when I start it?</h3>
+    <p>The exe is not code-signed (certificates are expensive for a free hobby project), so SmartScreen shows
+    a warning on the first run: <em>More info &rarr; Run anyway</em>. The full source is on GitHub, and you can
+    build it yourself with the compiler that comes with Windows. See the
+    <a href="https://github.com/Jimmy20/LoadView#antivirus--defender">Antivirus / Defender</a> note.</p>
+    <h3>Is it really free?</h3>
+    <p>Yes: free and open source under the MIT licence, with no ads, no account and <strong>no
+    telemetry</strong>. It asks before making any internet connection.</p>
   </section>
 
   <footer>
