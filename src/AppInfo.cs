@@ -4,11 +4,15 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "4.1.1";
+        public const string Version = "4.1.2";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "4.1.2",
+            "  - Taskbar meter, graphical style: a battery on charge has its label in yellow, as the",
+            "    text style always showed it (the pies drew every label grey)",
+            "",
             "4.1.1",
             "  - The process lists' headings (TOP CPU, TOP RAM, TOP GPU, TOP DISK, TOP NET) in the",
             "    colours of their graphs",

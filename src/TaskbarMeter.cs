@@ -652,14 +652,15 @@ namespace LoadView
                         Rectangle pr = new Rectangle(x, (int)Math.Round(cy - r.Pie / 2f), r.Pie, r.Pie);
                         Fold.DrawPie(g, pr, c.Fraction, c.Alert ? alert : (c.Fill.IsEmpty ? ink : c.Fill), track);
                         int tx = x + r.Pie + gap;
+                        // The label in its own colour where it has one: a battery's turns yellow on charge.
                         if (r.TwoLines)
                         {
-                            Text(g, c.Label, _labelFont, dim, tx, line1);
+                            Text(g, c.Label, _labelFont, lc, tx, line1);
                             Text(g, c.Value, _valueFont, c.Alert ? alert : ink, tx, line2);
                         }
                         else
                         {
-                            Text(g, c.Label, _labelFont, dim, tx, single);
+                            Text(g, c.Label, _labelFont, lc, tx, single);
                             Text(g, c.Value, _valueFont, c.Alert ? alert : ink, tx + Width(g, c.Label, _labelFont) + gap, single);
                         }
                         break;
