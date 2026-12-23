@@ -682,6 +682,9 @@ namespace LoadView
             if (_trayReserveItem != null) _trayReserveItem.Checked = reserved;
             if (_resetItem != null) _resetItem.Enabled = !Docked;
             if (_trayResetItem != null) _trayResetItem.Enabled = !Docked;
+            // A docked overlay does not move anyway: Lock has nothing to do there (its tick stays
+            // for when it floats again).
+            if (_lockItem != null) _lockItem.Enabled = !Docked;
         }
 
         private void ToggleVisible()
@@ -804,6 +807,12 @@ namespace LoadView
             _disk.Accent = _settings.DiskColor; _disk.FixedMax = _settings.DiskMax; _disk.AlertThreshold = _settings.DiskAlert;
             _net.Accent = _settings.NetDownColor; _net.Accent2 = _settings.NetUpColor;
             _net.FixedMax = _settings.NetMax;  _net.AlertThreshold = _settings.NetAlert;
+            // The process lists' headings in their graphs' colours.
+            _topCpu.HeaderInk = _settings.CpuColor;
+            _topRam.HeaderInk = _settings.MemColor;
+            _topGpu.HeaderInk = _settings.GpuColor;
+            _topDisk.HeaderInk = _settings.DiskColor;
+            _topNet.HeaderInk = _settings.NetDownColor;
             _net.MinScale = _settings.NetUnitBytes ? 0.1 : 1.0;
 
             _netTotals.TextSize = _settings.NetTotalsSize;

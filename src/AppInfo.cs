@@ -4,11 +4,17 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "4.1.0";
+        public const string Version = "4.1.1";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "4.1.1",
+            "  - The process lists' headings (TOP CPU, TOP RAM, TOP GPU, TOP DISK, TOP NET) in the",
+            "    colours of their graphs",
+            "  - Docked to an edge, the overlay does not move, so Lock (menu) and Lock position",
+            "    (Settings) are greyed out there; the tick stays for when it floats again",
+            "",
             "4.1.0",
             "  - New, experimental: the batteries of other makers' devices (Settings -> Batteries",
             "    -> Other makers). Over 800 USB IDs of some 70 makers, each asked in its maker's own",

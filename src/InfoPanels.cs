@@ -352,6 +352,10 @@ namespace LoadView
         // Shown instead of the rows while there is nothing to list for a reason worth saying - TOP NET
         // waiting for its setup, say. Null for an ordinary empty list.
         public string Message;
+        // The heading in the colour of the matching graph (TOP CPU like the CPU graph), as the graphs'
+        // own titles are; empty = dim. Dim as well while the list has nothing to show, like a graph
+        // without readings.
+        public Color HeaderInk = Color.Empty;
 
         // Folding (see Fold): the list shrinks to one row - its heading, then the busiest process and
         // its value, "TOP CPU  chrome  23%".
@@ -411,7 +415,8 @@ namespace LoadView
 
             int cx = Fold.DrawChevron(g, pad, (rowH - hh) / 2, hh, DimColor);
             Rectangle hr = new Rectangle(pad + cx, 0, contentW - cx, rowH);
-            TextRenderer.DrawText(g, Header, Hdr(), hr, DimColor,
+            Color headInk = Message != null || HeaderInk.IsEmpty ? DimColor : HeaderInk;
+            TextRenderer.DrawText(g, Header, Hdr(), hr, headInk,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
             if (Message != null)

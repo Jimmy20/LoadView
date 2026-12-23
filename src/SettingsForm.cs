@@ -283,6 +283,10 @@ namespace LoadView
                 + "stop at its edge instead of covering it. Unticked, windows can still go underneath.");
             _dockAll = AddCheck("Use on every display setup", _working.DockEverywhere,
                 "One setting for every monitor layout and resolution.");
+            // Docked, the overlay does not move: Lock position has nothing to do (and keeps its tick
+            // for when it floats again).
+            _lock.Enabled = _dockSide.SelectedIndex == 0;
+            _dockSide.SelectedIndexChanged += delegate { _lock.Enabled = _dockSide.SelectedIndex == 0; };
             Hint("Unticked, each monitor layout and resolution remembers its own choice, just as it "
                 + "remembers its own window position.");
         }
