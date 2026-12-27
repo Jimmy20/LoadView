@@ -8,12 +8,16 @@ namespace LoadView
     {
         private static void LoadItalian(Dictionary<string, string> d)
         {
+            d["(+{0} recently)"] = "(+{0} di recente)";
             d["(not present)"] = "(non presente)";
             d["0 = fit as many as the window width allows. Shared with Fans."] = "0 = quanti ne entrano nella larghezza della finestra. Condiviso con Ventole.";
             d["A battery turns red at this charge or below, unless it is on charge. 0 = never."] = "Una batteria diventa rossa a questa carica o meno, a meno che non sia in carica. 0 = mai.";
             d["A compact readout on the taskbar, beside the notification icons. Click it to show or hide the overlay; right-click it for the menu."] = "Un riepilogo compatto sulla barra delle applicazioni, accanto alle icone dell'area di notifica. Un clic mostra o nasconde il pannello; il clic destro apre il menu.";
             d["A display that is not connected"] = "Un monitor non collegato";
+            d["A drive counts more media or uncorrectable errors than when LoadView last looked: data it could not read back."] = "Un'unità conta più errori del supporto o non correggibili dell'ultima volta che LoadView ha controllato: dati che non è riuscita a rileggere.";
+            d["A drive reports a problem itself - a critical warning, too few spare blocks, a predicted failure - or has used 90 % of its rated endurance, at two readings in a row. Each problem is told once, restarts included."] = "Un'unità segnala da sé un problema (un avviso critico, troppo pochi blocchi di riserva, un guasto previsto) o ha consumato il 90 % della sua durata nominale, in due letture di fila. Ogni problema viene segnalato una sola volta, anche dopo i riavvii.";
             d["A fixed drive - external USB disks, which Windows counts as fixed, included - has less free space than both numbers. USB sticks, memory cards and network drives are left out."] = "Su un'unità fissa (anche i dischi USB esterni, che Windows considera fissi) resta meno spazio libero di entrambi i valori. Chiavette USB, schede di memoria e unità di rete sono escluse.";
+            d["A line under the drives for each drive that reports its health: wear, data written, hours in use. Hover over it, or over the drive's temperature tile, for everything the drive says. Off: nothing is read for the overlay."] = "Una riga sotto le unità per ogni unità che comunica il proprio stato: usura, dati scritti, ore di utilizzo. Passa il mouse sulla riga, o sul riquadro della temperatura dell'unità, per vedere tutto ciò che l'unità comunica. Disattivato: per il pannello non si legge nulla.";
             d["A line under the graph with what the power costs per hour, today and this month."] = "Una riga sotto il grafico con quanto costa l'elettricità all'ora, oggi e questo mese.";
             d["A mouse, keyboard, headset, controller, earbuds or a phone from the Batteries page runs low. Told once per charge."] = "Un mouse, una tastiera, delle cuffie, un controller, degli auricolari o un telefono della pagina Batterie si sta scaricando. Segnalato una volta per carica.";
             d["A processor that slows itself down at its own power limit while staying above its base clock shows no badge; the POWER graph lying flat at its limit shows that."] = "Un processore che rallenta da sé al proprio limite di potenza restando sopra la frequenza base non mostra il badge; lo mostra il grafico POTENZA, piatto sul suo limite.";
@@ -26,6 +30,7 @@ namespace LoadView
             d["Add a shortcut to your Startup folder."] = "Aggiunge un collegamento alla cartella Esecuzione automatica.";
             d["Advanced"] = "Avanzate";
             d["Also show its country and flag"] = "Mostra anche paese e bandiera";
+            d["Always"] = "Sempre";
             d["Always on top"] = "Sempre in primo piano";
             d["An orange \"limited\" badge while the processor is held below its full performance."] = "Un badge arancione «limitato» mentre il processore è tenuto sotto le sue piene prestazioni.";
             d["and"] = "e";
@@ -38,11 +43,13 @@ namespace LoadView
             d["Asks only devices LoadView recognises by their IDs, and only what their makers' apps ask to show the battery - never anything that changes a setting or a mode. At most every two minutes (earbuds every five). Turn it off if it gets in the way of a maker's own app."] = "Interroga solo i dispositivi che LoadView riconosce dai loro ID, e solo ciò che chiedono le app dei produttori per mostrare la batteria: mai nulla che cambi un'impostazione o una modalità. Al massimo ogni due minuti (gli auricolari ogni cinque). Disattivalo se interferisce con l'app di un produttore.";
             d["asleep"] = "a riposo";
             d["At"] = "Da";
+            d["At the last reading the drive was hotter than its own limit."] = "All'ultima lettura l'unità era più calda del suo stesso limite.";
             d["At the start of the taskbar: its buttons fill the room by the notification area."] = "All'inizio della barra delle applicazioni: lo spazio accanto all'area di notifica è occupato dai suoi pulsanti.";
             d["at {0} of its full performance"] = "al {0} delle sue prestazioni massime";
             d["at {0} of its full performance ({1})"] = "al {0} delle sue prestazioni massime ({1})";
             d["Automatic (avoid the buttons)"] = "Automatica (evita i pulsanti)";
             d["Automatic keeps the meter beside the notification area while the taskbar buttons leave room there, and otherwise moves it to the free start of a centred taskbar (its left end; the top of a vertical one). Short of room, it shows fewer readings. When a button appears where the meter is, the meter moves out of its way - it may take a moment to react."] = "Automatica tiene l'indicatore accanto all'area di notifica finché i pulsanti della barra delle applicazioni vi lasciano spazio, altrimenti lo sposta all'inizio libero di una barra centrata (la sua estremità sinistra; in alto su una barra verticale). Se manca spazio, mostra meno letture. Quando un pulsante compare dove si trova l'indicatore, questo si sposta; può volerci un attimo.";
+            d["Back up what matters now."] = "Fai subito un backup di ciò che conta.";
             d["Badge when held back"] = "Badge quando è limitato";
             d["BAT"] = "BAT";
             d["BATTERIES"] = "BATTERIE";
@@ -97,6 +104,7 @@ namespace LoadView
             d["CPU throttled for {0} s"] = "CPU limitata da {0} s";
             d["CPU throttled for {0} s: {1}"] = "CPU limitata da {0} s: {1}";
             d["CPU usage"] = "Utilizzo CPU";
+            d["critical warning"] = "avviso critico";
             d["Currency"] = "Valuta";
             d["Dark"] = "Scuro";
             d["Date"] = "Data";
@@ -123,6 +131,7 @@ namespace LoadView
             d["Draw the drive labels in bold."] = "Mostra le etichette delle unità in grassetto.";
             d["Draw the weekday in bold."] = "Mostra il giorno della settimana in grassetto.";
             d["Drive almost full"] = "Unità quasi piena";
+            d["Drive health"] = "Stato dell'unità";
             d["DRIVES"] = "UNITÀ";
             d["Drives"] = "Unità";
             d["Drives & network"] = "Unità e rete";
@@ -133,6 +142,7 @@ namespace LoadView
             d["enough"] = "basta";
             d["Every display"] = "Tutti i monitor";
             d["Exit"] = "Esci";
+            d["failure predicted"] = "guasto previsto";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Le velocità delle ventole si trovano sul chip di controllo della scheda madre, quindi richiedono il driver dei sensori e l'opzione qui sotto. Molti portatili non le espongono nemmeno così; la sezione resta nascosta se non c'è nulla da mostrare.";
             d["Fans"] = "Ventole";
             d["FANS (RPM)"] = "VENTOLE (GIRI/MIN)";
@@ -222,6 +232,8 @@ namespace LoadView
             d["Main display"] = "Monitor principale";
             d["MB/s  (bytes)"] = "MB/s  (byte)";
             d["Mbps  (bits)"] = "Mbps  (bit)";
+            d["media errors +{0}"] = "errori del supporto +{0}";
+            d["Media errors: {0}"] = "Errori del supporto: {0}";
             d["MEM"] = "MEM";
             d["MEM graph"] = "Grafico memoria";
             d["Memory usage"] = "Utilizzo memoria";
@@ -240,6 +252,7 @@ namespace LoadView
             d["Net totals"] = "Totali di rete";
             d["Network"] = "Rete";
             d["Network & IP"] = "Rete e IP";
+            d["New drive errors"] = "Nuovi errori dell'unità";
             d["New version"] = "Nuova versione";
             d["New version available"] = "Nuova versione disponibile";
             d["New versions"] = "Nuove versioni";
@@ -251,7 +264,9 @@ namespace LoadView
             d["No network traffic"] = "Nessun traffico di rete";
             d["No room on the taskbar: its buttons fill it. The strip above the taskbar always has room."] = "Non c'è spazio sulla barra delle applicazioni: la riempiono i suoi pulsanti. La striscia sopra la barra ha sempre spazio.";
             d["No temperature sensors are readable right now."] = "Al momento non è leggibile alcun sensore di temperatura.";
+            d["None of the drives with a temperature tile reports its health to LoadView."] = "Nessuna delle unità con un riquadro della temperatura comunica il proprio stato a LoadView.";
             d["Not in the list: all devices"] = "Non è nell'elenco: tutti i dispositivi";
+            d["Not read yet: it is read while this or a drive health notification is on."] = "Non ancora letto: viene letto finché questa opzione o una notifica sullo stato dell'unità è attiva.";
             d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Non ancora configurato: disattiva e riattiva TOP RETE nelle Impostazioni.";
             d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "Non viene inviato nulla su di te o sul tuo PC e non c'è telemetria. La temperatura CPU precisa, facoltativa, scarica il suo driver solo quando la attivi, e prima chiede.";
             d["Nothing appears? Notifications may be off for LoadView in Windows Settings (System › Notifications; on Windows 10, System › Notifications & actions), or Do not disturb (Focus assist on Windows 10) is on."] = "Non compare nulla? Le notifiche di LoadView potrebbero essere disattivate nelle Impostazioni di Windows (Sistema › Notifiche; in Windows 10, Sistema › Notifiche e azioni), oppure è attivo Non disturbare (Assistente notifiche in Windows 10).";
@@ -271,6 +286,8 @@ namespace LoadView
             d["on the right"] = "a destra";
             d["One setting for every monitor layout and resolution."] = "Un'unica impostazione per tutte le disposizioni dei monitor e le risoluzioni.";
             d["Only the main display has a taskbar now. For the others, turn on \"Show my taskbar on all displays\" in the taskbar settings of Windows."] = "Per ora solo il monitor principale ha la barra delle applicazioni. Per gli altri, attiva «Mostra la barra delle applicazioni su tutti gli schermi» nelle impostazioni della barra delle applicazioni di Windows.";
+            d["Only when there is a problem"] = "Solo se c'è un problema";
+            d["only {0} of its spare blocks left; the drive's own limit is {1}"] = "restano solo il {0} dei blocchi di riserva; il limite dell'unità stessa è {1}";
             d["Opacity"] = "Opacità";
             d["Open the download page"] = "Apri la pagina di download";
             d["Opens a window with what LoadView sees of the device you pick. Nothing is sent until you send it."] = "Apre una finestra con ciò che LoadView vede del dispositivo scelto. Non viene inviato nulla finché non lo invii tu.";
@@ -283,6 +300,7 @@ namespace LoadView
             d["Per hour"] = "All'ora";
             d["PHONE"] = "TEL";
             d["Pick the device that LoadView does not read, or reads wrong. This is what LoadView sees of it - nothing has been sent. Read it, change or delete anything you would rather keep to yourself, write what is wrong, and send it by e-mail."] = "Scegli il dispositivo che LoadView non legge o legge male. Ecco cosa ne vede LoadView: non è stato inviato nulla. Leggilo, modifica o cancella ciò che preferisci tenere per te, scrivi cosa non va e invialo via e-mail.";
+            d["Plan a replacement, and keep a backup."] = "Pianifica la sostituzione e tieni un backup.";
             d["plugged in"] = "collegato";
             d["Plugged in, full"] = "Collegato, piena";
             d["Plugged in, not charging"] = "Collegato, non in carica";
@@ -292,6 +310,8 @@ namespace LoadView
             d["Power draw"] = "Potenza assorbita";
             d["POWER graph"] = "Grafico potenza";
             d["power limit"] = "limite di potenza";
+            d["power-loss protection failed"] = "protezione dalle interruzioni di corrente guasta";
+            d["Power-on time: {0}"] = "Ore di funzionamento: {0}";
             d["Price per kWh"] = "Prezzo per kWh";
             d["Privacy details"] = "Dettagli sulla privacy";
             d["Process lists"] = "Elenchi dei processi";
@@ -307,6 +327,9 @@ namespace LoadView
             d["RAM is tight: programs have claimed {0}% of what the RAM and the page file can hold."] = "La RAM è al limite: i programmi hanno impegnato il {0}% di quanto possono contenere la RAM e il file di paging.";
             d["RAM is tight: Windows had to read memory back from disk in {0} of the last {1} minutes, which slows programs down."] = "La RAM è al limite: Windows ha dovuto rileggere memoria dal disco in {0} degli ultimi {1} minuti, e questo rallenta i programmi.";
             d["Read chipset + fan sensors"] = "Leggi chipset e ventole";
+            d["Read from the drive at start, then every 15 minutes."] = "Letto dall'unità all'avvio, poi ogni 15 minuti.";
+            d["Read from the drive itself, without administrator rights, at start and then every 15 minutes, for the drives that have a temperature tile: NVMe drives, and SATA drives whose driver passes it on. Wear is the maker's estimate of the rated endurance used; 100 % means that is reached, not that the drive fails. Amber from 90 % wear; red when the drive reports a fault or its error count rose in the last week."] = "Letto direttamente dall'unità, senza diritti di amministratore, all'avvio e poi ogni 15 minuti, per le unità che hanno un riquadro della temperatura: unità NVMe e unità SATA il cui driver lo trasmette. L'usura è la stima del produttore di quanta durata nominale è stata consumata; 100 % significa che è stata raggiunta, non che l'unità si guasti. In ambra dal 90 % di usura; in rosso quando l'unità segnala un guasto o il numero di errori è aumentato nell'ultima settimana.";
+            d["read-only"] = "sola lettura";
             d["Reading size (pt)"] = "Dim. valori (pt)";
             d["Readings"] = "Letture";
             d["Readings that fit beside the taskbar buttons: {0} of {1}."] = "Letture che entrano accanto ai pulsanti della barra delle applicazioni: {0} su {1}.";
@@ -318,8 +341,10 @@ namespace LoadView
             d["Refresh rate"] = "Frequenza di aggiornamento";
             d["Refresh WAN now"] = "Aggiorna WAN ora";
             d["Released {0}."] = "Pubblicata il {0}.";
+            d["reliability degraded"] = "affidabilità ridotta";
             d["Report a device"] = "Segnala un dispositivo";
             d["Report a device..."] = "Segnala un dispositivo...";
+            d["Reporting their health now:"] = "Comunicano ora il proprio stato:";
             d["Reserve screen space"] = "Riserva spazio sullo schermo";
             d["Reserve the space"] = "Riserva lo spazio";
             d["Reset position"] = "Reimposta posizione";
@@ -368,6 +393,9 @@ namespace LoadView
             d["Size (pt)"] = "Dimensione (pt)";
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Dimensione del testo dell'indicatore. Se due righe non entrano, ne usa una.";
             d["Sleeping graphics card"] = "Scheda grafica a riposo";
+            d["Spare blocks: {0}"] = "Blocchi di riserva: {0}";
+            d["Spare blocks: {0} (the drive warns below {1})"] = "Blocchi di riserva: {0} (l'unità avvisa sotto il {1})";
+            d["spare {0}"] = "riserva {0}";
             d["Start of the taskbar"] = "Inizio della barra delle applicazioni";
             d["Start with Windows"] = "Avvia con Windows";
             d["Starting the helper again…"] = "Riavvio dell'assistente…";
@@ -401,9 +429,17 @@ namespace LoadView
             d["The CPU runs slower than it can, held back by heat or a power limit, this long."] = "La CPU va più piano di quanto potrebbe, frenata dal calore o da un limite di potenza, per questo tempo.";
             d["The CPU, the GPU or a disk stays at or above its \"Highlight when hot\" temperature this long."] = "La CPU, la GPU o un disco resta così a lungo alla sua temperatura di «Evidenzia se caldo» o sopra.";
             d["The device report is on the clipboard: paste it here."] = "Il rapporto del dispositivo è negli appunti: incollalo qui.";
+            d["The disk has spun down. LoadView does not spin it up just to read its temperature."] = "Il disco si è fermato. LoadView non lo riavvia solo per leggerne la temperatura.";
+            d["The disk has spun down: these are its figures from before it did."] = "Il disco si è fermato: questi sono i suoi dati di prima.";
             d["The download did not finish. Check the connection and try again, or use the download page."] = "Il download non è stato completato. Controlla la connessione e riprova, oppure usa la pagina di download.";
             d["The downloaded file does not match the release's checksum. Nothing was changed."] = "Il file scaricato non corrisponde al checksum della versione. Non è cambiato nulla.";
             d["The downloaded file is not LoadView {0}. Nothing was changed."] = "Il file scaricato non è LoadView {0}. Non è cambiato nulla.";
+            d["the drive has switched itself to read-only"] = "l'unità è passata in sola lettura";
+            d["the drive predicts its own failure (SMART)"] = "l'unità prevede il proprio guasto (SMART)";
+            d["the drive reports a critical warning (code {0})"] = "l'unità segnala un avviso critico (codice {0})";
+            d["the drive reports degraded reliability"] = "l'unità segnala un'affidabilità ridotta";
+            d["The drive reports no problems."] = "L'unità non segnala problemi.";
+            d["the drive's power-loss protection has failed"] = "la protezione dell'unità dalle interruzioni di corrente si è guastata";
             d["The graph goes red at or above this value."] = "Il grafico diventa rosso da questo valore in su.";
             d["The graphics card is asleep. LoadView does not wake it just to read its temperature."] = "La scheda grafica è a riposo. LoadView non la sveglia solo per leggerne la temperatura.";
             d["The helper could not start - probably blocked by your antivirus."] = "L'assistente non è riuscito ad avviarsi: probabilmente lo blocca l'antivirus.";
@@ -458,8 +494,11 @@ namespace LoadView
             d["Turn the GPU reading red from this temperature upwards."] = "Il valore della GPU diventa rosso da questa temperatura in su.";
             d["Turn the graph red from this value upwards."] = "Il grafico diventa rosso da questo valore in su.";
             d["Typically 40-70 W for a desktop with its monitor, 5-10 W for a laptop. Without it the graph and the cost are only what is measured, and say so: CPU 13 + GPU 8 = 21 W."] = "Di solito 40-70 W per un desktop con il suo monitor, 5-10 W per un portatile. Senza, il grafico e il costo sono solo ciò che è misurato, e lo dicono: CPU 13 + GPU 8 = 21 W.";
+            d["uncorrectable errors +{0}"] = "errori non correggibili +{0}";
+            d["Uncorrectable errors: {0}"] = "Errori non correggibili: {0}";
             d["Unit used for every temperature LoadView shows."] = "Unità di tutte le temperature mostrate da LoadView.";
             d["Units"] = "Unità di misura";
+            d["Unsafe shutdowns: {0}"] = "Spegnimenti non sicuri: {0}";
             d["Unticked, each monitor layout and resolution remembers its own choice, just as it remembers its own window position."] = "Non spuntato, ogni disposizione dei monitor e risoluzione ricorda la propria scelta, come ricorda la posizione della finestra.";
             d["Update now"] = "Aggiorna ora";
             d["Update now downloads the new LoadView.exe from GitHub, checks it against the checksum GitHub publishes for it, replaces this one and restarts LoadView. Your settings stay. With the sensor driver or TOP NET on, Windows asks for administrator permission once for the new version."] = "Aggiorna ora scarica il nuovo LoadView.exe da GitHub, lo verifica con il checksum che GitHub pubblica, sostituisce questo e riavvia LoadView. Le impostazioni restano. Con il driver dei sensori o TOP NET attivi, Windows chiederà una volta il permesso di amministratore per la nuova versione.";
@@ -471,8 +510,11 @@ namespace LoadView
             d["waiting for the taskbar"] = "in attesa della barra delle applicazioni";
             d["Wake it to read it"] = "Svegliarla per leggerla";
             d["WAN refresh (s)"] = "Aggiornam. WAN (s)";
+            d["Warning: {0}"] = "Avviso: {0}";
             d["Watched at the temperatures set under \"{0}\" on the {1} page: {2}."] = "Controllato alle temperature di «{0}» nella pagina {1}: {2}.";
             d["Watts as the hardware measures them, with no driver or administrator rights. The section stays hidden when this PC has none of them."] = "Watt così come li misura l'hardware stesso, senza driver né diritti di amministratore. Se questo PC non ne ha nessuno, la sezione resta nascosta.";
+            d["wear {0}"] = "usura {0}";
+            d["Wear: {0} of the rated endurance"] = "Usura: {0} della durata nominale";
             d["Weekday"] = "Giorno della settimana";
             d["What a kilowatt-hour costs you, in the currency below."] = "Quanto ti costa un chilowattora, nella valuta qui sotto.";
             d["What an hour costs at the present draw."] = "Quanto costa un'ora con il consumo attuale.";
@@ -504,6 +546,8 @@ namespace LoadView
             d["Without it the CPU temperature stays blank on most laptops."] = "Senza di esso la temperatura della CPU resta vuota sulla maggior parte dei portatili.";
             d["Write debug log"] = "Scrivi log di debug";
             d["Writes defaults.ini, which \"Reset to defaults\" and a fresh start use."] = "Scrive defaults.ini, usato da «Ripristina predefiniti» e da un primo avvio.";
+            d["Written: {0}"] = "Scritti: {0}";
+            d["Written: {0}   Read: {1}"] = "Scritti: {0}   Letti: {1}";
             d["Your estimate for what no meter sees: board, memory, drives, fans, power supply losses, the monitor. Added to the graph's total too, which then shows as approximate."] = "La tua stima di ciò che nessun contatore vede: scheda madre, memoria, unità, ventole, perdite dell'alimentatore, il monitor. Si somma anche al totale del grafico, che allora appare come approssimativo.";
             d["Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup of the IP section."] = "Il tuo IP pubblico ora è un altro: per esempio una VPN si è connessa o è caduta. Confrontato a ogni lettura della sezione IP.";
             d["Your public IP is now {0} (was {1})."] = "Il tuo IP pubblico ora è {0} (prima {1}).";
@@ -513,7 +557,12 @@ namespace LoadView
             d["{0} free"] = "{0} liberi";
             d["{0} has {1} free ({2})"] = "{0}: liberi solo {1} ({2})";
             d["{0} left"] = "restano {0}";
+            d["{0} of its rated endurance used"] = "consumato il {0} della durata nominale";
+            d["{0} written"] = "{0} scritti";
+            d["{0}: media errors rose to {1} (from {2}). Back up what matters now."] = "{0}: errori del supporto saliti a {1} (prima {2}). Fai subito un backup di ciò che conta.";
+            d["{0}: uncorrectable errors rose to {1} (from {2}). Back up what matters now."] = "{0}: errori non correggibili saliti a {1} (prima {2}). Fai subito un backup di ciò che conta.";
             d["{0}: {1}"] = "{0}: {1}";
+            d["{0}: {1}."] = "{0}: {1}.";
         }
     }
 }

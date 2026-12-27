@@ -8,12 +8,16 @@ namespace LoadView
     {
         private static void LoadCzech(Dictionary<string, string> d)
         {
+            d["(+{0} recently)"] = "(nedávno +{0})";
             d["(not present)"] = "(není k dispozici)";
             d["0 = fit as many as the window width allows. Shared with Fans."] = "0 = tolik, kolik se vejde do šířky okna. Společné se stránkou Ventilátory.";
             d["A battery turns red at this charge or below, unless it is on charge. 0 = never."] = "Baterie zčervená při tomto nabití a nižším, pokud se zrovna nenabíjí. 0 = nikdy.";
             d["A compact readout on the taskbar, beside the notification icons. Click it to show or hide the overlay; right-click it for the menu."] = "Úsporný přehled na hlavním panelu, vedle ikon oznamovací oblasti. Kliknutím zobrazíte nebo skryjete panel LoadView, pravým tlačítkem otevřete menu.";
             d["A display that is not connected"] = "Nepřipojený monitor";
+            d["A drive counts more media or uncorrectable errors than when LoadView last looked: data it could not read back."] = "Disk eviduje víc chyb média nebo neopravitelných chyb než při minulé kontrole: data, která se mu nepodařilo přečíst.";
+            d["A drive reports a problem itself - a critical warning, too few spare blocks, a predicted failure - or has used 90 % of its rated endurance, at two readings in a row. Each problem is told once, restarts included."] = "Disk sám hlásí problém – kritické varování, málo rezervních bloků, předpověď poruchy – nebo spotřeboval 90 % své jmenovité životnosti, a to při dvou čteních po sobě. Každý problém se oznámí jen jednou, i po restartu.";
             d["A fixed drive - external USB disks, which Windows counts as fixed, included - has less free space than both numbers. USB sticks, memory cards and network drives are left out."] = "Na pevném disku – počítaje externí USB disky, které Windows bere jako pevné – zbývá méně volného místa než obě hodnoty. Flash disky, paměťové karty a síťové jednotky se nehlídají.";
+            d["A line under the drives for each drive that reports its health: wear, data written, hours in use. Hover over it, or over the drive's temperature tile, for everything the drive says. Off: nothing is read for the overlay."] = "Řádek pod jednotkami pro každý disk, který hlásí svůj stav: opotřebení, zapsaná data, hodiny v provozu. Po najetí myší na řádek nebo na teplotní dlaždici disku se ukáže vše, co disk hlásí. Vypnuto: pro panel se nic nečte.";
             d["A line under the graph with what the power costs per hour, today and this month."] = "Řádek pod grafem s tím, kolik elektřina stojí za hodinu, dnes a tento měsíc.";
             d["A mouse, keyboard, headset, controller, earbuds or a phone from the Batteries page runs low. Told once per charge."] = "Myši, klávesnici, sluchátkům, ovladači nebo telefonu ze stránky Baterie dochází baterie. Ohlásí se jednou za nabití.";
             d["A processor that slows itself down at its own power limit while staying above its base clock shows no badge; the POWER graph lying flat at its limit shows that."] = "Procesor, který se sám přibrzdí na vlastním limitu příkonu a přitom zůstane nad základním taktem, štítek neukáže; to prozradí graf PŘÍKON, který se drží rovně na svém limitu.";
@@ -26,6 +30,7 @@ namespace LoadView
             d["Add a shortcut to your Startup folder."] = "Přidá zástupce do složky Po spuštění.";
             d["Advanced"] = "Pokročilé";
             d["Also show its country and flag"] = "Zobrazovat i její zemi a vlajku";
+            d["Always"] = "Vždy";
             d["Always on top"] = "Vždy navrchu";
             d["An orange \"limited\" badge while the processor is held below its full performance."] = "Oranžový štítek „omezeno“, když je procesor držen pod svým plným výkonem.";
             d["and"] = "a";
@@ -38,11 +43,13 @@ namespace LoadView
             d["Asks only devices LoadView recognises by their IDs, and only what their makers' apps ask to show the battery - never anything that changes a setting or a mode. At most every two minutes (earbuds every five). Turn it off if it gets in the way of a maker's own app."] = "Ptá se jen zařízení, která LoadView pozná podle jejich ID, a jen na to, na co se ptají aplikace výrobců, aby ukázaly baterii – nikdy na nic, co mění nastavení nebo režim. Nejvýš každé dvě minuty (sluchátka každých pět). Vypněte, pokud by to překáželo aplikaci výrobce.";
             d["asleep"] = "spí";
             d["At"] = "Od";
+            d["At the last reading the drive was hotter than its own limit."] = "Při posledním čtení byl disk teplejší, než sám povoluje.";
             d["At the start of the taskbar: its buttons fill the room by the notification area."] = "Na začátku hlavního panelu: místo u oznamovací oblasti zabírají jeho tlačítka.";
             d["at {0} of its full performance"] = "na {0} plného výkonu";
             d["at {0} of its full performance ({1})"] = "na {0} plného výkonu ({1})";
             d["Automatic (avoid the buttons)"] = "Automaticky (mimo tlačítka)";
             d["Automatic keeps the meter beside the notification area while the taskbar buttons leave room there, and otherwise moves it to the free start of a centred taskbar (its left end; the top of a vertical one). Short of room, it shows fewer readings. When a button appears where the meter is, the meter moves out of its way - it may take a moment to react."] = "Volba Automaticky drží měřič vedle oznamovací oblasti, dokud mu tam tlačítka hlavního panelu nechávají místo; jinak ho přesune na volný začátek hlavního panelu zarovnaného na střed (jeho levý okraj, u svislého panelu horní). Když místo nestačí, ukáže méně hodnot. Když se tlačítko objeví tam, kde je měřič, měřič mu uhne – může to chvilku trvat.";
+            d["Back up what matters now."] = "Zálohujte hned, na čem vám záleží.";
             d["Badge when held back"] = "Štítek při omezení";
             d["BAT"] = "BAT";
             d["BATTERIES"] = "BATERIE";
@@ -97,6 +104,7 @@ namespace LoadView
             d["CPU throttled for {0} s"] = "Procesor je přiškrcený už {0} s";
             d["CPU throttled for {0} s: {1}"] = "Procesor je přiškrcený už {0} s: {1}";
             d["CPU usage"] = "Vytížení CPU";
+            d["critical warning"] = "kritické varování";
             d["Currency"] = "Měna";
             d["Dark"] = "Tmavý";
             d["Date"] = "Datum";
@@ -123,6 +131,7 @@ namespace LoadView
             d["Draw the drive labels in bold."] = "Zobrazit popisky jednotek tučně.";
             d["Draw the weekday in bold."] = "Zobrazit den v týdnu tučně.";
             d["Drive almost full"] = "Téměř plný disk";
+            d["Drive health"] = "Stav disku";
             d["DRIVES"] = "JEDNOTKY";
             d["Drives"] = "Jednotky";
             d["Drives & network"] = "Jednotky a síť";
@@ -133,6 +142,7 @@ namespace LoadView
             d["enough"] = "stačí";
             d["Every display"] = "Všechny monitory";
             d["Exit"] = "Ukončit";
+            d["failure predicted"] = "hrozí porucha";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Otáčky ventilátorů jsou na řídicím čipu základní desky, takže potřebují ovladač senzorů a přepínač níže. Mnoho notebooků je nevystavuje ani tak; sekce zůstane skrytá, když není co zobrazit.";
             d["Fans"] = "Ventilátory";
             d["FANS (RPM)"] = "VENTILÁTORY (OT/MIN)";
@@ -222,6 +232,8 @@ namespace LoadView
             d["Main display"] = "Hlavní monitor";
             d["MB/s  (bytes)"] = "MB/s  (bajty)";
             d["Mbps  (bits)"] = "Mbps  (bity)";
+            d["media errors +{0}"] = "chyby média +{0}";
+            d["Media errors: {0}"] = "Chyby média: {0}";
             d["MEM"] = "PAMĚŤ";
             d["MEM graph"] = "Graf paměti";
             d["Memory usage"] = "Využití paměti";
@@ -240,6 +252,7 @@ namespace LoadView
             d["Net totals"] = "Přenesená data";
             d["Network"] = "Síť";
             d["Network & IP"] = "Síť a IP";
+            d["New drive errors"] = "Nové chyby disku";
             d["New version"] = "Nová verze";
             d["New version available"] = "K dispozici je nová verze";
             d["New versions"] = "Nové verze";
@@ -251,7 +264,9 @@ namespace LoadView
             d["No network traffic"] = "Žádný síťový provoz";
             d["No room on the taskbar: its buttons fill it. The strip above the taskbar always has room."] = "Na hlavním panelu není místo: zaplnila ho tlačítka. Pruh nad hlavním panelem má místo vždy.";
             d["No temperature sensors are readable right now."] = "Momentálně nejde přečíst žádný teplotní senzor.";
+            d["None of the drives with a temperature tile reports its health to LoadView."] = "Žádný z disků s teplotní dlaždicí LoadView svůj stav nehlásí.";
             d["Not in the list: all devices"] = "Není v seznamu: všechna zařízení";
+            d["Not read yet: it is read while this or a drive health notification is on."] = "Zatím nenačteno: čte se, když je zapnutá tato volba nebo některé upozornění na stav disku.";
             d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Zatím není nastaveno: v Nastavení TOP SÍŤ vypněte a znovu zapněte.";
             d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "Nic o vás ani o vašem počítači se neposílá a žádná telemetrie není. Volitelná přesná teplota CPU stahuje svůj ovladač, jen když ji zapnete, a nejdřív se zeptá.";
             d["Nothing appears? Notifications may be off for LoadView in Windows Settings (System › Notifications; on Windows 10, System › Notifications & actions), or Do not disturb (Focus assist on Windows 10) is on."] = "Nic se neukázalo? Upozornění LoadView můžou být vypnutá v Nastavení Windows (Systém › Oznámení, ve Windows 10 Systém › Oznámení a akce), nebo je zapnutý režim Nerušit (ve Windows 10 Asistent pro zaměření pozornosti).";
@@ -271,6 +286,8 @@ namespace LoadView
             d["on the right"] = "vpravo";
             d["One setting for every monitor layout and resolution."] = "Jedno nastavení pro všechna uspořádání monitorů a rozlišení.";
             d["Only the main display has a taskbar now. For the others, turn on \"Show my taskbar on all displays\" in the taskbar settings of Windows."] = "Hlavní panel má teď jen hlavní monitor. Pro ostatní zapněte v nastavení hlavního panelu Windows „Zobrazit hlavní panel na všech displejích“.";
+            d["Only when there is a problem"] = "Jen při problému";
+            d["only {0} of its spare blocks left; the drive's own limit is {1}"] = "zbývá jen {0} rezervních bloků; disk sám varuje pod {1}";
             d["Opacity"] = "Neprůhlednost";
             d["Open the download page"] = "Otevřít stránku ke stažení";
             d["Opens a window with what LoadView sees of the device you pick. Nothing is sent until you send it."] = "Otevře okno s tím, co LoadView vidí z vybraného zařízení. Nic se neodešle, dokud to neodešlete vy.";
@@ -283,6 +300,7 @@ namespace LoadView
             d["Per hour"] = "Za hodinu";
             d["PHONE"] = "TEL";
             d["Pick the device that LoadView does not read, or reads wrong. This is what LoadView sees of it - nothing has been sent. Read it, change or delete anything you would rather keep to yourself, write what is wrong, and send it by e-mail."] = "Vyberte zařízení, které LoadView nečte nebo čte špatně. Tohle z něj LoadView vidí – nic se zatím neodeslalo. Přečtěte si to, změňte nebo smažte, co si chcete nechat pro sebe, napište, co je špatně, a pošlete to e-mailem.";
+            d["Plan a replacement, and keep a backup."] = "Naplánujte výměnu a mějte zálohu.";
             d["plugged in"] = "na nabíječce";
             d["Plugged in, full"] = "V síti, nabito";
             d["Plugged in, not charging"] = "V síti, nenabíjí";
@@ -292,6 +310,8 @@ namespace LoadView
             d["Power draw"] = "Příkon";
             d["POWER graph"] = "Graf příkonu";
             d["power limit"] = "limit příkonu";
+            d["power-loss protection failed"] = "selhala ochrana při výpadku";
+            d["Power-on time: {0}"] = "Doba v provozu: {0}";
             d["Price per kWh"] = "Cena za kWh";
             d["Privacy details"] = "Podrobnosti o soukromí";
             d["Process lists"] = "Seznamy procesů";
@@ -307,6 +327,9 @@ namespace LoadView
             d["RAM is tight: programs have claimed {0}% of what the RAM and the page file can hold."] = "RAM je na hraně: programy si zabraly {0} % toho, co pojme RAM a stránkovací soubor.";
             d["RAM is tight: Windows had to read memory back from disk in {0} of the last {1} minutes, which slows programs down."] = "RAM je na hraně: Windows musel načítat paměť zpět z disku v {0} z posledních {1} minut, a to programy zpomaluje.";
             d["Read chipset + fan sensors"] = "Číst čipset a ventilátory";
+            d["Read from the drive at start, then every 15 minutes."] = "Čte se z disku při spuštění a pak každých 15 minut.";
+            d["Read from the drive itself, without administrator rights, at start and then every 15 minutes, for the drives that have a temperature tile: NVMe drives, and SATA drives whose driver passes it on. Wear is the maker's estimate of the rated endurance used; 100 % means that is reached, not that the drive fails. Amber from 90 % wear; red when the drive reports a fault or its error count rose in the last week."] = "Čte se přímo z disku, bez práv správce, při spuštění a pak každých 15 minut, u disků, které mají teplotní dlaždici: disky NVMe a disky SATA, jejichž ovladač to předá. Opotřebení je odhad výrobce, kolik ze jmenovité životnosti už je spotřebováno; 100 % znamená, že jí bylo dosaženo, ne že disk selže. Žlutě od 90 % opotřebení; červeně, když disk hlásí poruchu nebo mu za poslední týden přibyly chyby.";
+            d["read-only"] = "jen pro čtení";
             d["Reading size (pt)"] = "Velikost hodnot (pt)";
             d["Readings"] = "Hodnoty";
             d["Readings that fit beside the taskbar buttons: {0} of {1}."] = "Hodnoty, které se vejdou vedle tlačítek hlavního panelu: {0} z {1}.";
@@ -318,8 +341,10 @@ namespace LoadView
             d["Refresh rate"] = "Obnovovací frekvence";
             d["Refresh WAN now"] = "Obnovit WAN teď";
             d["Released {0}."] = "Vydáno {0}.";
+            d["reliability degraded"] = "snížená spolehlivost";
             d["Report a device"] = "Nahlásit zařízení";
             d["Report a device..."] = "Nahlásit zařízení...";
+            d["Reporting their health now:"] = "Svůj stav teď hlásí:";
             d["Reserve screen space"] = "Rezervovat místo na obrazovce";
             d["Reserve the space"] = "Rezervovat místo";
             d["Reset position"] = "Obnovit pozici";
@@ -368,6 +393,9 @@ namespace LoadView
             d["Size (pt)"] = "Velikost (pt)";
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Velikost textu měřiče. Když se nevejdou dva řádky, použije jeden.";
             d["Sleeping graphics card"] = "Spící grafická karta";
+            d["Spare blocks: {0}"] = "Rezervní bloky: {0}";
+            d["Spare blocks: {0} (the drive warns below {1})"] = "Rezervní bloky: {0} (disk varuje pod {1})";
+            d["spare {0}"] = "rezerva {0}";
             d["Start of the taskbar"] = "Začátek hlavního panelu";
             d["Start with Windows"] = "Spouštět s Windows";
             d["Starting the helper again…"] = "Pomocník se znovu spouští…";
@@ -401,9 +429,17 @@ namespace LoadView
             d["The CPU runs slower than it can, held back by heat or a power limit, this long."] = "Procesor takhle dlouho běží pomaleji, než umí, protože ho brzdí teplota nebo limit příkonu.";
             d["The CPU, the GPU or a disk stays at or above its \"Highlight when hot\" temperature this long."] = "CPU, GPU nebo disk má aspoň tuto dobu teplotu z části „Zvýraznit při přehřátí“ nebo vyšší.";
             d["The device report is on the clipboard: paste it here."] = "Zpráva o zařízení je ve schránce: vložte ji sem.";
+            d["The disk has spun down. LoadView does not spin it up just to read its temperature."] = "Disk se zastavil. LoadView ho neroztáčí jen kvůli přečtení teploty.";
+            d["The disk has spun down: these are its figures from before it did."] = "Disk se zastavil: toto jsou jeho údaje z doby, kdy ještě běžel.";
             d["The download did not finish. Check the connection and try again, or use the download page."] = "Stahování se nedokončilo. Zkontrolujte připojení a zkuste to znovu, nebo použijte stránku ke stažení.";
             d["The downloaded file does not match the release's checksum. Nothing was changed."] = "Stažený soubor neodpovídá kontrolnímu součtu vydání. Nic se nezměnilo.";
             d["The downloaded file is not LoadView {0}. Nothing was changed."] = "Stažený soubor není LoadView {0}. Nic se nezměnilo.";
+            d["the drive has switched itself to read-only"] = "disk se sám přepnul do režimu jen pro čtení";
+            d["the drive predicts its own failure (SMART)"] = "disk sám předpovídá svou poruchu (SMART)";
+            d["the drive reports a critical warning (code {0})"] = "disk hlásí kritické varování (kód {0})";
+            d["the drive reports degraded reliability"] = "disk hlásí sníženou spolehlivost";
+            d["The drive reports no problems."] = "Disk nehlásí žádné problémy.";
+            d["the drive's power-loss protection has failed"] = "na disku selhala ochrana dat při výpadku napájení";
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
             d["The graphics card is asleep. LoadView does not wake it just to read its temperature."] = "Grafická karta spí. LoadView ji jen kvůli změření teploty nebudí.";
             d["The helper could not start - probably blocked by your antivirus."] = "Pomocník se nespustil – nejspíš ho blokuje antivirus.";
@@ -458,8 +494,11 @@ namespace LoadView
             d["Turn the GPU reading red from this temperature upwards."] = "Údaj GPU zčervená od této teploty výš.";
             d["Turn the graph red from this value upwards."] = "Graf zčervená od této hodnoty výš.";
             d["Typically 40-70 W for a desktop with its monitor, 5-10 W for a laptop. Without it the graph and the cost are only what is measured, and say so: CPU 13 + GPU 8 = 21 W."] = "U stolního PC s monitorem obvykle 40–70 W, u notebooku 5–10 W. Bez odhadu ukazuje graf i náklady jen to, co je změřeno, a říká to: CPU 13 + GPU 8 = 21 W.";
+            d["uncorrectable errors +{0}"] = "neopravitelné chyby +{0}";
+            d["Uncorrectable errors: {0}"] = "Neopravitelné chyby: {0}";
             d["Unit used for every temperature LoadView shows."] = "Jednotka všech teplot, které LoadView zobrazuje.";
             d["Units"] = "Jednotka";
+            d["Unsafe shutdowns: {0}"] = "Neočekávaná vypnutí: {0}";
             d["Unticked, each monitor layout and resolution remembers its own choice, just as it remembers its own window position."] = "Nezaškrtnuto: každé uspořádání monitorů a rozlišení si pamatuje vlastní volbu, stejně jako vlastní pozici okna.";
             d["Update now"] = "Aktualizovat";
             d["Update now downloads the new LoadView.exe from GitHub, checks it against the checksum GitHub publishes for it, replaces this one and restarts LoadView. Your settings stay. With the sensor driver or TOP NET on, Windows asks for administrator permission once for the new version."] = "Aktualizovat stáhne nový LoadView.exe z GitHubu, ověří ho podle kontrolního součtu, který k němu GitHub zveřejňuje, nahradí jím tento a LoadView restartuje. Nastavení zůstane. Se zapnutým ovladačem senzorů nebo TOP NET se Windows u nové verze jednou zeptá na oprávnění správce.";
@@ -471,8 +510,11 @@ namespace LoadView
             d["waiting for the taskbar"] = "čeká na hlavní panel";
             d["Wake it to read it"] = "Budit kvůli měření";
             d["WAN refresh (s)"] = "Obnova WAN (s)";
+            d["Warning: {0}"] = "Varování: {0}";
             d["Watched at the temperatures set under \"{0}\" on the {1} page: {2}."] = "Hlídají se teploty nastavené v části „{0}“ na stránce {1}: {2}.";
             d["Watts as the hardware measures them, with no driver or administrator rights. The section stays hidden when this PC has none of them."] = "Watty tak, jak je měří samotný hardware, bez ovladače a bez práv správce. Když tento počítač nemá nic z toho, sekce zůstane skrytá.";
+            d["wear {0}"] = "opotřebení {0}";
+            d["Wear: {0} of the rated endurance"] = "Opotřebení: {0} jmenovité životnosti";
             d["Weekday"] = "Den v týdnu";
             d["What a kilowatt-hour costs you, in the currency below."] = "Kolik vás stojí kilowatthodina, v měně níže.";
             d["What an hour costs at the present draw."] = "Kolik stojí hodina při současném příkonu.";
@@ -504,6 +546,8 @@ namespace LoadView
             d["Without it the CPU temperature stays blank on most laptops."] = "Bez něj zůstane teplota CPU na většině notebooků prázdná.";
             d["Write debug log"] = "Zapisovat ladicí log";
             d["Writes defaults.ini, which \"Reset to defaults\" and a fresh start use."] = "Zapíše defaults.ini, které používá „Obnovit výchozí“ i první spuštění.";
+            d["Written: {0}"] = "Zapsáno: {0}";
+            d["Written: {0}   Read: {1}"] = "Zapsáno: {0}   Přečteno: {1}";
             d["Your estimate for what no meter sees: board, memory, drives, fans, power supply losses, the monitor. Added to the graph's total too, which then shows as approximate."] = "Váš odhad toho, co žádný měřič nevidí: deska, paměti, disky, ventilátory, ztráty zdroje, monitor. Přičte se i k celku v grafu, který se pak ukáže jako přibližný.";
             d["Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup of the IP section."] = "Veřejná IP je teď jiná: třeba se připojila nebo spadla VPN. Porovnává se při každém zjišťování v sekci IP.";
             d["Your public IP is now {0} (was {1})."] = "Veřejná IP je teď {0} (předtím {1}).";
@@ -513,7 +557,12 @@ namespace LoadView
             d["{0} free"] = "volno {0}";
             d["{0} has {1} free ({2})"] = "Na {0} zbývá {1} volného místa ({2})";
             d["{0} left"] = "zbývá {0}";
+            d["{0} of its rated endurance used"] = "spotřebováno {0} jmenovité životnosti";
+            d["{0} written"] = "zapsáno {0}";
+            d["{0}: media errors rose to {1} (from {2}). Back up what matters now."] = "{0}: počet chyb média vzrostl na {1} (dříve {2}). Zálohujte hned, na čem vám záleží.";
+            d["{0}: uncorrectable errors rose to {1} (from {2}). Back up what matters now."] = "{0}: počet neopravitelných chyb vzrostl na {1} (dříve {2}). Zálohujte hned, na čem vám záleží.";
             d["{0}: {1}"] = "{0}: {1}";
+            d["{0}: {1}."] = "{0}: {1}.";
         }
     }
 }

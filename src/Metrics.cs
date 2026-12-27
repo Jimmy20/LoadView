@@ -190,6 +190,21 @@ namespace LoadView
             if (_temps != null) _temps.WantCardPower = cards;
         }
 
+        // Drive health (see DiskHealth), read by the temperature thread while this is on.
+        public bool DiskHealthWanted
+        {
+            get { return _temps != null && _temps.DiskHealthWanted; }
+            set { if (_temps != null) _temps.DiskHealthWanted = value; }
+        }
+
+        public DiskHealthReading[] DiskHealth()
+        {
+            return _temps != null ? _temps.DiskHealth() : new DiskHealthReading[0];
+        }
+
+        // Moves on with every new health reading.
+        public int DiskHealthGeneration { get { return _temps != null ? _temps.DiskHealthGeneration : 0; } }
+
         // Chipset / fan readings handed over by the elevated helper.
         public void ClearExtraSensors()
         {

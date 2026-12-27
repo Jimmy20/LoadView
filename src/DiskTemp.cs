@@ -21,6 +21,11 @@ namespace LoadView
     //    Size - InfoCount * sizeof(entry) rather than hard-coded.
     //  * Model and serial come from the same IOCTL (StorageDeviceProperty), so no WMI is involved
     //    and enumeration costs a handful of handle opens.
+    //
+    // A spinning hard disk that has spun down is left alone (see LeaveAlone): every question here -
+    // the temperature property, SMART, the health logs - is a command the disk has to spin up for, so
+    // asking every 12 s would have kept it from ever spinning down. Its tile keeps the last reading for
+    // a little while and then shows a moon, as a sleeping GPU's does. SSDs have nothing to spin.
     internal sealed class DiskTemp
     {
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
@@ -34,12 +39,18 @@ namespace LoadView
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool CloseHandle(IntPtr h);
 
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetDevicePowerState(IntPtr hDevice, out bool pfOn);
+
         private const uint IOCTL_STORAGE_QUERY_PROPERTY = 0x002D1400;
         private const uint IOCTL_STORAGE_GET_DEVICE_NUMBER = 0x002D1080;
         private const uint IOCTL_STORAGE_PREDICT_FAILURE = 0x002D1100;
         private const int FILE_DEVICE_DISK = 0x00000007;
         private const int StorageDeviceProperty = 0;
+        private const int StorageDeviceSeekPenaltyProperty = 7;
         private const int StorageDeviceTemperatureProperty = 52;
+        // A SMART status this recent from the temperature read is the health read's too (see ReadHealth).
+        private const double SmartFreshSec = 60;
         private const int TempInfoSize = 16;          // sizeof(STORAGE_TEMPERATURE_INFO)
         private const int MaxDrives = 16;
         private const uint OPEN_EXISTING = 3;
@@ -52,16 +63,37 @@ namespace LoadView
             public string Id;
             public string Label;
             public string Detail;
+            public int Bus;          // STORAGE_BUS_TYPE: which health questions it is asked (see DiskHealth)
+            public bool Spins;       // a spinning hard disk (it incurs a seek penalty)
+            public int Smart = -1;   // the SMART status the last temperature read had (1 failing, 0 not)
+            public DateTime SmartUtc = DateTime.MinValue;
+            public DiskHealthReading LastHealth;   // its health when last read, for while it is spun down
         }
 
         private List<Disk> _disks;
         private readonly List<SensorReading> _readings = new List<SensorReading>();
+        private readonly List<SensorReading> _asleep = new List<SensorReading>();
+        private string _idSig = "";
+        // Drives that report no health, logged once each rather than every 15 minutes.
+        private readonly HashSet<string> _healthLogged = new HashSet<string>(StringComparer.Ordinal);
+
+        // Moves on whenever a rescan finds a different set of drives, so the health of one that has just
+        // been attached is read then rather than at the next quarter of an hour.
+        public int Generation { get; private set; }
 
         // Enumerate once and then only occasionally: drives rarely come and go, and each probe is a
         // handle open. The caller decides how often (see TempProvider.Loop).
+        //
+        // What a drive is called and whether it spins come from Windows' own record of it (the descriptor
+        // and the seek penalty), which no command to the drive is needed for; only then is an awake drive
+        // asked for a temperature. A spun-down hard disk is not asked: one LoadView has read before stays
+        // listed (its tile turns into a moon), one it has not is looked at once it is awake - a disk that
+        // was asleep when LoadView started has no tile until then, rather than a moon for a disk that may
+        // have no sensor at all.
         public void Rescan()
         {
             List<Disk> found = new List<Disk>();
+            List<Disk> before = _disks ?? new List<Disk>();
             Dictionary<int, string> letters = DriveLetters();
 
             for (int i = 0; i < MaxDrives; i++)
@@ -70,11 +102,9 @@ namespace LoadView
                 if (h == InvalidHandle) continue;
                 try
                 {
-                    double t;
-                    if (!TryAnyTemperature(h, out t)) continue;   // no sensor at all: not worth a tile
-
                     string model, serial;
-                    Describe(h, out model, out serial);
+                    int bus;
+                    Describe(h, out model, out serial, out bus);
 
                     Disk d = new Disk();
                     d.Index = i;
@@ -82,18 +112,93 @@ namespace LoadView
                     d.Detail = model.Length > 0 ? model : "PhysicalDrive" + i;
                     string letter;
                     d.Label = letters.TryGetValue(i, out letter) ? letter : "Disk " + i;
+                    d.Bus = bus;
+                    d.Spins = Spins(h);
+                    bool known = false;
+                    foreach (Disk old in before)
+                        if (old.Id == d.Id)
+                        {
+                            d.Smart = old.Smart; d.SmartUtc = old.SmartUtc; d.LastHealth = old.LastHealth;
+                            known = true;
+                        }
+
+                    if (d.Spins && LeaveAlone(true, PowerState(h)))
+                    {
+                        if (!known) continue;   // never read: looked at once it is awake
+                    }
+                    else
+                    {
+                        double t;
+                        int smart;
+                        bool any = TryAnyTemperature(h, out t, out smart);
+                        NoteSmart(d, smart);
+                        if (!any) continue;   // no sensor at all: not worth a tile
+                    }
                     found.Add(d);
                 }
                 finally { CloseHandle(h); }
             }
             _disks = found;
+
+            StringBuilder sig = new StringBuilder();
+            foreach (Disk d in found) sig.Append(d.Id).Append('|').Append(d.Label).Append(';');
+            if (sig.ToString() != _idSig) { _idSig = sig.ToString(); Generation++; }
         }
 
-        // Current readings for the disks found by the last Rescan.
+        // Each drive's health (see DiskHealth), through the same zero-access handle as its temperature.
+        // Rarely: TempProvider asks at start and every 15 minutes. A drive that reports nothing - behind a
+        // USB bridge, or a RAID driver that does not pass the query on - is simply left out. A spun-down
+        // hard disk is not asked: its last reading stands in, marked as such, so its line and what has been
+        // told about it stay put rather than coming and going with the disk's sleep.
+        public DiskHealthReading[] ReadHealth()
+        {
+            if (_disks == null) Rescan();
+            List<DiskHealthReading> list = new List<DiskHealthReading>();
+            DateTime now = DateTime.UtcNow;
+            foreach (Disk d in _disks)
+            {
+                IntPtr h = Open(@"\\.\PhysicalDrive" + d.Index.ToString(CultureInfo.InvariantCulture));
+                if (h == InvalidHandle) continue;
+                try
+                {
+                    if (d.Spins && LeaveAlone(true, PowerState(h)))
+                    {
+                        if (d.LastHealth == null) continue;
+                        DiskHealthReading kept = d.LastHealth.Copy();
+                        kept.Asleep = true;
+                        kept.Label = d.Label;
+                        list.Add(kept);
+                        continue;
+                    }
+                    int smart = (now - d.SmartUtc).TotalSeconds < SmartFreshSec ? d.Smart : -1;
+                    int error;
+                    DiskHealthReading r = DiskHealth.Read(h, d.Bus, smart, out error);
+                    if (r == null)
+                    {
+                        d.LastHealth = null;
+                        if (_healthLogged.Add(d.Id))
+                            Log.Write("drive health: " + d.Detail + " (bus " + d.Bus.ToString(CultureInfo.InvariantCulture)
+                                + ") reports none" + (error != 0 ? ", error " + error.ToString(CultureInfo.InvariantCulture) : ""));
+                        continue;
+                    }
+                    r.Id = d.Id;
+                    r.Label = d.Label;
+                    r.Model = d.Detail;
+                    d.LastHealth = r;
+                    list.Add(r);
+                }
+                finally { CloseHandle(h); }
+            }
+            return list.ToArray();
+        }
+
+        // Current readings for the disks found by the last Rescan. A spun-down hard disk gets none, and
+        // is listed in AsleepNow instead.
         public SensorReading[] Read()
         {
             if (_disks == null) Rescan();
             _readings.Clear();
+            _asleep.Clear();
             for (int i = 0; i < _disks.Count; i++)
             {
                 Disk d = _disks[i];
@@ -101,8 +206,16 @@ namespace LoadView
                 if (h == InvalidHandle) continue;
                 try
                 {
+                    if (d.Spins && LeaveAlone(true, PowerState(h)))
+                    {
+                        _asleep.Add(SensorReading.Asleep(d.Id, d.Label, d.Detail));
+                        continue;
+                    }
                     double t;
-                    if (!TryAnyTemperature(h, out t)) continue;
+                    int smart;
+                    bool ok = TryAnyTemperature(h, out t, out smart);
+                    NoteSmart(d, smart);
+                    if (!ok) continue;
                     SensorReading r;
                     r.Id = d.Id; r.Label = d.Label; r.Detail = d.Detail;
                     r.Kind = SensorKind.Temperature; r.Value = t;
@@ -111,6 +224,69 @@ namespace LoadView
                 finally { CloseHandle(h); }
             }
             return _readings.ToArray();
+        }
+
+        // The disks the last Read left alone because they had spun down, as place-holders for their tiles.
+        public SensorReading[] AsleepNow() { return _asleep.ToArray(); }
+
+        private static void NoteSmart(Disk d, int smart)
+        {
+            if (smart < 0) return;
+            d.Smart = smart;
+            d.SmartUtc = DateTime.UtcNow;
+        }
+
+        // ---------- leaving a spun-down hard disk alone ----------
+
+        // Whether the disk is in its working state as Windows' power management sees it: 1 yes, 0 powered
+        // down, -1 cannot tell. GetDevicePowerState asks Windows, not the disk - it is the call Windows
+        // itself recommends for "would accessing it spin it up?" - so it is safe on a sleeping disk.
+        internal static int PowerState(IntPtr h)
+        {
+            try
+            {
+                bool on;
+                return GetDevicePowerState(h, out on) ? (on ? 1 : 0) : -1;
+            }
+            catch (Exception) { return -1; }
+        }
+
+        // A spinning disk that is powered down is not asked anything. An SSD is (it has nothing to spin up,
+        // and its temperature matters most when it is busiest), and so is a disk whose state cannot be told,
+        // as LoadView always did - better a reading than a tile that never comes.
+        internal static bool LeaveAlone(bool spins, int power)
+        {
+            return spins && power == 0;
+        }
+
+        // A seek penalty is what a spinning disk has and an SSD has not (DEVICE_SEEK_PENALTY_DESCRIPTOR,
+        // IncursSeekPenalty at 8). Windows answers it from what it learned of the drive when it found it.
+        // Unknown counts as not spinning: asked as before.
+        private static bool Spins(IntPtr h)
+        {
+            try
+            {
+                byte[] inb = new byte[12];
+                WriteInt(inb, 0, StorageDeviceSeekPenaltyProperty);
+                WriteInt(inb, 4, 0);
+                byte[] o = new byte[16];
+                int ret;
+                if (!DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, inb, inb.Length, o, o.Length, out ret, IntPtr.Zero)
+                    || ret < 9)
+                    return false;
+                return o[8] != 0;
+            }
+            catch (Exception) { return false; }
+        }
+
+        // For the live check: the same questions about one drive, by number, without reading it.
+        internal static bool ProbePower(int index, out bool spins, out int power)
+        {
+            spins = false; power = -1;
+            IntPtr h = Open(@"\\.\PhysicalDrive" + index.ToString(CultureInfo.InvariantCulture));
+            if (h == InvalidHandle) return false;
+            try { spins = Spins(h); power = PowerState(h); return true; }
+            finally { CloseHandle(h); }
         }
 
         private static IntPtr Open(string path)
@@ -123,10 +299,12 @@ namespace LoadView
         // Best available source, in order. The temperature property is the clean one but in practice
         // only NVMe answers it: on a desktop with two NVMe and two SATA drives, only the NVMe pair
         // produced a tile. SATA drives keep their temperature in a SMART attribute instead.
-        private static bool TryAnyTemperature(IntPtr h, out double celsius)
+        // smart: the SMART status, when the SMART path was taken and answered (else -1).
+        private static bool TryAnyTemperature(IntPtr h, out double celsius, out int smart)
         {
+            smart = -1;
             if (TryTemperature(h, out celsius)) return true;
-            return TrySmartTemperature(h, out celsius);
+            return TrySmartTemperature(h, out celsius, out smart);
         }
 
         // SMART attributes via IOCTL_STORAGE_PREDICT_FAILURE.
@@ -143,17 +321,22 @@ namespace LoadView
         private const int SmartTempAttr = 194;
         private const int SmartAirflowAttr = 190;
 
-        private static bool TrySmartTemperature(IntPtr h, out double celsius)
+        // The same answer carries the SMART status (PredictFailure), which the health read then need not
+        // ask for again (see ReadHealth).
+        private static bool TrySmartTemperature(IntPtr h, out double celsius, out int smart)
         {
             celsius = 0;
+            smart = -1;
             try
             {
                 // STORAGE_PREDICT_FAILURE { ULONG PredictFailure; BYTE VendorSpecific[512]; }
                 byte[] o = new byte[516];
                 int ret;
                 if (!DeviceIoControl(h, IOCTL_STORAGE_PREDICT_FAILURE, null, 0, o, o.Length,
-                        out ret, IntPtr.Zero) || ret < 6 + 12)
+                        out ret, IntPtr.Zero))
                     return false;
+                if (ret >= 4) smart = ReadUInt(o, 0) != 0 ? 1 : 0;
+                if (ret < 6 + 12) return false;
 
                 int table = 4 + 2;                 // past PredictFailure, past the revision word
                 double airflow = -1;
@@ -213,10 +396,11 @@ namespace LoadView
         }
 
         // Model + serial from STORAGE_DEVICE_DESCRIPTOR: offsets into the same buffer, ASCII, NUL
-        // terminated. Both may be absent, which the caller handles.
-        private static void Describe(IntPtr h, out string model, out string serial)
+        // terminated. Both may be absent, which the caller handles. And the bus the drive hangs on
+        // (BusType, at 28): NVMe, SATA, USB... - 0, unknown, when the descriptor does not say.
+        private static void Describe(IntPtr h, out string model, out string serial, out int bus)
         {
-            model = ""; serial = "";
+            model = ""; serial = ""; bus = 0;
             try
             {
                 byte[] inb = new byte[12];
@@ -232,6 +416,7 @@ namespace LoadView
                 string product = AsciiAt(o, (int)ReadUInt(o, 16), ret);
                 serial = Sanitise(AsciiAt(o, (int)ReadUInt(o, 24), ret));
                 model = (vendor + " " + product).Trim();
+                bus = (int)ReadUInt(o, 28);
             }
             catch { }
         }

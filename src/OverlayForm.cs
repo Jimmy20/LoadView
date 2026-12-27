@@ -93,6 +93,14 @@ namespace LoadView
         private readonly Func<NotifyInputs> _readNotify;
         private BatteryReading[] _allBatteries = new BatteryReading[0];   // every battery, the laptop's included
 
+        // Drive health (see DiskHealth): the latest readings and the generation they came with, and what
+        // has been seen and told of each drive across restarts - shared with the notification rules.
+        private DiskHealthMemory _diskMemory;
+        private DiskHealthReading[] _health = new DiskHealthReading[0];
+        private int _healthGen = -1;
+        private bool _healthDirty = true;   // the lines want building again: a new reading, a switch, a language
+        private int _healthLines = -1;      // how many the DRIVES section was last laid out with
+
         // Every menu item with the English text it was built from, so a language change can relabel
         // the existing menus in place instead of rebuilding them (they are shared by every panel).
         private readonly Dictionary<ToolStripItem, string> _menuText = new Dictionary<ToolStripItem, string>();
@@ -194,6 +202,8 @@ namespace LoadView
             BuildTray();
             _notifier = new Notifier(_tray);
             _readNotify = ReadNotifyInputs;
+            _diskMemory = DiskHealthMemory.ForUser();
+            _notifier.DiskMemory = _diskMemory;
             // The overlay is a tool window that is seldom the active one; without ShowAlways its hover
             // texts would only appear after a click on it.
             _tips.ShowAlways = true;
@@ -879,6 +889,9 @@ namespace LoadView
 
             _drives.LabelSize = _settings.DriveLabelSize;
             _drives.LabelBold = _settings.DriveLabelBold;
+            // Off is off: nothing read, no line and no hover text (taken away on the next tick).
+            if (_sampler != null) _sampler.DiskHealthWanted = WantDiskHealth();
+            _healthDirty = true;
 
             _topNet.Bits = !_settings.NetUnitBytes;
             foreach (ListPanel lp in new ListPanel[] { _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet })
@@ -2236,7 +2249,66 @@ namespace LoadView
             if (Notifier.WantsSensors(_settings)) n.Sensors = _sampler.Sensors();
             n.Drives = _drives.Drives ?? new DriveLine[0];
             n.WanIp = _ip.Wan ?? "";
+            if (Notifier.WantsDiskHealth(_settings)) n.Disks = _health;
             return n;
+        }
+
+        // ---------- drive health ----------
+
+        // Read while something uses it: the lines under DRIVES and the disks' tiles, or one of its
+        // notification rules. Every 15 minutes, on the temperature thread (see TempProvider.HealthPass).
+        private bool WantDiskHealth()
+        {
+            return (_settings.DiskHealthLines != DiskHealthShow.Off && (_settings.ShowDrives || _settings.ShowTemps))
+                || Notifier.WantsDiskHealth(_settings);
+        }
+
+        // Takes in a new reading when one has come (the memory sees each one once: it is what tells a rise
+        // in the error count from old news), and words the lines again when that or a setting changed. The
+        // DRIVES section is laid out again only when the number of lines changes.
+        private void RefreshDiskHealth()
+        {
+            int gen = _sampler.DiskHealthGeneration;
+            if (gen != _healthGen)
+            {
+                _healthGen = gen;
+                _health = _sampler.DiskHealth() ?? new DiskHealthReading[0];
+                if (_diskMemory != null) _diskMemory.Observe(_health, DateTime.UtcNow, Notifier.WatchesDiskErrors(_settings));
+                DiskHealth.Latest = WantDiskHealth() ? _health : null;   // for the Settings page
+                _healthDirty = true;
+            }
+            if (!_healthDirty) return;
+            _healthDirty = false;
+
+            // Only when a drive reports a problem (the default): its line, and none for the others, whose
+            // figures stay in their tiles' hover texts. A red tile label only for a fault, not for wear.
+            DateTime utc = DateTime.UtcNow;
+            DiskHealthShow mode = _settings.DiskHealthLines;
+            List<DiskHealthLine> lines = new List<DiskHealthLine>();
+            Dictionary<string, string> tips = null;
+            HashSet<string> flagged = null;
+            if (mode != DiskHealthShow.Off)
+            {
+                tips = new Dictionary<string, string>(StringComparer.Ordinal);
+                flagged = new HashSet<string>(StringComparer.Ordinal);
+                foreach (DiskHealthReading r in _health)
+                {
+                    DiskHealthLine line = DiskHealth.Line(r, _diskMemory != null ? _diskMemory.Added(r.Id, utc) : 0);
+                    if (mode == DiskHealthShow.Always || line.Level != DiskHealthLevel.Fine) lines.Add(line);
+                    tips[r.Id] = line.Tip;
+                    if (line.Level == DiskHealthLevel.Fault) flagged.Add(r.Id);
+                }
+            }
+            _drives.Health = lines.ToArray();
+            _drives.Invalidate();
+            _tempTiles.Tips = tips;
+            _tempTiles.Flagged = flagged;
+            _tempTiles.Invalidate();
+            if (lines.Count != _healthLines)
+            {
+                _healthLines = lines.Count;
+                DoLayout();
+            }
         }
 
         // ---------- tick ----------
@@ -2333,6 +2405,7 @@ namespace LoadView
             _ip.Invalidate();
 
             RefreshDrives(true);
+            RefreshDiskHealth();
 
             // After everything it watches has been read for this tick.
             DateTime nowUtc = DateTime.UtcNow;

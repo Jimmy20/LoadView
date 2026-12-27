@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
@@ -31,6 +32,10 @@ namespace LoadView
         // accurate CPU temperature's helper not starting, say. Null for none. Not drawn in a band,
         // which has no room for it (TOP NET and Settings say the same).
         public string Note;
+        // A disk's health on its tile (see DiskHealth), by sensor id: the hover text, and a red label while
+        // the drive reports a problem. Null for none - the fans, or drive health switched off.
+        public Dictionary<string, string> Tips;
+        public HashSet<string> Flagged;
 
         // > 0 while the overlay is docked at the top or bottom: the section is a band of fixed height,
         // so the tiles fill this many rows and take as many columns as they need, instead of the other
@@ -209,21 +214,30 @@ namespace LoadView
         }
 
         // The moon says "asleep" only to someone who already knows the symbol: hovering it says what
-        // is going on. Nothing for the other tiles, whose reading speaks for itself.
+        // is going on. A disk's tile says what the drive reports of its health. Nothing for the other
+        // tiles, whose reading speaks for itself.
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
             string want = "";
             SensorReading[] items = Items;
+            Dictionary<string, string> tips = Tips;
             int n = Math.Min(_tileRects.Length, items == null ? 0 : items.Length);
             for (int i = 0; i < n; i++)
-                if (items[i].IsAsleep && _tileRects[i].Contains(e.Location)) { want = AsleepTip(); break; }
+            {
+                if (!_tileRects[i].Contains(e.Location)) continue;
+                string tip;
+                if (items[i].IsAsleep) want = AsleepTip(items[i]);
+                if (tips != null && items[i].Id != null && tips.TryGetValue(items[i].Id, out tip) && !string.IsNullOrEmpty(tip))
+                    want = want.Length > 0 ? want + "\n\n" + tip : tip;
+                break;
+            }
             if (want == _tipText) return;
             _tipText = want;
             if (_tip == null)
             {
                 if (want.Length == 0) return;
-                _tip = new ToolTip();
+                _tip = NewTip();
             }
             _tip.SetToolTip(this, want);
         }
@@ -231,6 +245,13 @@ namespace LoadView
         internal static string AsleepTip()
         {
             return Lang.T("The graphics card is asleep. LoadView does not wake it just to read its temperature.");
+        }
+
+        // A hard disk's moon: it has spun down (see DiskTemp.LeaveAlone).
+        internal static string AsleepTip(SensorReading s)
+        {
+            if (s.Class != SensorClass.Disk) return AsleepTip();
+            return Lang.T("The disk has spun down. LoadView does not spin it up just to read its temperature.");
         }
 
         // Square tiles by default, not stretched to fill the row: with two sensors on a narrow overlay,
@@ -256,7 +277,9 @@ namespace LoadView
             int top = r.Top + Math.Max(1, (r.Height - lh - vh) / 2);
 
             Rectangle lr = new Rectangle(r.Left + 2, top, r.Width - 4, lh);
-            TextRenderer.DrawText(g, s.Label, lf, lr, DimColor,
+            HashSet<string> flagged = Flagged;
+            bool sick = flagged != null && s.Id != null && flagged.Contains(s.Id);
+            TextRenderer.DrawText(g, s.Label, lf, lr, sick ? HotColor : DimColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
 
             Rectangle vr = new Rectangle(r.Left + 2, top + lh, r.Width - 4, vh);

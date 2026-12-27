@@ -58,6 +58,7 @@ namespace LoadView
         private readonly Dictionary<Control, int> _builtTop = new Dictionary<Control, int>();
         private CheckBox _checkUpdates, _tilesFill, _topNet;
         private CheckBox _byApp, _windowsAsOne, _ramVerdict;
+        private ComboBox _diskHealth;
         private bool _syncingTopNet;   // the TOP NET checkbox and its row under Sections follow each other
         // A newer release to show on a page of its own, first and selected (null: no such page).
         private UpdateInfo _update;
@@ -89,7 +90,7 @@ namespace LoadView
 
         // Notifications: the master switch, then each rule's tick and number (see BuildNotifications).
         private CheckBox _notifyOn, _ruleDevice, _ruleLaptopFull, _ruleLaptopLow, _ruleHot, _ruleThrottle,
-            _ruleDrive, _ruleIp;
+            _ruleDrive, _ruleDiskHealth, _ruleDiskErrors, _ruleIp;
         private NumericUpDown _ruleDevicePct, _ruleLaptopFullPct, _ruleLaptopLowPct, _ruleHotSec,
             _ruleThrottleSec, _ruleDrivePct, _ruleDriveGb;
         private Label _ruleHotNow, _ruleIpNeeds, _notifyTestResult;
@@ -896,6 +897,17 @@ namespace LoadView
             _driveLblSize = AddNum("Label size (pt)", (int)Settings.MinSmallPt, (int)Settings.MaxSmallPt,
                 (int)_working.DriveLabelSize, "Text size of the drive labels.");
             _driveLblBold = AddCheck("Label bold", _working.DriveLabelBold, "Draw the drive labels in bold.");
+            _diskHealth = AddChoice("Drive health", new string[] { "Off", "Only when there is a problem", "Always" },
+                (int)_working.DiskHealthLines,
+                "A line under the drives for each drive that reports its health: wear, data written, hours in use. "
+                + "Hover over it, or over the drive's temperature tile, for everything the drive says. Off: nothing is "
+                + "read for the overlay.");
+            Hint("Read from the drive itself, without administrator rights, at start and then every 15 minutes, for "
+                + "the drives that have a temperature tile: NVMe drives, and SATA drives whose driver passes it on. "
+                + "Wear is the maker's estimate of the rated endurance used; 100 % means that is reached, not that "
+                + "the drive fails. Amber from 90 % wear; red when the drive reports a fault or its error count rose "
+                + "in the last week.");
+            RawHint(DiskHealthNowText(), 1);
 
             GroupHeader("Process lists");
             _topRows = AddNum("Processes shown", 1, ProcessSampler.MaxRows, _working.TopRows,
@@ -1028,6 +1040,21 @@ namespace LoadView
             };
             _panel.Controls.Add(again);
             _y += 40;
+        }
+
+        // Which drives reported their health at the overlay's last reading, and what they said - so that the
+        // figures are found here too without a line on the overlay, and so that a computer whose drives say
+        // nothing answers "why is there no line?".
+        internal static string DiskHealthNowText()
+        {
+            DiskHealthReading[] now = DiskHealth.Latest;
+            if (now == null) return Lang.T("Not read yet: it is read while this or a drive health notification is on.");
+            if (now.Length == 0) return Lang.T("None of the drives with a temperature tile reports its health to LoadView.");
+            List<string> lines = new List<string>();
+            lines.Add(Lang.T("Reporting their health now:"));
+            foreach (DiskHealthReading r in now)
+                lines.Add(Lang.F("{0}: {1}", DiskHealth.Name(r), DiskHealth.Summary(r, 0)));
+            return string.Join("\n", lines.ToArray());
         }
 
         private void TopNetToSections()
@@ -1536,6 +1563,13 @@ namespace LoadView
             // ...and short of an amount as well: 10 % of a 2 TB disk is still 200 GB.
             _ruleDriveGb = RuleSubRow("and", _working.NotifyDriveFreeGb, Settings.MinNotifyFreeGb,
                 Settings.MaxNotifyFreeGb, Lang.T("GB free"), driveTip);
+            _ruleDiskHealth = AddCheck("Drive health", _working.NotifyDiskHealth,
+                "A drive reports a problem itself - a critical warning, too few spare blocks, a predicted failure - "
+                + "or has used 90 % of its rated endurance, at two readings in a row. Each problem is told once, "
+                + "restarts included.");
+            _ruleDiskErrors = AddCheck("New drive errors", _working.NotifyDiskErrors,
+                "A drive counts more media or uncorrectable errors than when LoadView last looked: data it could not "
+                + "read back.");
             _ruleIp = AddCheck("Public IP changed", _working.NotifyIpChange,
                 "Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup "
                 + "of the IP section.");
@@ -1591,6 +1625,8 @@ namespace LoadView
             RuleEnabled(_ruleThrottle, _ruleThrottleSec, on);
             RuleEnabled(_ruleDrive, _ruleDrivePct, on);
             if (_ruleDriveGb != null && _ruleDrive != null) _ruleDriveGb.Enabled = on && _ruleDrive.Checked;
+            RuleEnabled(_ruleDiskHealth, null, on);
+            RuleEnabled(_ruleDiskErrors, null, on);
             RuleEnabled(_ruleIp, null, on);
         }
 
@@ -1947,6 +1983,7 @@ namespace LoadView
 
             _working.DriveLabelSize = (float)_driveLblSize.Value;
             _working.DriveLabelBold = _driveLblBold.Checked;
+            _working.DiskHealthLines = (DiskHealthShow)Math.Max(0, _diskHealth.SelectedIndex);
             _working.ListSize = (float)_listSize.Value;
             _working.TopRows = (int)_topRows.Value;
             _working.GroupByApp = _byApp.Checked;
@@ -1992,6 +2029,8 @@ namespace LoadView
             _working.NotifyDriveFull = _ruleDrive.Checked;
             _working.NotifyDriveFreePct = (int)_ruleDrivePct.Value;
             _working.NotifyDriveFreeGb = (int)_ruleDriveGb.Value;
+            _working.NotifyDiskHealth = _ruleDiskHealth.Checked;
+            _working.NotifyDiskErrors = _ruleDiskErrors.Checked;
             _working.NotifyIpChange = _ruleIp.Checked;
 
             _working.Theme = _theme.SelectedIndex == 1 ? ThemeMode.Dark

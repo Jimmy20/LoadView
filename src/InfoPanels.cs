@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
@@ -34,6 +35,16 @@ namespace LoadView
 
         protected int Pad() { return (int)(8 * DeviceDpi / 96f); }
         protected int LineH(Font f) { return (int)Math.Ceiling(f.GetHeight(DeviceDpi)); }
+
+        // A section's own hover texts. The overlay is seldom the active window, and without ShowAlways a
+        // hover text would only appear after a click on it; long enough to read a few lines.
+        protected static ToolTip NewTip()
+        {
+            ToolTip t = new ToolTip();
+            t.ShowAlways = true;
+            t.AutoPopDelay = 20000;
+            return t;
+        }
 
         protected static string CapShort(double gb)
         {
@@ -151,10 +162,13 @@ namespace LoadView
         }
     }
 
-    // Drives as "This PC"-style rows: label (left) + free space (right) + usage bar.
+    // Drives as "This PC"-style rows: label (left) + free space (right) + usage bar. Under them, the
+    // health lines the overlay hands over (see DiskHealth, OverlayForm.RefreshDiskHealth): dim while all
+    // is well, amber for wear, red for a fault, and everything the drive said on hover.
     internal sealed class DrivesPanel : InfoPanelBase
     {
         public DriveLine[] Drives = new DriveLine[0];
+        public DiskHealthLine[] Health = new DiskHealthLine[0];
         public int HeaderPx = 18;
         public int DriveRowPx = 30;
         public Color Accent = Color.FromArgb(0x4F, 0x8C, 0xFF);
@@ -167,6 +181,12 @@ namespace LoadView
         private Font _hdr, _lbl;
         private float _bLblSize;
         private bool _bLblBold;
+
+        // The health lines last drawn and where, for their hover texts.
+        private DiskHealthLine[] _shown = new DiskHealthLine[0];
+        private Rectangle[] _healthRects = new Rectangle[0];
+        private ToolTip _tip;
+        private string _tipText = "";
 
         private Font HeaderFont()
         {
@@ -185,13 +205,43 @@ namespace LoadView
             return _lbl;
         }
 
+        // The health lines' text: the labels' size, never bold - Label bold is for the drives themselves,
+        // and a line that is only remarking on them should not shout louder than they do.
+        private Font _health;
+        private float _bHealthSize;
+
+        private Font HealthFont()
+        {
+            if (_health == null || _bHealthSize != LabelSize)
+            {
+                if (_health != null) _health.Dispose();
+                _health = new Font(Font.FontFamily, LabelSize, FontStyle.Regular);
+                _bHealthSize = LabelSize;
+            }
+            return _health;
+        }
+
         protected override void OnFontChanged(EventArgs e)
         {
             base.OnFontChanged(e);
             if (_hdr != null) { _hdr.Dispose(); _hdr = null; }
         }
 
-        public int ContentHeight(int driveCount) { return HeaderPx + driveCount * DriveRowPx; }
+        // The health lines drawn: all of them stacked; docked in a band, where each takes a whole drive
+        // slot and the band has no room to spare, only those of drives with a problem.
+        private DiskHealthLine[] ShownHealth(bool band)
+        {
+            DiskHealthLine[] all = Health ?? new DiskHealthLine[0];
+            if (!band) return all;
+            List<DiskHealthLine> some = new List<DiskHealthLine>();
+            foreach (DiskHealthLine l in all) if (l.Level != DiskHealthLevel.Fine) some.Add(l);
+            return some.Count == all.Length ? all : some.ToArray();
+        }
+
+        // A health line: one line of text and a little air, much less than a drive row.
+        public int HealthRowPx() { return LineH(HealthFont()) + Math.Max(2, (int)(4 * DeviceDpi / 96f)); }
+
+        public int ContentHeight(int driveCount) { return HeaderPx + driveCount * DriveRowPx + ShownHealth(false).Length * HealthRowPx(); }
 
         // Docked at the top or bottom the section is a band of fixed height: drives flow into columns
         // of RowsPerColumn, each ColumnWidth wide. 0 = one column as wide as the panel (stacked).
@@ -199,11 +249,13 @@ namespace LoadView
         public int ColumnWidth;
 
         // The width needed in a band of this height, with columns of colW (and switches to band mode).
+        // A health line takes a drive row's place there, so the columns stay even.
         public int BandWidth(int height, int driveCount, int colW)
         {
             RowsPerColumn = Math.Max(1, (height - HeaderPx) / Math.Max(1, DriveRowPx));
             ColumnWidth = colW;
-            int cols = driveCount <= 0 ? 1 : (driveCount + RowsPerColumn - 1) / RowsPerColumn;
+            int slots = driveCount + ShownHealth(true).Length;
+            int cols = slots <= 0 ? 1 : (slots + RowsPerColumn - 1) / RowsPerColumn;
             return cols * colW;
         }
 
@@ -262,11 +314,93 @@ namespace LoadView
                 using (Pen bp = new Pen(Theme.BarEdge))
                     g.DrawRectangle(bp, track.X, track.Y, track.Width - 1, track.Height - 1);
             }
+
+            // The health lines: stacked, one under another below the last drive; in a band, each in the
+            // next drive slot, centred in it.
+            DiskHealthLine[] hl = ShownHealth(band);
+            _shown = hl;
+            if (_healthRects.Length != hl.Length) _healthRects = new Rectangle[hl.Length];
+            int hrow = HealthRowPx();
+            Font hf = HealthFont();
+            for (int j = 0; j < hl.Length; j++)
+            {
+                Rectangle r;
+                if (band)
+                {
+                    int k = d.Length + j;
+                    r = new Rectangle((k / perCol) * colW + pad,
+                        HeaderPx + (k % perCol) * DriveRowPx + Math.Max(0, (DriveRowPx - hrow) / 2), contentW, hrow);
+                }
+                else r = new Rectangle(pad, HeaderPx + d.Length * DriveRowPx + j * hrow, contentW, hrow);
+                _healthRects[j] = r;
+                DrawHealth(g, hl[j], r, hf);
+            }
+        }
+
+        // "C:  wear 22 %" at the left - dim, amber for wear past 90 %, red for a fault the drive reports or
+        // errors that have just risen - and at the right as many of the details as fit beside it:
+        // "51.7 TB written  ·  3 210 h", then fewer, then none.
+        private const TextFormatFlags HealthFlags = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
+
+        private void DrawHealth(Graphics g, DiskHealthLine line, Rectangle r, Font f)
+        {
+            const TextFormatFlags flags = HealthFlags;
+            string left = line.Left ?? "";
+            int gap = Math.Max(6, LineH(f) / 2);
+            int rightW;
+            string right = FitRight(g, line, f, r.Width, gap, out rightW);
+            int leftRoom = right == null ? r.Width : r.Width - rightW - gap;
+            Color ink = line.Level == DiskHealthLevel.Fault ? NearFull
+                : (line.Level == DiskHealthLevel.Worn ? Theme.Warn : DimColor);
+            TextRenderer.DrawText(g, left, f, new Rectangle(r.X, r.Y, Math.Max(0, leftRoom), r.Height),
+                ink, flags | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            if (right != null)
+                TextRenderer.DrawText(g, right, f, new Rectangle(r.Right - rightW, r.Y, rightW, r.Height), DimColor,
+                    flags | TextFormatFlags.Right);
+        }
+
+        // The longest of the line's details that fits beside the whole left part; null when none does.
+        internal static string FitRight(Graphics g, DiskHealthLine line, Font f, int width, int gap, out int rightW)
+        {
+            rightW = 0;
+            if (line.Right == null) return null;
+            int leftW = TextRenderer.MeasureText(g, line.Left ?? "", f, Size.Empty, HealthFlags).Width;
+            foreach (string cand in line.Right)
+            {
+                int w = TextRenderer.MeasureText(g, cand, f, Size.Empty, HealthFlags).Width;
+                if (leftW + gap + w <= width) { rightW = w; return cand; }
+            }
+            return null;
+        }
+
+        // A health line's hover text: everything the drive reported.
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            string want = "";
+            DiskHealthLine[] hl = _shown;
+            int n = Math.Min(_healthRects.Length, hl == null ? 0 : hl.Length);
+            for (int i = 0; i < n; i++)
+                if (_healthRects[i].Contains(e.Location)) { want = hl[i].Tip ?? ""; break; }
+            if (want == _tipText) return;
+            _tipText = want;
+            if (_tip == null)
+            {
+                if (want.Length == 0) return;
+                _tip = NewTip();
+            }
+            _tip.SetToolTip(this, want);
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { if (_hdr != null) _hdr.Dispose(); if (_lbl != null) _lbl.Dispose(); }
+            if (disposing)
+            {
+                if (_hdr != null) _hdr.Dispose();
+                if (_lbl != null) _lbl.Dispose();
+                if (_health != null) _health.Dispose();
+                if (_tip != null) _tip.Dispose();
+            }
             base.Dispose(disposing);
         }
     }

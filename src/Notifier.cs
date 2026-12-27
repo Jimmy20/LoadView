@@ -39,6 +39,9 @@ namespace LoadView
         public bool Warning;        // something to act on, rather than news
         public bool Event;          // news, with no condition behind it that could stop being true
         public DateTime QueuedUtc;
+        // A balloon as handed out by AlertEngine.Next: the keys of every notice it carries, so that what
+        // a rule remembers about having told something is written only once it really has been.
+        public string[] ShownKeys;
     }
 
     // The timing every rule shares, kept apart from Windows so that it can be tested with a clock made
@@ -256,6 +259,8 @@ namespace LoadView
             shown.Key = batch[0].Key;
             shown.Title = batch[0].Title;
             shown.QueuedUtc = batch[0].QueuedUtc;
+            shown.ShownKeys = new string[batch.Count];
+            for (int i = 0; i < batch.Count; i++) shown.ShownKeys[i] = batch[i].Key;
             StringBuilder text = new StringBuilder();
             foreach (Notice n in batch)
             {
@@ -312,10 +317,12 @@ namespace LoadView
         public SensorReading[] Sensors = new SensorReading[0];
         public DriveLine[] Drives = new DriveLine[0];
         public string WanIp = "";                                   // "" = lookups off, "—" = the last one failed
+        public DiskHealthReading[] Disks = new DiskHealthReading[0];   // each drive's health, at its last reading
     }
 
     // LoadView's notifications: rules over the readings the overlay already has - nothing is read for
-    // them that would not be read anyway, but for the laptop's own battery when a rule about it is on -
+    // them that would not be read anyway, but for the laptop's own battery and the drives' health (every
+    // 15 minutes) when a rule about them is on -
     // told as a balloon from its tray icon, which Windows 10 and 11 show as an ordinary notification
     // (and file in the notification centre, and hold back while Do not disturb is on).
     //
@@ -357,6 +364,11 @@ namespace LoadView
         private static readonly AlertTiming DeviceTiming = new AlertTiming(60, 60, 3600);
         private static readonly AlertTiming LaptopTiming = new AlertTiming(10, 60, 1800);
         private static readonly AlertTiming DriveTiming = new AlertTiming(60, 60, 12 * 3600);
+        // A drive's health is read every 15 minutes, so both its rules hold for a little longer than that:
+        // two readings in a row have to agree before anything is told. A problem is not told again for
+        // half a day; an error count that keeps rising, after six hours at the soonest, with the total by then.
+        private static readonly AlertTiming DiskTiming = new AlertTiming(DiskHealth.EverySec + 60, 60, 12 * 3600);
+        private static readonly AlertTiming DiskErrorsTiming = new AlertTiming(DiskHealth.EverySec + 60, 60, 6 * 3600);
         private const double HotReArmSec = 300, HotCooldownSec = 1800;
         private const double ThrottleReArmSec = 120, ThrottleCooldownSec = 1800;
         private const double IpCooldownSec = 60;
@@ -395,10 +407,22 @@ namespace LoadView
         private DateTime _throttleUtc = DateTime.MinValue;
         private bool _throttleSeen;           // limited at any moment since the last look
         private string _throttleDetail;
+        // The error count each waiting "more errors" notice counts up from, by drive id (see DiskErrors).
+        private readonly Dictionary<string, long> _errorsFrom = new Dictionary<string, long>(StringComparer.Ordinal);
+        // The set of problems each drive's were last judged as (see DiskProblems), by drive id.
+        private readonly Dictionary<string, string> _diskSigs = new Dictionary<string, string>(StringComparer.Ordinal);
+        // What to remember once a notice has really gone out, by notice key (see Release): a notice held
+        // through a game and then dropped, or LoadView closed before it could show it, is still news.
+        private readonly Dictionary<string, Action> _onShown = new Dictionary<string, Action>(StringComparer.Ordinal);
 
         public Notifier(NotifyIcon tray) { _tray = tray; }
 
         internal AlertEngine Engine { get { return _engine; } }
+
+        // What has been told about each drive's health, kept across restarts (see DiskHealthMemory). The
+        // overlay hands in the one it also feeds the readings to; on its own, a Notifier remembers only
+        // for as long as it lives.
+        internal DiskHealthMemory DiskMemory = new DiskHealthMemory(null);
 
         // The last balloon handed to Windows (for the tests, which have no tray icon).
         internal Notice LastShown { get; private set; }
@@ -426,6 +450,18 @@ namespace LoadView
             return s.NotifyOn;
         }
 
+        // The drive health rules need the drives' health read even with no health line shown.
+        internal static bool WantsDiskHealth(Settings s)
+        {
+            return s.NotifyOn && (s.NotifyDiskHealth || s.NotifyDiskErrors);
+        }
+
+        // New drive errors is watching: a rise is kept until it is told (see DiskHealthMemory.Observe).
+        internal static bool WatchesDiskErrors(Settings s)
+        {
+            return s.NotifyOn && s.NotifyDiskErrors;
+        }
+
         // From the overlay's tick. read() gathers the inputs, and is only called when the rules are
         // due a look.
         public void Tick(Settings s, DateTime now, Func<NotifyInputs> read)
@@ -434,6 +470,7 @@ namespace LoadView
             if (!s.NotifyOn)
             {
                 _engine.Clear();
+                _onShown.Clear();  // nothing waiting was told
                 _toldWan = null;   // switched on again later, the IP then is the one to compare with
                 return;
             }
@@ -469,6 +506,8 @@ namespace LoadView
             if (s.NotifyHot && n.Sensors != null) Temperatures(s, n.Sensors, now);
             if (s.NotifyThrottle) Throttle(s, now);
             if (s.NotifyDriveFull && n.Drives != null) Drives(s, n.Drives, now);
+            if (s.NotifyDiskHealth && n.Disks != null) DiskProblems(n.Disks, now);
+            if (s.NotifyDiskErrors && n.Disks != null) DiskErrors(n.Disks, now);
             WanIp(s, n.WanIp, now);
             _engine.EndPass(now);
         }
@@ -601,6 +640,76 @@ namespace LoadView
             }
         }
 
+        // What a drive reports wrong with itself (see DiskHealth.Issues), or 90 % of its rated endurance
+        // used. Told once per problem, and "once" outlives LoadView: what has been told is remembered in
+        // DiskMemory, so a worn drive is not news again at every logon - a new problem on top of it is, and
+        // so is the same one coming back after the drive had none. The key carries the set of problems, so
+        // a worse set is a new condition rather than one the engine has already told.
+        //
+        // A reading that lacks a figure (the SMART status did not answer this time, say) changes nothing
+        // about the problem judged on it: the problem stands as it was, told or not. Only a reading that
+        // says the figure is fine again ends it.
+        private void DiskProblems(DiskHealthReading[] disks, DateTime now)
+        {
+            foreach (DiskHealthReading d in disks)
+            {
+                if (d == null || string.IsNullOrEmpty(d.Id)) continue;
+                string id = d.Id;
+                string last;
+                _diskSigs.TryGetValue(id, out last);
+                string sig = LoadView.DiskHealth.SignatureOf(d, last);
+                string told = DiskMemory.Warned(id);
+                string still = LoadView.DiskHealth.Without(d, told);
+                if (still != told) { DiskMemory.SetWarned(id, still); told = still; }
+                if (sig.Length == 0)
+                {
+                    // Over, by the drive's own figures - once the engine has seen it clearly over too, a
+                    // return is news. The set it was is kept for that, and judged clear on every look.
+                    if (!string.IsNullOrEmpty(last)) Judge(DiskKey(id, last), AlertLevel.Clear, DiskTiming, now);
+                    continue;
+                }
+                _diskSigs[id] = sig;
+                string key = DiskKey(id, sig);
+                // Already told (now or before a restart) is Between: no notice, and nothing re-armed.
+                AlertLevel l = !LoadView.DiskHealth.Covers(told, sig) || _engine.IsWaiting(key)
+                    ? AlertLevel.Active : AlertLevel.Between;
+                Say say = Judge(key, l, DiskTiming, now);
+                if (say == Say.Nothing) continue;
+                string problems = sig;   // what the notice tells, remembered once it has told it
+                _onShown[key] = delegate { DiskMemory.SetWarned(id, LoadView.DiskHealth.Union(DiskMemory.Warned(id), problems)); };
+                Tell(say, key, "Drive health", LoadView.DiskHealth.WarningText(d), true, now);
+            }
+        }
+
+        private static string DiskKey(string id, string sig) { return "health:" + id + ":" + sig; }
+
+        // A drive counts more media errors (NVMe) or uncorrectable errors (SATA) than when this was last
+        // told - each one is data it could not read back. The count told is remembered in DiskMemory, so a
+        // restart does not report the same errors again; one that keeps rising is told again after the
+        // cooldown, from where the last notice left off.
+        private void DiskErrors(DiskHealthReading[] disks, DateTime now)
+        {
+            foreach (DiskHealthReading d in disks)
+            {
+                if (d == null || string.IsNullOrEmpty(d.Id)) continue;
+                string id = d.Id;
+                string key = "errors:" + id;
+                bool waiting = _engine.IsWaiting(key);
+                // No count in this reading: a notice already waiting keeps waiting, nothing else happens.
+                if (d.Errors < 0) { if (waiting) Judge(key, AlertLevel.Between, DiskErrorsTiming, now); continue; }
+                long told = DiskMemory.Told(id);
+                if (told < 0) continue;   // not seen by the memory yet: what it has is history
+                AlertLevel l = d.Errors > told || waiting ? AlertLevel.Active : AlertLevel.Clear;
+                Say say = Judge(key, l, DiskErrorsTiming, now);
+                if (say == Say.Nothing) continue;
+                long from;
+                if (say == Say.New || !_errorsFrom.TryGetValue(id, out from)) { from = told; _errorsFrom[id] = told; }
+                long count = d.Errors;   // what the notice says, remembered once it has said it
+                _onShown[key] = delegate { if (DiskMemory.Told(id) < count) DiskMemory.SetTold(id, count); };
+                Tell(say, key, "Drive health", LoadView.DiskHealth.ErrorsText(d, from), true, now);
+            }
+        }
+
         // Followed whether the rule is on or not, so switching it on does not report a change from long
         // ago - but not in the grace period: after a sleep the lookup is stale or failing for a while,
         // and the IP from before it is the one to compare the next good one with. A failed lookup is no
@@ -682,9 +791,26 @@ namespace LoadView
                 Log.Write("notifications held: Windows reports state " + state.ToString(CultureInfo.InvariantCulture)
                     + " (" + StateName(state) + ")");
             _heldState = allowed ? 0 : state;
-            Notice n = _engine.Next(now, allowed);
-            if (n != null) Show(n);
-            else if (!allowed) _askAgainUtc = now.AddSeconds(AskAgainSec);
+            Notice n = Release(now, allowed);
+            if (n == null && !allowed) _askAgainUtc = now.AddSeconds(AskAgainSec);
+        }
+
+        // The next balloon, shown - and only then is what its rules wanted remembered about having told it
+        // (see _onShown). Pump's step; tests call it in its place.
+        internal Notice Release(DateTime now, bool windowsAllows)
+        {
+            Notice n = _engine.Next(now, windowsAllows);
+            if (n == null) return null;
+            Show(n);
+            if (n.ShownKeys != null)
+                foreach (string key in n.ShownKeys)
+                {
+                    Action done;
+                    if (key == null || !_onShown.TryGetValue(key, out done)) continue;
+                    _onShown.Remove(key);
+                    done();
+                }
+            return n;
         }
 
         // "Send a test notification" in Settings: shown at once, whatever the rules and Windows' state,

@@ -87,6 +87,18 @@ namespace LoadView
         // held per sensor rather than as one array that every poll replaces wholesale — see SensorHold.
         private readonly SensorHold _diskHold = new SensorHold();
         private readonly SensorHold _extraHold = new SensorHold();
+        // Hard disks spun down at the last disk pass (see DiskTemp), as place-holders: their tiles show a
+        // moon once the last real reading has gone stale. Under _lock.
+        private SensorReading[] _disksAsleep = new SensorReading[0];
+
+        // Drive health (see DiskHealth): read on this thread, through DiskTemp's drives and handles, at
+        // start and then every 15 minutes - and only while something wants it. Handed over as a whole array
+        // with a generation number, so the overlay sees a new reading without comparing them.
+        private volatile bool _healthWanted;
+        private DateTime _healthUtc = DateTime.MinValue;   // this thread only: the last read (MinValue: none)
+        private int _healthDiskGen = -1;                   // this thread only: DiskTemp.Generation at that read
+        private DiskHealthReading[] _health = new DiskHealthReading[0];   // under _lock
+        private int _healthGen;                                          // under _lock
 
         // A poll that misses a sensor is not the same as that sensor being gone, and treating the two
         // alike is what made a tile vanish for a few seconds now and then: the driver helper reports a
@@ -127,12 +139,48 @@ namespace LoadView
 
             public void Clear() { _items.Clear(); }
 
-            public void AppendFresh(List<SensorReading> into, double maxAgeSec)
+            // asleep: sensors on a device left alone on purpose (a spun-down hard disk). Their last reading
+            // is not dropped once stale but kept as the tile's place: with withAsleep it stands there as a
+            // place-holder (a moon), until a real reading takes the place back. One asleep from the start,
+            // never read, goes at the end.
+            public void AppendFresh(List<SensorReading> into, double maxAgeSec, SensorReading[] asleep = null,
+                bool withAsleep = false)
             {
                 DateTime now = DateTime.UtcNow;
                 for (int i = _items.Count - 1; i >= 0; i--)
-                    if ((now - _items[i].SeenUtc).TotalSeconds >= maxAgeSec) _items.RemoveAt(i);
-                for (int i = 0; i < _items.Count; i++) into.Add(_items[i].Reading);
+                    if ((now - _items[i].SeenUtc).TotalSeconds >= maxAgeSec && !Has(asleep, _items[i].Reading.Id))
+                        _items.RemoveAt(i);
+                for (int i = 0; i < _items.Count; i++)
+                {
+                    SensorReading r = _items[i].Reading;
+                    if ((now - _items[i].SeenUtc).TotalSeconds < maxAgeSec) into.Add(r);
+                    else if (withAsleep) into.Add(SensorReading.Asleep(r.Id, r.Label, r.Detail));
+                }
+                if (!withAsleep || asleep == null) return;
+                foreach (SensorReading a in asleep)
+                {
+                    bool placed = false;
+                    foreach (SensorReading r in into) if (r.Id == a.Id) { placed = true; break; }
+                    if (!placed) into.Add(a);
+                }
+            }
+
+            private static bool Has(SensorReading[] list, string id)
+            {
+                if (list == null) return false;
+                foreach (SensorReading r in list) if (r.Id == id) return true;
+                return false;
+            }
+
+            // Tests make every reading this much older, rather than wait for it.
+            internal void AgeForTest(double sec)
+            {
+                for (int i = 0; i < _items.Count; i++)
+                {
+                    Held h = _items[i];
+                    h.SeenUtc = h.SeenUtc.AddSeconds(-sec);
+                    _items[i] = h;
+                }
             }
         }
 
@@ -249,13 +297,16 @@ namespace LoadView
                 // Disks move slowly and each reading is a handle open plus an IOCTL, so once every
                 // ~12 s is plenty; the drive list itself is re-enumerated every ~5 minutes so a
                 // newly attached drive still shows up without paying for it on every pass.
-                SensorReading[] disks = null;
+                SensorReading[] disks = null, disksAsleep = null;
                 try
                 {
                     if (pass % 100 == 0) _disk.Rescan();
-                    if (pass % 4 == 0) disks = _disk.Read();
+                    if (pass % 4 == 0) { disks = _disk.Read(); disksAsleep = _disk.AsleepNow(); }
                 }
                 catch (Exception ex) { Log.Write("disk temperature", ex); }
+
+                try { HealthPass(DateTime.UtcNow); }
+                catch (Exception ex) { Log.Write("drive health", ex); }
 
                 lock (_lock)
                 {
@@ -264,10 +315,51 @@ namespace LoadView
                     _gpuAsleep = asleep;
                     StoreCard(cardOk, cardW);
                     if (disks != null) _diskHold.Merge(disks);
+                    if (disksAsleep != null) _disksAsleep = disksAsleep;
                 }
                 pass++;
                 for (int i = 0; i < 30 && !_stop; i++) Thread.Sleep(100); // ~3 s
             }
+        }
+
+        // Settings -> Drives -> Drive health, or one of its notification rules (see OverlayForm.WantDiskHealth).
+        // Off hands over an empty list on the next pass, and nothing is read until it is on again.
+        public bool DiskHealthWanted
+        {
+            get { return _healthWanted; }
+            set { _healthWanted = value; }
+        }
+
+        public DiskHealthReading[] DiskHealth() { lock (_lock) return _health; }
+        public int DiskHealthGeneration { get { lock (_lock) return _healthGen; } }
+
+        // One pass's share of the health: due at the first pass that wants it, every 15 minutes after, at
+        // once when a rescan found a different set of drives, and after a jump of the clock (a resume from
+        // hibernation reads again, which is what it should do anyway).
+        internal void HealthPass(DateTime now)
+        {
+            if (!_healthWanted)
+            {
+                if (_healthUtc == DateTime.MinValue) return;
+                _healthUtc = DateTime.MinValue;
+                PublishHealth(new DiskHealthReading[0]);
+                return;
+            }
+            bool due = _healthUtc == DateTime.MinValue || now < _healthUtc
+                || (now - _healthUtc).TotalSeconds >= LoadView.DiskHealth.EverySec
+                || _disk.Generation != _healthDiskGen;
+            if (!due) return;
+            _healthUtc = now;
+            _healthDiskGen = _disk.Generation;
+            PublishHealth(ReadHealthForTest != null ? ReadHealthForTest() : _disk.ReadHealth());
+        }
+
+        // Tests stand in for the drives here, so the timing can be checked without asking a real one.
+        internal Func<DiskHealthReading[]> ReadHealthForTest;
+
+        private void PublishHealth(DiskHealthReading[] readings)
+        {
+            lock (_lock) { _health = readings; _healthGen++; }
         }
 
         // Everything readable right now, as tiles want it: the CPU (the driver helper's value when
@@ -278,8 +370,9 @@ namespace LoadView
 
         // withAsleep: the temperature tiles and their list in Settings also get a place-holder for a
         // GPU that is asleep (SensorReading.Asleep), so its tile keeps its place, with a moon, rather
-        // than leaving and coming back every time the laptop switches the GPU off and on. Nothing
-        // else ever sees one: the taskbar meter, for one, leaves a missing reading out.
+        // than leaving and coming back every time the laptop switches the GPU off and on - and the same
+        // for a hard disk that has spun down, once its last reading has gone stale. Nothing else ever
+        // sees one: the taskbar meter, for one, leaves a missing reading out.
         public SensorReading[] Sensors(bool withAsleep)
         {
             List<SensorReading> list = _sensorBuf;
@@ -292,11 +385,24 @@ namespace LoadView
             else if (withAsleep && gpuAsleep) list.Add(SensorReading.Asleep("gpu", "GPU", "Graphics processor"));
             lock (_lock)
             {
-                _diskHold.AppendFresh(list, ExtMaxAgeSec);
+                _diskHold.AppendFresh(list, ExtMaxAgeSec, _disksAsleep, withAsleep);
                 _extraHold.AppendFresh(list, ExtMaxAgeSec);
             }
             return list.ToArray();
         }
+
+        // Tests stand in for a disk pass: what it read, and which disks it left alone because they slept;
+        // and let the disk readings age.
+        internal void DiskPassForTest(SensorReading[] readings, SensorReading[] asleep)
+        {
+            lock (_lock)
+            {
+                if (readings != null) _diskHold.Merge(readings);
+                if (asleep != null) _disksAsleep = asleep;
+            }
+        }
+
+        internal void AgeDisksForTest(double sec) { lock (_lock) _diskHold.AgeForTest(sec); }
 
         // Readings pushed in from the elevated helper (chipset, fans).
         //

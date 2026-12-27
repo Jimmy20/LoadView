@@ -140,6 +140,12 @@ namespace LoadView
         // drives
         public float DriveLabelSize = 9f;
         public bool DriveLabelBold = false;
+        // The health line of each drive that reports one, under DRIVES (see DiskHealth). Only when a drive
+        // reports a problem by default: a healthy drive costs no room on the overlay - its figures are in
+        // the hover text of its temperature tile and on the Drives & processes page - while a drive in
+        // trouble, or worn, cannot go unnoticed. Always is a line for every such drive; Off reads nothing
+        // for the overlay (a notification rule still can).
+        public DiskHealthShow DiskHealthLines = DiskHealthShow.Problems;
 
         // process lists / IP / net-totals text size
         public float ListSize = 11f;
@@ -259,7 +265,8 @@ namespace LoadView
         // does not read already. The laptop rules are off because the charge limit is a habit only
         // some people want and Windows already warns about a low battery; a changed public IP is news
         // only to someone who watches it (a VPN user). CPU throttling is on, but its rule only exists
-        // while something feeds it the reading.
+        // while something feeds it the reading. The drive health rules are on: a drive about to fail is
+        // the one warning nobody wants to have missed, and each problem is told once, restarts included.
         public bool NotifyOn = true;
         public bool NotifyDeviceBattery = true;
         public int NotifyDeviceBatteryPct = 15;      // told below this
@@ -275,6 +282,8 @@ namespace LoadView
         public bool NotifyIpChange = false;
         public bool NotifyThrottle = true;
         public int NotifyThrottleSec = 60;
+        public bool NotifyDiskHealth = true;         // a drive reports a problem itself, or 90 % wear
+        public bool NotifyDiskErrors = true;         // a drive counts more media / uncorrectable errors
 
         // section visibility
         public bool ShowClock = true;
@@ -541,6 +550,7 @@ namespace LoadView
 
             s.DriveLabelSize = GetFloat(kv, "drivelabelsize", s.DriveLabelSize);
             s.DriveLabelBold = GetBool(kv, "drivelabelbold", s.DriveLabelBold);
+            s.DiskHealthLines = ParseDiskHealth(GetString(kv, "diskhealth", null), s.DiskHealthLines);
             s.ListSize = GetFloat(kv, "listsize", s.ListSize);
             s.TopRows = GetInt(kv, "toprows", s.TopRows);
             s.GroupByApp = GetBool(kv, "groupbyapp", s.GroupByApp);
@@ -629,6 +639,8 @@ namespace LoadView
             s.NotifyIpChange = GetBool(kv, "notifyipchange", s.NotifyIpChange);
             s.NotifyThrottle = GetBool(kv, "notifythrottle", s.NotifyThrottle);
             s.NotifyThrottleSec = GetInt(kv, "notifythrottlesec", s.NotifyThrottleSec);
+            s.NotifyDiskHealth = GetBool(kv, "notifydiskhealth", s.NotifyDiskHealth);
+            s.NotifyDiskErrors = GetBool(kv, "notifydiskerrors", s.NotifyDiskErrors);
 
             foreach (string key in AllSections)
                 s.SetShow(key, GetBool(kv, "show_" + key, s.GetShow(key)));
@@ -820,6 +832,7 @@ namespace LoadView
 
                 l.Add("drivelabelsize=" + F(DriveLabelSize));
                 l.Add("drivelabelbold=" + B(DriveLabelBold));
+                l.Add("diskhealth=" + DiskHealthName(DiskHealthLines));
                 l.Add("listsize=" + F(ListSize));
                 l.Add("toprows=" + TopRows.ToString(CultureInfo.InvariantCulture));
                 l.Add("groupbyapp=" + B(GroupByApp));
@@ -899,6 +912,8 @@ namespace LoadView
                 l.Add("notifyipchange=" + B(NotifyIpChange));
                 l.Add("notifythrottle=" + B(NotifyThrottle));
                 l.Add("notifythrottlesec=" + NotifyThrottleSec.ToString(CultureInfo.InvariantCulture));
+                l.Add("notifydiskhealth=" + B(NotifyDiskHealth));
+                l.Add("notifydiskerrors=" + B(NotifyDiskErrors));
 
                 foreach (string key in AllSections)
                     l.Add("show_" + key + "=" + B(GetShow(key)));
@@ -989,6 +1004,23 @@ namespace LoadView
             if (p == MeterPosition.Tray) return "tray";
             if (p == MeterPosition.Left) return "left";
             return "auto";
+        }
+
+        // "off" / "problems" / "always"; anything else keeps the default.
+        private static DiskHealthShow ParseDiskHealth(string s, DiskHealthShow def)
+        {
+            string v = (s ?? "").Trim().ToLowerInvariant();
+            if (v == "off") return DiskHealthShow.Off;
+            if (v == "problems") return DiskHealthShow.Problems;
+            if (v == "always") return DiskHealthShow.Always;
+            return def;
+        }
+
+        private static string DiskHealthName(DiskHealthShow d)
+        {
+            if (d == DiskHealthShow.Off) return "off";
+            if (d == DiskHealthShow.Always) return "always";
+            return "problems";
         }
 
         // The meter's readings: known keys only, each once, in the saved order. No key at all (a file
