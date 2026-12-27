@@ -11,6 +11,10 @@ namespace LoadView
         public bool RamValid;  public double RamPercent; public double RamUsedBytes; public double RamTotalBytes;
         public bool DiskValid; public double DiskPercent; public double DiskReadBps; public double DiskWriteBps;
         public bool NetValid;  public double NetDownBps;  public double NetUpBps;
+        // For "is the RAM enough?" (see RamVerdict): pages read back from disk to resolve hard faults,
+        // and the commit charge against its limit (the memory plus the page file).
+        public bool PagesInValid; public double PagesInPerSec;
+        public double CommitUsedBytes; public double CommitLimitBytes;
         // Temperatures deliberately absent: they are sensors, not metrics, and they reach the overlay
         // through TempProvider.Sensors() for the tile section.
     }
@@ -46,6 +50,7 @@ namespace LoadView
         private readonly IntPtr _netSent;
         private readonly IntPtr _gpu;
         private readonly IntPtr _thermal;
+        private readonly IntPtr _pagesIn;
         private int _pdhTempTick;
         private readonly TempProvider _temps;
 
@@ -76,6 +81,10 @@ namespace LoadView
             // Vendor-neutral GPU utilization (NVIDIA / AMD / Intel) — the same counter
             // Task Manager uses.
             _gpu = _q.AddCounter(@"\GPU Engine(*)\Utilization Percentage");
+
+            // Hard faults resolved from disk, for the RAM verdict. One more counter on the same query,
+            // so it costs next to nothing to read every tick.
+            _pagesIn = _q.AddCounter(@"\Memory\Pages Input/sec");
 
             // ACPI thermal zone (Kelvin); absent on many machines -> handled by TempProvider.
             _thermal = _q.AddCounter(@"\Thermal Zone Information(*)\Temperature");
@@ -157,6 +166,7 @@ namespace LoadView
                 // must not pass for "idle".
                 if (collected && _q.LastArrayOk) _temps.NoteGpuBusy(_busyLuids, IntervalMs / 1000.0);
             }
+            if (_pagesIn != IntPtr.Zero) { s.PagesInValid = true; s.PagesInPerSec = Math.Max(0, _q.ReadDouble(_pagesIn)); }
 
             MEMORYSTATUSEX m = new MEMORYSTATUSEX();
             m.dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX));
@@ -166,6 +176,11 @@ namespace LoadView
                 s.RamTotalBytes = m.ullTotalPhys;
                 s.RamUsedBytes = m.ullTotalPhys - m.ullAvailPhys;
                 s.RamPercent = 100.0 * s.RamUsedBytes / m.ullTotalPhys;
+                if (m.ullTotalPageFile > 0 && m.ullAvailPageFile <= m.ullTotalPageFile)
+                {
+                    s.CommitLimitBytes = m.ullTotalPageFile;
+                    s.CommitUsedBytes = m.ullTotalPageFile - m.ullAvailPageFile;
+                }
             }
 
             // The ACPI thermal-zone perf counter is a CPU-temperature source that only exists here,
@@ -189,6 +204,8 @@ namespace LoadView
                 s.DiskValid = _last.DiskValid; s.DiskPercent = _last.DiskPercent;
                 s.DiskReadBps = _last.DiskReadBps; s.DiskWriteBps = _last.DiskWriteBps;
                 s.NetValid = _last.NetValid; s.NetDownBps = _last.NetDownBps; s.NetUpBps = _last.NetUpBps;
+                // The paging that follows a resume is the resume itself, not a shortage: not counted.
+                s.PagesInValid = false; s.PagesInPerSec = 0;
             }
             else
             {

@@ -359,6 +359,14 @@ namespace LoadView
         // own titles are; empty = dim. Dim as well while the list has nothing to show, like a graph
         // without readings.
         public Color HeaderInk = Color.Empty;
+        // A word at the right end of the heading row - TOP RAM's "enough" or "tight", TOP VRAM's
+        // "shared" - dim, or amber with NoteWarn. Left out when folded, or when it would run into the
+        // heading.
+        public string Note;
+        public bool NoteWarn;
+        // The memory lists, grouped: how many processes a line adds up, dim after its name
+        // ("Microsoft Teams (10)"), when more than one.
+        public bool ShowCounts;
 
         // Folding (see Fold): the list shrinks to one row - its heading, then the busiest process and
         // its value, "TOP CPU  chrome  23%".
@@ -418,7 +426,26 @@ namespace LoadView
 
             int cx = Fold.DrawChevron(g, pad, (rowH - hh) / 2, hh, DimColor);
             Rectangle hr = new Rectangle(pad + cx, 0, contentW - cx, rowH);
+
+            // The note in the heading's size, not bold, so it sits in the heading's row whatever the
+            // rows' size - when it fits. A warning that does not (folded, or too narrow) is not lost:
+            // the heading itself turns amber instead.
+            bool noteShown = false;
+            if (!folded && Message == null && !string.IsNullOrEmpty(Note))
+            {
+                int headW = TextRenderer.MeasureText(g, Header, Hdr(), Size.Empty, TextFormatFlags.NoPadding).Width;
+                Size nsz = TextRenderer.MeasureText(g, Note, Font, Size.Empty, TextFormatFlags.NoPadding);
+                int nx = pad + contentW - nsz.Width;
+                if (nx >= pad + cx + headW + Math.Max(6, hh / 2))
+                {
+                    TextRenderer.DrawText(g, Note, Font, new Rectangle(nx, 0, nsz.Width, rowH),
+                        NoteWarn ? Theme.Warn : DimColor,
+                        TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                    noteShown = true;
+                }
+            }
             Color headInk = Message != null || HeaderInk.IsEmpty ? DimColor : HeaderInk;
+            if (Message == null && NoteWarn && !string.IsNullOrEmpty(Note) && !noteShown) headInk = Theme.Warn;
             TextRenderer.DrawText(g, Header, Hdr(), hr, headInk,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
@@ -444,15 +471,18 @@ namespace LoadView
 
             if (folded)
             {
-                // The busiest process after the heading, its value at the right edge.
+                // The busiest app after the heading, its value at the right edge - an app, not the
+                // Windows line or Compressed memory, which are there in every list and say nothing new.
                 if (rows.Length == 0 || Row() == null) return;
+                ProcEntry first = rows[0];
+                for (int i = 0; i < rows.Length; i++) if (!rows[i].Aggregate) { first = rows[i]; break; }
                 int after = pad + cx + TextRenderer.MeasureText(g, Header, Hdr(), Size.Empty, TextFormatFlags.NoPadding).Width
                             + Math.Max(6, hh / 2);
-                string top = Value(rows[0]);
+                string top = Value(first);
                 Size tsz = TextRenderer.MeasureText(g, top, _row);
                 Rectangle tv = new Rectangle(pad + contentW - tsz.Width, 0, tsz.Width, rowH);
                 Rectangle tn = new Rectangle(after, 0, Math.Max(0, tv.Left - 6 - after), rowH);
-                TextRenderer.DrawText(g, rows[0].Name, _row, tn, TextColor,
+                TextRenderer.DrawText(g, first.Name, _row, tn, TextColor,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
                 TextRenderer.DrawText(g, top, _row, tv, TextColor,
                     TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
@@ -467,11 +497,31 @@ namespace LoadView
                 Size vsz = TextRenderer.MeasureText(g, val, _row);
                 Rectangle vr = new Rectangle(pad + contentW - vsz.Width, y, vsz.Width, lh);
                 Rectangle nr = new Rectangle(pad, y, contentW - vsz.Width - 6, lh);
-                TextRenderer.DrawText(g, rows[i].Name, _row, nr, TextColor,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+                DrawName(g, rows[i], nr);
                 TextRenderer.DrawText(g, val, _row, vr, TextColor,
                     TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
+        }
+
+        // The name, ellipsised to fit - and with ShowCounts the count right after it, but only while
+        // both fit whole: the name matters more, so the count is what goes first.
+        private void DrawName(Graphics g, ProcEntry e, Rectangle r)
+        {
+            const TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding;
+            string name = e.Name ?? "";
+            if (ShowCounts && e.Count > 1)
+            {
+                string count = " (" + e.Count.ToString(CultureInfo.InvariantCulture) + ")";
+                int cw = TextRenderer.MeasureText(g, count, _row, Size.Empty, TextFormatFlags.NoPadding).Width;
+                int nw = TextRenderer.MeasureText(g, name, _row, Size.Empty, TextFormatFlags.NoPadding).Width;
+                if (nw + cw <= r.Width)
+                {
+                    TextRenderer.DrawText(g, name, _row, new Rectangle(r.X, r.Y, r.Width - cw, r.Height), TextColor, flags);
+                    TextRenderer.DrawText(g, count, _row, new Rectangle(r.X + nw, r.Y, cw, r.Height), DimColor, flags);
+                    return;
+                }
+            }
+            TextRenderer.DrawText(g, name, _row, r, TextColor, flags | TextFormatFlags.EndEllipsis);
         }
 
         private string Value(ProcEntry e)

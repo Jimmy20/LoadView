@@ -22,6 +22,7 @@ namespace LoadView
         public const string SecTopCpu = "topcpu";
         public const string SecTopRam = "topram";
         public const string SecTopGpu = "topgpu";
+        public const string SecTopVram = "topvram";
         public const string SecTopDisk = "topdisk";
         public const string SecTopNet = "topnet";
         public const string SecDrives = "drives";
@@ -34,7 +35,7 @@ namespace LoadView
         public static readonly string[] AllSections = new string[]
         {
             SecClock, SecTemps, SecFans, SecBattery, SecCpu, SecGpu, SecMem, SecDisk, SecNet,
-            SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopDisk, SecTopNet, SecDrives, SecIp, SecFooter
+            SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopVram, SecTopDisk, SecTopNet, SecDrives, SecIp, SecFooter
         };
 
         // Sections added after a release: an existing settings.ini has an order= line without them,
@@ -43,8 +44,8 @@ namespace LoadView
         // BATTERIES (4.0.0) follows them the same way.
         private static readonly string[] AfterClock = new string[] { SecTemps, SecFans, SecBattery };
         // Likewise the 3.3.0 process lists go in after TOP RAM, with the other two, and TOP NET (3.5.0)
-        // after them.
-        private static readonly string[] AfterTopRam = new string[] { SecTopGpu, SecTopDisk, SecTopNet };
+        // after them. TOP VRAM (4.2.0) goes in after TOP GPU.
+        private static readonly string[] AfterTopRam = new string[] { SecTopGpu, SecTopVram, SecTopDisk, SecTopNet };
 
         // window / position
         public bool HasPosition;
@@ -122,7 +123,7 @@ namespace LoadView
         public List<string> Collapsed = new List<string>();
         public static readonly string[] GraphSections = { SecCpu, SecGpu, SecMem, SecDisk, SecNet };
         public static readonly string[] FoldableSections =
-            { SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecTopCpu, SecTopRam, SecTopGpu, SecTopDisk, SecTopNet };
+            { SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecTopCpu, SecTopRam, SecTopGpu, SecTopVram, SecTopDisk, SecTopNet };
 
         // drives
         public float DriveLabelSize = 9f;
@@ -131,6 +132,13 @@ namespace LoadView
         // process lists / IP / net-totals text size
         public float ListSize = 11f;
         public int TopRows = 5;                // rows in each top-process list
+        // Who really uses the memory (see AppGroups). On by default: they make the lists answer the
+        // question people actually ask - which app - and both off is the lists exactly as before.
+        public bool GroupByApp = true;         // helpers under the app that started them, apps' own names
+        public bool WindowsAsOne = true;       // Windows' own processes as one line in TOP RAM and TOP VRAM
+        // "enough" / "tight" beside TOP RAM's heading (see RamVerdict). On by default: it is one dim
+        // word, and it only turns amber when Windows has really been short of memory.
+        public bool ShowRamVerdict = true;
         public float IpSize = 11f;
         public float NetTotalsSize = 12f;
 
@@ -242,6 +250,10 @@ namespace LoadView
         public bool ShowTopCpu = true;
         public bool ShowTopRam = true;
         public bool ShowTopGpu = true;
+        // Off by default: a specialist's list, and on most laptops (graphics in the processor) it shows
+        // a share of the same main memory TOP RAM already covers. A new section showing up uninvited
+        // would also make everyone's overlay taller after the update.
+        public bool ShowTopVram = false;
         public bool ShowTopDisk = true;
         // Off by default: it needs the helper that runs with system rights, so it is switched on
         // knowingly, and switching it on is what asks for the one-time setup. Off also stops the trace.
@@ -314,6 +326,7 @@ namespace LoadView
                 case SecTopCpu: return ShowTopCpu;
                 case SecTopRam: return ShowTopRam;
                 case SecTopGpu: return ShowTopGpu;
+                case SecTopVram: return ShowTopVram;
                 case SecTopDisk: return ShowTopDisk;
                 case SecTopNet: return ShowTopNet;
                 case SecDrives: return ShowDrives;
@@ -340,6 +353,7 @@ namespace LoadView
                 case SecTopCpu: ShowTopCpu = v; break;
                 case SecTopRam: ShowTopRam = v; break;
                 case SecTopGpu: ShowTopGpu = v; break;
+                case SecTopVram: ShowTopVram = v; break;
                 case SecTopDisk: ShowTopDisk = v; break;
                 case SecTopNet: ShowTopNet = v; break;
                 case SecDrives: ShowDrives = v; break;
@@ -370,6 +384,7 @@ namespace LoadView
                 case SecTopCpu: return "Top CPU";
                 case SecTopRam: return "Top RAM";
                 case SecTopGpu: return "Top GPU";
+                case SecTopVram: return "Top VRAM";
                 case SecTopDisk: return "Top disk";
                 case SecTopNet: return "Top network";
                 case SecDrives: return "Drives";
@@ -479,6 +494,9 @@ namespace LoadView
             s.DriveLabelBold = GetBool(kv, "drivelabelbold", s.DriveLabelBold);
             s.ListSize = GetFloat(kv, "listsize", s.ListSize);
             s.TopRows = GetInt(kv, "toprows", s.TopRows);
+            s.GroupByApp = GetBool(kv, "groupbyapp", s.GroupByApp);
+            s.WindowsAsOne = GetBool(kv, "windowsasone", s.WindowsAsOne);
+            s.ShowRamVerdict = GetBool(kv, "ramverdict", s.ShowRamVerdict);
             s.IpSize = GetFloat(kv, "ipsize", s.IpSize);
             s.NetTotalsSize = GetFloat(kv, "nettotalssize", s.NetTotalsSize);
 
@@ -722,6 +740,9 @@ namespace LoadView
                 l.Add("drivelabelbold=" + B(DriveLabelBold));
                 l.Add("listsize=" + F(ListSize));
                 l.Add("toprows=" + TopRows.ToString(CultureInfo.InvariantCulture));
+                l.Add("groupbyapp=" + B(GroupByApp));
+                l.Add("windowsasone=" + B(WindowsAsOne));
+                l.Add("ramverdict=" + B(ShowRamVerdict));
                 l.Add("ipsize=" + F(IpSize));
                 l.Add("nettotalssize=" + F(NetTotalsSize));
 

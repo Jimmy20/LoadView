@@ -41,6 +41,7 @@ namespace LoadView
             d["Battery charged to {0}. Unplug the charger to spare the battery."] = "Batteria carica al {0}. Scollega il caricabatterie per preservarla.";
             d["Battery low"] = "Batteria scarica";
             d["Below"] = "Sotto";
+            d["Beside TOP RAM's heading: enough, or tight. Hover over the heading or the MEM graph for the reason."] = "Accanto al titolo di TOP RAM: basta o al limite. Passa il mouse sul titolo o sul grafico MEM per il motivo.";
             d["Bold"] = "Grassetto";
             d["Bottom"] = "In basso";
             d["Bytes is what file managers show; bits is what internet plans are sold in."] = "I byte sono ciò che mostrano i file manager; i bit sono ciò in cui si vendono le offerte internet.";
@@ -67,9 +68,11 @@ namespace LoadView
             d["Close"] = "Chiudi";
             d["Colour"] = "Colore";
             d["colour"] = "colore";
+            d["Compressed memory"] = "Memoria compressa";
             d["Contact me"] = "Contattami";
             d["Controller {0}"] = "Controller {0}";
             d["Copy"] = "Copia";
+            d["Count helper processes under the app that started them, and show apps by their own names."] = "Conta i processi di supporto sotto l'app che li ha avviati e mostra le app con il loro nome.";
             d["CPU graph"] = "Grafico CPU";
             d["CPU temperature"] = "Temperatura CPU";
             d["CPU throttled"] = "CPU limitata";
@@ -79,6 +82,7 @@ namespace LoadView
             d["Dark"] = "Scuro";
             d["Date"] = "Data";
             d["Date / weekday"] = "Data / giorno";
+            d["dedicated + shared"] = "dedicata + condivisa";
             d["Defaults"] = "Valori predefiniti";
             d["Degrees Celsius, whichever unit is displayed."] = "Gradi Celsius, qualunque sia l'unità mostrata.";
             d["DEV"] = "DISP";
@@ -106,6 +110,7 @@ namespace LoadView
             d["Drives & processes"] = "Unità e processi";
             d["Drives (space used)"] = "Unità (spazio usato)";
             d["Each section's own options live on the matching page."] = "Le opzioni di ogni sezione si trovano nella pagina corrispondente.";
+            d["enough"] = "basta";
             d["Exit"] = "Esci";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Le velocità delle ventole si trovano sul chip di controllo della scheda madre, quindi richiedono il driver dei sensori e l'opzione qui sotto. Molti portatili non le espongono nemmeno così; la sezione resta nascosta se non c'è nulla da mostrare.";
             d["Fans"] = "Ventole";
@@ -125,8 +130,12 @@ namespace LoadView
             d["GPU usage"] = "Utilizzo GPU";
             d["Graph height (px)"] = "Altezza grafici (px)";
             d["Graphical: pies and tiles"] = "Grafico: torte e riquadri";
+            d["Graphics memory by app. This computer's graphics have no memory of their own and use part of the main memory, so this is that shared memory."] = "Memoria grafica per app. La grafica di questo computer non ha memoria propria e usa parte della memoria principale: questa è quella memoria condivisa.";
+            d["Graphics memory by app: on graphics with memory set aside for them, that memory (dedicated); on the others, the part of the main memory they use (shared)."] = "Memoria grafica per app: per la grafica con memoria riservata, quella memoria (dedicata); per le altre, la parte di memoria principale che usano (condivisa).";
+            d["Graphics memory by app: the memory set aside for the graphics (dedicated)."] = "Memoria grafica per app: la memoria riservata alla grafica (dedicata).";
             d["Graphs"] = "Grafici";
             d["Graphs above the taskbar: dock the overlay to the bottom, on the Window page."] = "Grafici sopra la barra delle applicazioni: aggancia il pannello in basso, nella pagina Finestra.";
+            d["Group by app"] = "Raggruppa per app";
             d["HEAD"] = "CUFF";
             d["health {0}"] = "salute {0}";
             d["Height of each drive row, including its usage bar."] = "Altezza di ogni riga unità, barra di utilizzo compresa.";
@@ -135,15 +144,18 @@ namespace LoadView
             d["Hide the overlay window"] = "Nascondi il pannello";
             d["Highlight when hot"] = "Evidenzia se caldo";
             d["Holds the overlay against an edge of the monitor it is on. Left or right, it becomes a full-height sidebar; top or bottom, its sections line up side by side in a band as tall as a graph - at the bottom, right above the taskbar."] = "Tiene il pannello contro un bordo del monitor su cui si trova. A sinistra o a destra diventa una barra laterale a tutta altezza; in alto o in basso le sue sezioni si affiancano in una striscia alta quanto un grafico – in basso, subito sopra la barra delle applicazioni.";
-            d["How many processes each list shows: TOP CPU, RAM, GPU, disk and network."] = "Quanti processi mostra ogni elenco: TOP CPU, RAM, GPU, disco e rete.";
+            d["How many processes each list shows: TOP CPU, RAM, GPU, VRAM, disk and network."] = "Quanti processi mostra ogni elenco: TOP CPU, RAM, GPU, VRAM, disco e rete.";
             d["How often every graph and readout updates. Lower costs more CPU."] = "Ogni quanto si aggiornano grafici e valori. Più basso consuma più CPU.";
             d["How often the local IP is re-read. Cheap: no network traffic."] = "Ogni quanto si rilegge l'IP locale. Costo minimo: nessun traffico di rete.";
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Ogni quanto si rileva l'IP pubblico. «Aggiorna WAN ora» nel menu lo fa su richiesta.";
             d["How see-through the overlay is."] = "Quanto è trasparente il pannello.";
             d["In the taskbar (experimental)"] = "Nella barra applicazioni (sperimentale)";
             d["In the taskbar puts it inside the taskbar itself. The strip reserves a thin band above the taskbar, so maximized windows stop above it."] = "«Nella barra applicazioni» lo inserisce nella barra stessa. La striscia riserva una sottile fascia sopra la barra, così le finestre ingrandite si fermano sopra di essa.";
+            d["In TOP RAM and TOP VRAM, add up Windows' own background processes into one line."] = "In TOP RAM e TOP VRAM, somma i processi di Windows in background in una sola riga.";
             d["inside the taskbar"] = "dentro la barra delle applicazioni";
             d["IP addresses"] = "Indirizzi IP";
+            d["Is the RAM enough?"] = "La RAM basta?";
+            d["Is the RAM enough? LoadView needs a couple of minutes of readings to say."] = "La RAM basta? LoadView ha bisogno di un paio di minuti di misure per dirlo.";
             d["Keep the current configuration as your own defaults, or go back to them."] = "Salva la configurazione attuale come tuoi valori predefiniti, o torna a quelli.";
             d["Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it. Unticked, windows can still go underneath."] = "Riserva la striscia al pannello, come fa la barra delle applicazioni con la sua: le finestre ingrandite si fermano al suo bordo invece di coprirlo. Senza spunta, le finestre possono passarci sotto.";
             d["KEYB"] = "TAST";
@@ -205,6 +217,7 @@ namespace LoadView
             d["No battery is readable right now."] = "Al momento non è leggibile nessuna batteria.";
             d["No e-mail program opened. The report is on the clipboard: paste it into an e-mail to {0}."] = "Non si è aperto nessun programma di posta. Il rapporto è negli appunti: incollalo in un'e-mail a {0}.";
             d["No fan speeds are readable right now."] = "Al momento non è leggibile alcuna velocità delle ventole.";
+            d["No graphics memory in use"] = "Nessuna memoria grafica in uso";
             d["No network traffic"] = "Nessun traffico di rete";
             d["No temperature sensors are readable right now."] = "Al momento non è leggibile alcun sensore di temperatura.";
             d["Not in the list: all devices"] = "Non è nell'elenco: tutti i dispositivi";
@@ -241,6 +254,11 @@ namespace LoadView
             d["Public IP changed"] = "IP pubblico cambiato";
             d["Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate CPU temperature, Windows asks for administrator permission once for the new version."] = "Sostituisci questo LoadView.exe con quello nuovo; le impostazioni restano. Se usi la temperatura CPU precisa, Windows chiederà una volta il permesso di amministratore per la nuova versione.";
             d["R {0}"] = "D {0}";
+            d["RAM is enough: in the last {0} minutes Windows did not have to read memory back from disk."] = "La RAM basta: negli ultimi {0} minuti Windows non ha dovuto rileggere memoria dal disco.";
+            d["RAM is enough: Windows had to read memory back from disk in only {0} of the last {1} minutes."] = "La RAM basta: Windows ha dovuto rileggere memoria dal disco solo in {0} degli ultimi {1} minuti.";
+            d["RAM is tight: less than 5% of it was free in {0} of the last {1} minutes."] = "La RAM è al limite: in {0} degli ultimi {1} minuti ne era libero meno del 5%.";
+            d["RAM is tight: programs have claimed {0}% of what the RAM and the page file can hold."] = "La RAM è al limite: i programmi hanno impegnato il {0}% di quanto possono contenere la RAM e il file di paging.";
+            d["RAM is tight: Windows had to read memory back from disk in {0} of the last {1} minutes, which slows programs down."] = "La RAM è al limite: Windows ha dovuto rileggere memoria dal disco in {0} degli ultimi {1} minuti, e questo rallenta i programmi.";
             d["Read chipset + fan sensors"] = "Leggi chipset e ventole";
             d["Reading size (pt)"] = "Dim. valori (pt)";
             d["Readings"] = "Letture";
@@ -276,6 +294,7 @@ namespace LoadView
             d["Set it up now?"] = "Configurarlo ora?";
             d["Setting up…"] = "Configurazione…";
             d["Settings..."] = "Impostazioni...";
+            d["shared"] = "condivisa";
             d["Shared with the Fans and Batteries pages, so the sections match."] = "Condiviso con le pagine Ventole e Batterie, così le sezioni coincidono.";
             d["Show / Hide"] = "Mostra / nascondi";
             d["Show country"] = "Mostra paese";
@@ -306,6 +325,7 @@ namespace LoadView
             d["Style"] = "Stile";
             d["Taskbar"] = "Barra applicazioni";
             d["Taskbar meter"] = "Indicatore sulla barra applicazioni";
+            d["Teams, Outlook, OneDrive and many other apps draw their windows with helpers all called msedgewebview2; by app, each helper counts under its own app. Windows as one line is for the memory lists only - in TOP CPU and TOP DISK it matters which part of Windows is busy - and Explorer, Defender, Edge and any part of Windows grown large keep their own lines."] = "Teams, Outlook, OneDrive e molte altre app disegnano le finestre con processi di supporto che si chiamano tutti msedgewebview2; per app, ognuno conta sotto la propria app. Windows su una riga vale solo per gli elenchi della memoria (in TOP CPU e TOP DISCO conta quale parte di Windows lavora), ed Esplora file, Defender, Edge e ogni parte di Windows cresciuta troppo mantengono una riga propria.";
             d["Temperatures"] = "Temperature";
             d["TEMPERATURES"] = "TEMPERATURE";
             d["Test notification"] = "Notifica di prova";
@@ -345,6 +365,8 @@ namespace LoadView
             d["The setup stopped: {0} already exists, and LoadView did not make it. Delete that folder as an administrator, then try again."] = "La configurazione si è fermata: {0} esiste già e non l'ha creata LoadView. Elimina quella cartella come amministratore, poi riprova.";
             d["Theme"] = "Tema";
             d["This release has no file LoadView can update itself from. Use the download page."] = "Questa versione non ha un file con cui LoadView possa aggiornarsi da solo. Usa la pagina di download.";
+            d["tight"] = "al limite";
+            d["Tight only when, in the last hour, Windows had to read memory back from disk in at least three minutes, less than 5% of the memory was free for ten minutes, or programs claimed 90% of the RAM and page file. Full memory alone is fine: Windows keeps spare memory busy as cache."] = "Al limite solo se nell'ultima ora Windows ha dovuto rileggere memoria dal disco in almeno tre minuti, se meno del 5% della memoria è rimasto libero per dieci minuti o se i programmi hanno impegnato il 90% di RAM e file di paging. La memoria piena da sola non è un problema: Windows usa la memoria libera come cache.";
             d["Tile and text sizes are shared with the Temperatures page."] = "Le dimensioni di riquadri e testo sono condivise con la pagina Temperature.";
             d["Tile and text sizes are shared with the Temperatures page. The taskbar meter can show the same batteries as pies (Taskbar page)."] = "Le dimensioni di riquadri e testo sono condivise con la pagina Temperature. L'indicatore sulla barra applicazioni può mostrare le stesse batterie come torte (pagina Barra applicazioni).";
             d["Tile appearance"] = "Aspetto dei riquadri";
@@ -360,6 +382,9 @@ namespace LoadView
             d["TOP NET"] = "TOP RETE";
             d["TOP NET shows which programs use the network. Windows tells that only to programs with administrator rights, so LoadView sets up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "TOP RETE mostra quali programmi usano la rete. Windows lo rivela solo ai programmi con diritti di amministratore, quindi LoadView installa un piccolo assistente che gira con i diritti di sistema finché LoadView è aperto. LoadView stesso continua a funzionare senza.";
             d["Top network"] = "Top rete";
+            d["TOP VRAM"] = "TOP VRAM";
+            d["Top VRAM"] = "Top VRAM";
+            d["TOP VRAM (under Sections) lists the apps holding the most graphics memory: the memory set aside for the graphics (dedicated) or, where there is none, the part of the main memory they use (shared)."] = "TOP VRAM (in Sezioni) elenca le app che occupano più memoria grafica: la memoria riservata alla grafica (dedicata) o, dove non c'è, la parte di memoria principale che usa (condivisa).";
             d["Total"] = "Totale";
             d["Totals text size (pt)"] = "Dim. totali (pt)";
             d["Try again"] = "Riprova";
@@ -392,6 +417,7 @@ namespace LoadView
             d["Where the readings come from"] = "Da dove arrivano i valori";
             d["Window"] = "Finestra";
             d["Window width (px)"] = "Larghezza finestra (px)";
+            d["Windows as one line"] = "Windows su una riga";
             d["Windows did not allow the network trace (error {0})."] = "Windows non ha consentito il tracciamento di rete (errore {0}).";
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows non offre più un modo ufficiale per entrare nella barra delle applicazioni. LoadView ne usa uno che funziona su Windows 10 e 11 attuali, ma che un aggiornamento potrebbe rompere; se Windows non lascia entrare l'indicatore, viene posato sopra la barra. La striscia è la via documentata.";
             d["Windows regional format"] = "Formato regionale di Windows";

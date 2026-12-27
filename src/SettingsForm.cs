@@ -55,6 +55,7 @@ namespace LoadView
         private readonly List<FlexRow> _flexRows = new List<FlexRow>();
         private readonly Dictionary<Control, int> _builtTop = new Dictionary<Control, int>();
         private CheckBox _checkUpdates, _tilesFill, _topNet;
+        private CheckBox _byApp, _windowsAsOne, _ramVerdict;
         private bool _syncingTopNet;   // the TOP NET checkbox and its row under Sections follow each other
         // A newer release to show on a page of its own, first and selected (null: no such page).
         private UpdateInfo _update;
@@ -719,11 +720,27 @@ namespace LoadView
 
             GroupHeader("Process lists");
             _topRows = AddNum("Processes shown", 1, ProcessSampler.MaxRows, _working.TopRows,
-                "How many processes each list shows: TOP CPU, RAM, GPU, disk and network.");
+                "How many processes each list shows: TOP CPU, RAM, GPU, VRAM, disk and network.");
             _listSize = AddNum("Text size (pt)", (int)Settings.MinSmallPt, (int)Settings.MaxSmallPt,
                 (int)_working.ListSize, "Text size of the top-process lists.");
+            _byApp = AddCheck("Group by app", _working.GroupByApp,
+                "Count helper processes under the app that started them, and show apps by their own names.");
+            _windowsAsOne = AddCheck("Windows as one line", _working.WindowsAsOne,
+                "In TOP RAM and TOP VRAM, add up Windows' own background processes into one line.");
+            Hint("Teams, Outlook, OneDrive and many other apps draw their windows with helpers all called "
+                + "msedgewebview2; by app, each helper counts under its own app. Windows as one line is for the "
+                + "memory lists only - in TOP CPU and TOP DISK it matters which part of Windows is busy - and "
+                + "Explorer, Defender, Edge and any part of Windows grown large keep their own lines.");
             Hint("TOP DISK counts what each program reads and writes, files served from the cache included, "
                 + "so it can run higher than the DISK graph.");
+            Hint("TOP VRAM (under Sections) lists the apps holding the most graphics memory: the memory set "
+                + "aside for the graphics (dedicated) or, where there is none, the part of the main memory they "
+                + "use (shared).");
+            _ramVerdict = AddCheck("Is the RAM enough?", _working.ShowRamVerdict,
+                "Beside TOP RAM's heading: enough, or tight. Hover over the heading or the MEM graph for the reason.");
+            Hint("Tight only when, in the last hour, Windows had to read memory back from disk in at least three "
+                + "minutes, less than 5% of the memory was free for ten minutes, or programs claimed 90% of the "
+                + "RAM and page file. Full memory alone is fine: Windows keeps spare memory busy as cache.");
 
             // The same switch as "Top network" under Sections, here with what it takes.
             GroupHeader("TOP NET");
@@ -1735,6 +1752,9 @@ namespace LoadView
             _working.DriveLabelBold = _driveLblBold.Checked;
             _working.ListSize = (float)_listSize.Value;
             _working.TopRows = (int)_topRows.Value;
+            _working.GroupByApp = _byApp.Checked;
+            _working.WindowsAsOne = _windowsAsOne.Checked;
+            _working.ShowRamVerdict = _ramVerdict.Checked;
             _working.IpSize = (float)_ipSize.Value;
 
             _working.TempTiles = ListFrom(_tiles);

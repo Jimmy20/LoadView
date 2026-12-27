@@ -55,7 +55,14 @@ namespace LoadView
         private ClockPanel _clock;
         private GraphPanel _cpu, _gpu, _ram, _disk, _net;
         private NetTotalsPanel _netTotals;
-        private ListPanel _topCpu, _topRam, _topGpu, _topDisk, _topNet;
+        private ListPanel _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet;
+        private VramKind _vramShown = VramKind.Unknown;   // what TOP VRAM was last laid out for (see VramVisible)
+        // "Is the RAM enough?" (see RamVerdict), fed every tick, worded every few seconds.
+        private readonly RamVerdict _ramVerdict = new RamVerdict();
+        private DateTime _ramFedUtc = DateTime.MinValue, _ramWordedUtc = DateTime.MinValue;
+        // The overlay's own hover texts: the RAM verdict's reason, what TOP VRAM counts.
+        private readonly ToolTip _tips = new ToolTip();
+        private readonly Dictionary<Control, string> _tipText = new Dictionary<Control, string>();
         private DrivesPanel _drives;
         private TilePanel _tempTiles, _fanTiles;
         private string _tileSig = "";     // relayout only when the set of tiles changes
@@ -165,6 +172,10 @@ namespace LoadView
             BuildTray();
             _notifier = new Notifier(_tray);
             _readNotify = ReadNotifyInputs;
+            // The overlay is a tool window that is seldom the active one; without ShowAlways its hover
+            // texts would only appear after a click on it.
+            _tips.ShowAlways = true;
+            _tips.AutoPopDelay = 20000;
             ContextMenuStrip = SharedMenu();
             WireDrag(this);
 
@@ -208,6 +219,7 @@ namespace LoadView
             _topCpu = new ListPanel(); _topCpu.Header = "TOP CPU"; _topCpu.Kind = ListValue.Percent;
             _topRam = new ListPanel(); _topRam.Header = "TOP RAM"; _topRam.Kind = ListValue.Bytes;
             _topGpu = new ListPanel(); _topGpu.Header = "TOP GPU"; _topGpu.Kind = ListValue.Percent;
+            _topVram = new ListPanel(); _topVram.Header = "TOP VRAM"; _topVram.Kind = ListValue.Bytes;
             _topDisk = new ListPanel(); _topDisk.Header = "TOP DISK"; _topDisk.Kind = ListValue.Rate;
             _topNet = new ListPanel(); _topNet.Header = "TOP NET"; _topNet.Kind = ListValue.Net;
             _drives = new DrivesPanel();
@@ -229,7 +241,7 @@ namespace LoadView
             Control[] all = new Control[]
             {
                 _clock, _tempTiles, _fanTiles, _battery, _cpu, _gpu, _ram, _disk, _net,
-                _netTotals, _topCpu, _topRam, _topGpu, _topDisk, _topNet, _drives, _ip, _footer
+                _netTotals, _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet, _drives, _ip, _footer
             };
             foreach (Control c in all)
             {
@@ -260,6 +272,7 @@ namespace LoadView
                 case Settings.SecTopCpu: return _topCpu;
                 case Settings.SecTopRam: return _topRam;
                 case Settings.SecTopGpu: return _topGpu;
+                case Settings.SecTopVram: return _topVram;
                 case Settings.SecTopDisk: return _topDisk;
                 case Settings.SecTopNet: return _topNet;
                 case Settings.SecDrives: return _drives;
@@ -799,6 +812,7 @@ namespace LoadView
             _topCpu.Header = Lang.T("TOP CPU");
             _topRam.Header = Lang.T("TOP RAM");
             _topGpu.Header = Lang.T("TOP GPU");
+            _topVram.Header = Lang.T("TOP VRAM");
             _topDisk.Header = Lang.T("TOP DISK");
             _topNet.Header = Lang.T("TOP NET");
             _cpu.Title = Lang.T("CPU");
@@ -833,11 +847,12 @@ namespace LoadView
             _drives.LabelBold = _settings.DriveLabelBold;
 
             _topNet.Bits = !_settings.NetUnitBytes;
-            foreach (ListPanel lp in new ListPanel[] { _topCpu, _topRam, _topGpu, _topDisk, _topNet })
+            foreach (ListPanel lp in new ListPanel[] { _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet })
             {
                 lp.TextSize = _settings.ListSize;
                 lp.MaxRows = _settings.TopRows;
             }
+            ApplyMemoryOptions();
             _ip.TextSize = _settings.IpSize;
 
             _cpu.Accent = _settings.CpuColor;  _cpu.FixedMax = _settings.CpuMax;  _cpu.AlertThreshold = _settings.CpuAlert;
@@ -850,6 +865,7 @@ namespace LoadView
             _topCpu.HeaderInk = _settings.CpuColor;
             _topRam.HeaderInk = _settings.MemColor;
             _topGpu.HeaderInk = _settings.GpuColor;
+            _topVram.HeaderInk = _settings.GpuColor;
             _topDisk.HeaderInk = _settings.DiskColor;
             _topNet.HeaderInk = _settings.NetDownColor;
             _net.MinScale = _settings.NetUnitBytes ? 0.1 : 1.0;
@@ -1613,6 +1629,7 @@ namespace LoadView
                     case Settings.SecFans: cw = _fanTiles.BandWidth(h); break;
                     case Settings.SecBattery: cw = _battery.BandWidth(h); break;
                     case Settings.SecDrives: cw = _drives.BandWidth(h, driveCount, w); break;
+                    case Settings.SecTopVram: if (!VramVisible(_vramShown)) cw = 0; break;
                 }
                 if (cw <= 0) { c.Visible = false; continue; }   // nothing to show, like a zero height
                 cs.Add(c);
@@ -1688,8 +1705,12 @@ namespace LoadView
                 case Settings.SecTopCpu:
                 case Settings.SecTopRam:
                 case Settings.SecTopGpu:
+                case Settings.SecTopVram:
                 case Settings.SecTopDisk:
                 case Settings.SecTopNet:
+                    // No GPU memory counters on this computer, or no reading yet: no TOP VRAM, rather
+                    // than an empty frame.
+                    if (key == Settings.SecTopVram && !VramVisible(_vramShown)) return 0;
                     ListPanel lp = (ListPanel)PanelFor(key);
                     return lp.Collapsed ? lp.CollapsedHeight() : lp.PreferredHeight();
                 case Settings.SecDrives: return _drives.ContentHeight(driveCount);
@@ -1936,6 +1957,7 @@ namespace LoadView
                 if (_setupProc != null) { _setupProc.Dispose(); _setupProc = null; }
                 if (_sampler != null) _sampler.Dispose();
                 if (_procs != null) _procs.Dispose();
+                _tips.Dispose();
                 if (_sysinfo != null) _sysinfo.Dispose();
                 if (_batteries != null) _batteries.Dispose();
             }
@@ -2232,6 +2254,8 @@ namespace LoadView
                 _topGpu.Rows = _procs.TopByPid(_sampler.GpuByProcess(), 100.0);
                 _topGpu.Invalidate();
             }
+            if (_settings.ShowTopVram) RefreshVram();
+            if (_settings.ShowRamVerdict) RefreshRamVerdict(s);
 
             _ip.Lan = _sysinfo.InternalIp();
             _ip.Wan = _sysinfo.ExternalIp();
@@ -2255,6 +2279,114 @@ namespace LoadView
             // A little after start (not in the first seconds of a Windows logon), then twice a day.
             if (_settings.CheckUpdates && (DateTime.UtcNow - _startedUtc).TotalSeconds >= 20)
                 UpdateCheck.CheckIfOlderThan(TimeSpan.FromHours(12));
+        }
+
+        // ---------- who really uses the memory ----------
+
+        private void ApplyMemoryOptions()
+        {
+            // The sampler groups from its next pass, two seconds at most.
+            _procs.ByApp = _settings.GroupByApp;
+            _procs.WindowsAsOne = _settings.WindowsAsOne;
+            _procs.WantVram = _settings.ShowTopVram;
+            // How many processes a line adds up: worth showing once lines can add up different exes.
+            _topRam.ShowCounts = _topVram.ShowCounts = _settings.GroupByApp || _settings.WindowsAsOne;
+            if (!_settings.ShowRamVerdict)
+            {
+                // Off is off: no word, no tooltips, and no hour of readings kept for later.
+                _ramVerdict.Clear();
+                _ramFedUtc = DateTime.MinValue;
+                _topRam.Note = null;
+                _topRam.NoteWarn = false;
+                SetTip(_ram, null);
+                SetTip(_topRam, null);
+            }
+            _ramWordedUtc = DateTime.MinValue;   // worded again on the next tick, in the language now set
+            if (!_settings.ShowTopVram)
+            {
+                _vramShown = VramKind.Unknown;
+                _topVram.Note = null;
+                _topVram.Message = null;
+                SetTip(_topVram, null);
+            }
+        }
+
+        // TOP VRAM: the sampler's list, and whether there is anything to show - only once the first
+        // reading is in and found the counters (a section that appeared empty, then filled, or stayed
+        // empty on a computer without them, is what this avoids).
+        private static bool VramVisible(VramKind k)
+        {
+            return k == VramKind.Dedicated || k == VramKind.Shared || k == VramKind.Mixed;
+        }
+
+        private void RefreshVram()
+        {
+            VramKind kind = _procs.Vram;
+            _topVram.Rows = _procs.TopVram();
+            // Say what the figures are: shared main memory, or both kinds on a computer with two GPUs.
+            _topVram.Note = kind == VramKind.Shared ? Lang.T("shared")
+                : kind == VramKind.Mixed ? Lang.T("dedicated + shared") : null;
+            // An idle graphics card can hold nothing at all for a while: said, like TOP NET's quiet.
+            _topVram.Message = VramVisible(kind) && _topVram.Rows.Length == 0 ? Lang.T("No graphics memory in use") : null;
+            string tip = null;
+            if (kind == VramKind.Shared)
+                tip = Lang.T("Graphics memory by app. This computer's graphics have no memory of their own and use part of the main memory, so this is that shared memory.");
+            else if (kind == VramKind.Dedicated)
+                tip = Lang.T("Graphics memory by app: the memory set aside for the graphics (dedicated).");
+            else if (kind == VramKind.Mixed)
+                tip = Lang.T("Graphics memory by app: on graphics with memory set aside for them, that memory (dedicated); on the others, the part of the main memory they use (shared).");
+            SetTip(_topVram, tip);
+            if (kind != _vramShown)
+            {
+                bool relayout = VramVisible(kind) != VramVisible(_vramShown);
+                _vramShown = kind;
+                if (relayout) DoLayout();
+            }
+            _topVram.Invalidate();
+        }
+
+        // Feeds every tick's memory readings to the verdict and words it every few seconds: it moves
+        // by the minute, so redoing the sentence every second would only make garbage.
+        private void RefreshRamVerdict(MetricsSnapshot s)
+        {
+            DateTime utc = DateTime.UtcNow;
+            double interval = _timer.Interval / 1000.0;
+            double secs = _ramFedUtc == DateTime.MinValue ? interval : (utc - _ramFedUtc).TotalSeconds;
+            _ramFedUtc = utc;
+            // After a sleep the gap stands for nothing: a reading counts for two intervals at most.
+            secs = Math.Max(0, Math.Min(secs, Math.Max(2.0, 2 * interval)));
+            if (s.RamValid && s.RamTotalBytes > 0)
+                _ramVerdict.Add(utc, secs, s.PagesInValid ? s.PagesInPerSec : 0,
+                    s.RamTotalBytes - s.RamUsedBytes, s.RamTotalBytes,
+                    s.CommitLimitBytes > 0 ? s.CommitUsedBytes / s.CommitLimitBytes : -1);
+
+            if ((utc - _ramWordedUtc).TotalSeconds < 5) return;
+            _ramWordedUtc = utc;
+            RamState st = _ramVerdict.State(utc);
+            _topRam.Note = RamVerdict.Word(st);
+            _topRam.NoteWarn = st.Level == RamLevel.Tight;
+            string why = RamVerdict.Sentence(st);
+            SetTip(_ram, why);
+            SetTip(_topRam, why);
+        }
+
+        // Only on a change - and not while the mouse is over the control, where setting the text again
+        // would restart the tooltip being read (the verdict's minute count moves every minute). It
+        // catches up on the next wording after the mouse has gone. Taking one away always happens.
+        private void SetTip(Control c, string text)
+        {
+            string was;
+            _tipText.TryGetValue(c, out was);
+            if (was == text) return;
+            if (text != null && was != null && Hovered(c)) return;
+            if (text == null) _tipText.Remove(c); else _tipText[c] = text;
+            _tips.SetToolTip(c, text);
+        }
+
+        private static bool Hovered(Control c)
+        {
+            if (!c.IsHandleCreated || !c.Visible) return false;
+            return c.ClientRectangle.Contains(c.PointToClient(Cursor.Position));
         }
 
         // ---------- taskbar meter ----------

@@ -41,6 +41,7 @@ namespace LoadView
             d["Battery charged to {0}. Unplug the charger to spare the battery."] = "Baterie je nabitá na {0}. Odpojte nabíječku, baterii to prospěje.";
             d["Battery low"] = "Slabá baterie";
             d["Below"] = "Pod";
+            d["Beside TOP RAM's heading: enough, or tight. Hover over the heading or the MEM graph for the reason."] = "U nadpisu TOP RAM: stačí, nebo na hraně. Důvod se ukáže po najetí myší na nadpis nebo na graf MEM.";
             d["Bold"] = "Tučně";
             d["Bottom"] = "Dole";
             d["Bytes is what file managers show; bits is what internet plans are sold in."] = "Bajty ukazují správci souborů, v bitech se prodává internetové připojení.";
@@ -67,9 +68,11 @@ namespace LoadView
             d["Close"] = "Zavřít";
             d["Colour"] = "Barva";
             d["colour"] = "barva";
+            d["Compressed memory"] = "Komprimovaná paměť";
             d["Contact me"] = "Napsat autorovi";
             d["Controller {0}"] = "Ovladač {0}";
             d["Copy"] = "Kopírovat";
+            d["Count helper processes under the app that started them, and show apps by their own names."] = "Pomocné procesy započítá k aplikaci, která je spustila, a aplikace ukáže pod jejich vlastními názvy.";
             d["CPU graph"] = "Graf CPU";
             d["CPU temperature"] = "Teplota CPU";
             d["CPU throttled"] = "Přiškrcený procesor";
@@ -79,6 +82,7 @@ namespace LoadView
             d["Dark"] = "Tmavý";
             d["Date"] = "Datum";
             d["Date / weekday"] = "Datum / den";
+            d["dedicated + shared"] = "vyhrazená + sdílená";
             d["Defaults"] = "Výchozí nastavení";
             d["Degrees Celsius, whichever unit is displayed."] = "Ve stupních Celsia, ať se zobrazuje jakákoli jednotka.";
             d["DEV"] = "ZAŘ";
@@ -106,6 +110,7 @@ namespace LoadView
             d["Drives & processes"] = "Jednotky a procesy";
             d["Drives (space used)"] = "Jednotky (obsazené místo)";
             d["Each section's own options live on the matching page."] = "Vlastní volby každé sekce najdete na příslušné stránce.";
+            d["enough"] = "stačí";
             d["Exit"] = "Ukončit";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Otáčky ventilátorů jsou na řídicím čipu základní desky, takže potřebují ovladač senzorů a přepínač níže. Mnoho notebooků je nevystavuje ani tak; sekce zůstane skrytá, když není co zobrazit.";
             d["Fans"] = "Ventilátory";
@@ -125,8 +130,12 @@ namespace LoadView
             d["GPU usage"] = "Vytížení GPU";
             d["Graph height (px)"] = "Výška grafů (px)";
             d["Graphical: pies and tiles"] = "Grafický: koláče a dlaždice";
+            d["Graphics memory by app. This computer's graphics have no memory of their own and use part of the main memory, so this is that shared memory."] = "Grafická paměť podle aplikací. Grafika tohoto počítače nemá vlastní paměť a používá část hlavní paměti, takže jde o tuto sdílenou paměť.";
+            d["Graphics memory by app: on graphics with memory set aside for them, that memory (dedicated); on the others, the part of the main memory they use (shared)."] = "Grafická paměť podle aplikací: u grafiky s vyhrazenou pamětí tato paměť (vyhrazená), u ostatní ta část hlavní paměti, kterou používá (sdílená).";
+            d["Graphics memory by app: the memory set aside for the graphics (dedicated)."] = "Grafická paměť podle aplikací: paměť vyhrazená pro grafiku.";
             d["Graphs"] = "Grafy";
             d["Graphs above the taskbar: dock the overlay to the bottom, on the Window page."] = "Grafy nad hlavním panelem: ukotvěte panel LoadView dole, na stránce Okno.";
+            d["Group by app"] = "Seskupit podle aplikací";
             d["HEAD"] = "SLUCH";
             d["health {0}"] = "kondice {0}";
             d["Height of each drive row, including its usage bar."] = "Výška řádku každé jednotky včetně ukazatele zaplnění.";
@@ -135,15 +144,18 @@ namespace LoadView
             d["Hide the overlay window"] = "Skrýt panel LoadView";
             d["Highlight when hot"] = "Zvýraznit při přehřátí";
             d["Holds the overlay against an edge of the monitor it is on. Left or right, it becomes a full-height sidebar; top or bottom, its sections line up side by side in a band as tall as a graph - at the bottom, right above the taskbar."] = "Přidrží panel u okraje monitoru, na kterém je. Vlevo nebo vpravo z něj bude postranní panel přes celou výšku; nahoře nebo dole se sekce seřadí vedle sebe do pruhu vysokého jako graf – dole přímo nad hlavním panelem.";
-            d["How many processes each list shows: TOP CPU, RAM, GPU, disk and network."] = "Kolik procesů ukáže každý seznam: TOP CPU, RAM, GPU, disk a síť.";
+            d["How many processes each list shows: TOP CPU, RAM, GPU, VRAM, disk and network."] = "Kolik procesů ukáže každý seznam: TOP CPU, RAM, GPU, VRAM, disk a síť.";
             d["How often every graph and readout updates. Lower costs more CPU."] = "Jak často se aktualizují všechny grafy a hodnoty. Nižší hodnota stojí víc CPU.";
             d["How often the local IP is re-read. Cheap: no network traffic."] = "Jak často se znovu načte místní IP. Levné: žádný síťový provoz.";
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Jak často se zjišťuje veřejná IP. Položka „Obnovit WAN teď“ v menu to udělá na požádání.";
             d["How see-through the overlay is."] = "Jak moc je panel průhledný.";
             d["In the taskbar (experimental)"] = "V hlavním panelu (experimentální)";
             d["In the taskbar puts it inside the taskbar itself. The strip reserves a thin band above the taskbar, so maximized windows stop above it."] = "„V hlavním panelu“ ho vloží přímo do hlavního panelu. Pruh si nad hlavním panelem vyhradí tenký pás, takže maximalizovaná okna končí nad ním.";
+            d["In TOP RAM and TOP VRAM, add up Windows' own background processes into one line."] = "V TOP RAM a TOP VRAM sečte vlastní procesy Windows na pozadí do jednoho řádku.";
             d["inside the taskbar"] = "uvnitř hlavního panelu";
             d["IP addresses"] = "IP adresy";
+            d["Is the RAM enough?"] = "Stačí RAM?";
+            d["Is the RAM enough? LoadView needs a couple of minutes of readings to say."] = "Stačí RAM? LoadView k odpovědi potřebuje pár minut měření.";
             d["Keep the current configuration as your own defaults, or go back to them."] = "Uložte současné nastavení jako vlastní výchozí, nebo se k němu vraťte.";
             d["Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it. Unticked, windows can still go underneath."] = "Vyhradí pruh panelu, stejně jako si hlavní panel vyhrazuje ten svůj: maximalizovaná okna se zastaví u jeho okraje, místo aby ho překryla. Nezaškrtnuté: okna můžou zajet pod něj.";
             d["KEYB"] = "KLÁV";
@@ -205,6 +217,7 @@ namespace LoadView
             d["No battery is readable right now."] = "Teď nejde přečíst žádnou baterii.";
             d["No e-mail program opened. The report is on the clipboard: paste it into an e-mail to {0}."] = "Neotevřel se žádný e-mailový program. Zpráva je ve schránce: vložte ji do e-mailu na {0}.";
             d["No fan speeds are readable right now."] = "Momentálně nejdou přečíst žádné otáčky ventilátorů.";
+            d["No graphics memory in use"] = "Žádná grafická paměť se nepoužívá";
             d["No network traffic"] = "Žádný síťový provoz";
             d["No temperature sensors are readable right now."] = "Momentálně nejde přečíst žádný teplotní senzor.";
             d["Not in the list: all devices"] = "Není v seznamu: všechna zařízení";
@@ -241,6 +254,11 @@ namespace LoadView
             d["Public IP changed"] = "Změna veřejné IP";
             d["Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate CPU temperature, Windows asks for administrator permission once for the new version."] = "Nový LoadView.exe dejte na místo tohoto; nastavení zůstane. Pokud používáte přesnou teplotu CPU, Windows se u nové verze jednou zeptá na oprávnění správce.";
             d["R {0}"] = "P {0}";
+            d["RAM is enough: in the last {0} minutes Windows did not have to read memory back from disk."] = "RAM stačí: v posledních {0} minutách Windows nemusel načítat paměť zpět z disku.";
+            d["RAM is enough: Windows had to read memory back from disk in only {0} of the last {1} minutes."] = "RAM stačí: Windows musel načítat paměť zpět z disku jen v {0} z posledních {1} minut.";
+            d["RAM is tight: less than 5% of it was free in {0} of the last {1} minutes."] = "RAM je na hraně: v {0} z posledních {1} minut z ní bylo volných méně než 5 %.";
+            d["RAM is tight: programs have claimed {0}% of what the RAM and the page file can hold."] = "RAM je na hraně: programy si zabraly {0} % toho, co pojme RAM a stránkovací soubor.";
+            d["RAM is tight: Windows had to read memory back from disk in {0} of the last {1} minutes, which slows programs down."] = "RAM je na hraně: Windows musel načítat paměť zpět z disku v {0} z posledních {1} minut, a to programy zpomaluje.";
             d["Read chipset + fan sensors"] = "Číst čipset a ventilátory";
             d["Reading size (pt)"] = "Velikost hodnot (pt)";
             d["Readings"] = "Hodnoty";
@@ -276,6 +294,7 @@ namespace LoadView
             d["Set it up now?"] = "Nastavit to teď?";
             d["Setting up…"] = "Nastavuje se…";
             d["Settings..."] = "Nastavení...";
+            d["shared"] = "sdílená";
             d["Shared with the Fans and Batteries pages, so the sections match."] = "Společné se stránkami Ventilátory a Baterie, aby sekce vypadaly stejně.";
             d["Show / Hide"] = "Zobrazit / skrýt";
             d["Show country"] = "Zobrazit zemi";
@@ -306,6 +325,7 @@ namespace LoadView
             d["Style"] = "Styl";
             d["Taskbar"] = "Hlavní panel";
             d["Taskbar meter"] = "Měřič na hlavním panelu";
+            d["Teams, Outlook, OneDrive and many other apps draw their windows with helpers all called msedgewebview2; by app, each helper counts under its own app. Windows as one line is for the memory lists only - in TOP CPU and TOP DISK it matters which part of Windows is busy - and Explorer, Defender, Edge and any part of Windows grown large keep their own lines."] = "Teams, Outlook, OneDrive a mnoho dalších aplikací kreslí svá okna pomocnými procesy, které se všechny jmenují msedgewebview2; podle aplikací se každý z nich započítá ke své aplikaci. Windows jako jeden řádek platí jen pro seznamy paměti – v TOP CPU a TOP DISK je důležité, která část Windows pracuje – a Průzkumník, Defender, Edge i každá příliš narostlá část Windows si nechávají vlastní řádky.";
             d["Temperatures"] = "Teploty";
             d["TEMPERATURES"] = "TEPLOTY";
             d["Test notification"] = "Zkušební upozornění";
@@ -345,6 +365,8 @@ namespace LoadView
             d["The setup stopped: {0} already exists, and LoadView did not make it. Delete that folder as an administrator, then try again."] = "Nastavení se zastavilo: {0} už existuje a nevytvořil ji LoadView. Smažte tuto složku jako správce a zkuste to znovu.";
             d["Theme"] = "Motiv";
             d["This release has no file LoadView can update itself from. Use the download page."] = "Toto vydání nemá soubor, ze kterého by se LoadView mohl aktualizovat sám. Použijte stránku ke stažení.";
+            d["tight"] = "na hraně";
+            d["Tight only when, in the last hour, Windows had to read memory back from disk in at least three minutes, less than 5% of the memory was free for ten minutes, or programs claimed 90% of the RAM and page file. Full memory alone is fine: Windows keeps spare memory busy as cache."] = "Na hraně jen tehdy, když za poslední hodinu Windows aspoň ve třech minutách musel načítat paměť zpět z disku, když bylo deset minut volných méně než 5 % paměti, nebo když si programy zabraly 90 % RAM a stránkovacího souboru. Samotná plná paměť nevadí: volnou paměť Windows využívá jako mezipaměť.";
             d["Tile and text sizes are shared with the Temperatures page."] = "Velikost dlaždic a textu je společná se stránkou Teploty.";
             d["Tile and text sizes are shared with the Temperatures page. The taskbar meter can show the same batteries as pies (Taskbar page)."] = "Velikost dlaždic a textu je společná se stránkou Teploty. Ukazatel na hlavním panelu umí stejné baterie zobrazit jako koláče (stránka Hlavní panel).";
             d["Tile appearance"] = "Vzhled dlaždic";
@@ -360,6 +382,9 @@ namespace LoadView
             d["TOP NET"] = "TOP SÍŤ";
             d["TOP NET shows which programs use the network. Windows tells that only to programs with administrator rights, so LoadView sets up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "TOP SÍŤ ukazuje, které programy používají síť. To Windows prozradí jen programům s právy správce, a tak LoadView nastaví malého pomocníka, který běží se systémovými právy, dokud je LoadView otevřený. Samotný LoadView dál běží bez nich.";
             d["Top network"] = "Top síť";
+            d["TOP VRAM"] = "TOP VRAM";
+            d["Top VRAM"] = "Top VRAM";
+            d["TOP VRAM (under Sections) lists the apps holding the most graphics memory: the memory set aside for the graphics (dedicated) or, where there is none, the part of the main memory they use (shared)."] = "TOP VRAM (na stránce Sekce) ukazuje aplikace, které drží nejvíc grafické paměti: paměti vyhrazené pro grafiku, nebo tam, kde žádná není, té části hlavní paměti, kterou grafika používá (sdílené).";
             d["Total"] = "Celkem";
             d["Totals text size (pt)"] = "Velikost součtů (pt)";
             d["Try again"] = "Zkusit znovu";
@@ -392,6 +417,7 @@ namespace LoadView
             d["Where the readings come from"] = "Odkud údaje pocházejí";
             d["Window"] = "Okno";
             d["Window width (px)"] = "Šířka okna (px)";
+            d["Windows as one line"] = "Windows jako jeden řádek";
             d["Windows did not allow the network trace (error {0})."] = "Windows nepovolil sledování sítě (chyba {0}).";
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows už nemá oficiální způsob, jak se dostat do hlavního panelu. LoadView používá postup, který na současných Windows 10 a 11 funguje, ale aktualizace ho může rozbít; když Windows měřič dovnitř nepustí, položí se přes hlavní panel. Pruh je zdokumentovaný způsob.";
             d["Windows regional format"] = "Formát oblasti Windows";

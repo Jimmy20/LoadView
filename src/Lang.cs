@@ -66,6 +66,23 @@ namespace LoadView
             return string.Format(CultureInfo.InvariantCulture, T(english), args);
         }
 
+        // The English text and its translation in every language LoadView speaks, whichever is in use:
+        // for telling one of LoadView's own labels from a program merely named the same.
+        public static List<string> AllForms(string english)
+        {
+            List<string> all = new List<string>();
+            all.Add(english);
+            for (int i = 0; i < 5; i++)
+            {
+                Dictionary<string, string> t = new Dictionary<string, string>(StringComparer.Ordinal);
+                if (i == 0) LoadCzech(t); else if (i == 1) LoadSpanish(t); else if (i == 2) LoadGerman(t);
+                else if (i == 3) LoadFrench(t); else LoadItalian(t);
+                string s;
+                if (t.TryGetValue(english, out s) && !all.Contains(s)) all.Add(s);
+            }
+            return all;
+        }
+
         private static readonly string[] Supported = { "en", "cs", "es", "de", "fr", "it" };
 
         public static string CodeFor(UiLanguage l)
