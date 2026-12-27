@@ -430,6 +430,17 @@ namespace LoadView
             return new string[] { full + " · " + why, full, Lang.T("limited") };
         }
 
+        // What the CPU throttled notification says after "CPU throttled for 60 s:", in the badge's words:
+        // "at 62% of its full performance (heat)". Null while not limited.
+        public static string NoticeDetail(CpuThrottle t)
+        {
+            if (!t.Limited) return null;
+            string pct = t.LimitPct.ToString("0", CultureInfo.InvariantCulture) + "%";
+            string why = ReasonText(t.Reason);
+            return why == null ? Lang.F("at {0} of its full performance", pct)
+                               : Lang.F("at {0} of its full performance ({1})", pct, why);
+        }
+
         internal static string ReasonText(CpuLimitReason r)
         {
             if ((r & CpuLimitReason.Heat) != 0) return Lang.T("heat");

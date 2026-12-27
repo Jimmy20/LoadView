@@ -2335,7 +2335,9 @@ namespace LoadView
             RefreshDrives(true);
 
             // After everything it watches has been read for this tick.
-            _notifier.Tick(_settings, DateTime.UtcNow, _readNotify);
+            DateTime nowUtc = DateTime.UtcNow;
+            FeedThrottle(s, nowUtc);
+            _notifier.Tick(_settings, nowUtc, _readNotify);
 
             _footer.DateText = now.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             _footer.DayText = Capitalize(now.ToString("dddd", Lang.DayCulture(_settings.DayLanguage)));
@@ -2476,8 +2478,24 @@ namespace LoadView
                 || (_settings.MeterOn && _settings.MeterItems.Contains(TaskbarMeter.CpuClock));
         }
 
-        // Read while the badge can show. Anything else that watches the CPU's limit has to be added here.
-        private bool WantLimit() { return _settings.ShowCpu && _settings.CpuLimitBadge; }
+        // Read while the badge can show, or for the CPU throttled notification (see
+        // Notifier.WantsThrottleReading). Anything else that watches the CPU's limit has to be added here.
+        private bool WantLimit()
+        {
+            return (_settings.ShowCpu && _settings.CpuLimitBadge) || Notifier.WantsThrottleReading(_settings);
+        }
+
+        // CPU throttled gets the badge's own state, so the two never disagree - minus a limit that is the
+        // user's own doing (energy saver, the battery), which the badge shows in grey and a notification
+        // leaves alone. Only on a machine that has any of the counters behind it: with none, the rule has
+        // no row in Settings (see Notifier.CpuThrottle) rather than a switch that does nothing.
+        private void FeedThrottle(MetricsSnapshot s, DateTime nowUtc)
+        {
+            if (!WantLimit() || !s.CpuValid || !(s.LimitValid || s.PerfValid || s.PassivePct < 100)) return;
+            CpuThrottle t = _throttle.State;
+            bool limited = t.Limited && !t.Expected;
+            _notifier.CpuThrottle(limited, limited ? CpuThrottleTracker.NoticeDetail(t) : null, nowUtc);
+        }
 
         // Read while the section or the meter's reading shows it.
         private bool WantPower()

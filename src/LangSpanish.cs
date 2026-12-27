@@ -39,6 +39,8 @@ namespace LoadView
             d["asleep"] = "en reposo";
             d["At"] = "En";
             d["At the start of the taskbar: its buttons fill the room by the notification area."] = "Al principio de la barra de tareas: sus botones ocupan el sitio junto al área de notificación.";
+            d["at {0} of its full performance"] = "al {0} de su rendimiento máximo";
+            d["at {0} of its full performance ({1})"] = "al {0} de su rendimiento máximo ({1})";
             d["Automatic (avoid the buttons)"] = "Automática (evita los botones)";
             d["Automatic keeps the meter beside the notification area while the taskbar buttons leave room there, and otherwise moves it to the free start of a centred taskbar (its left end; the top of a vertical one). Short of room, it shows fewer readings. When a button appears where the meter is, the meter moves out of its way - it may take a moment to react."] = "Automática mantiene el medidor junto al área de notificación mientras los botones de la barra de tareas le dejen sitio y, si no, lo lleva al principio libre de una barra centrada (su extremo izquierdo; el de arriba en una barra vertical). Si falta sitio, muestra menos lecturas. Cuando aparece un botón donde está el medidor, este se aparta; puede tardar un momento.";
             d["Badge when held back"] = "Aviso si se limita";

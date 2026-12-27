@@ -417,6 +417,15 @@ namespace LoadView
             return s.NotifyOn && s.NotifyHot && (s.TempHotCpuC > 0 || s.TempHotGpuC > 0 || s.TempHotDiskC > 0);
         }
 
+        // The CPU's limit (see CpuThrottleTracker) is read for CPU throttled while notifications are on at
+        // all - with the rule unticked too: its row in Settings is there only while the reading comes (see
+        // ThrottleReadingSeen), and with the reading stopped the rule could not be ticked again. It is a
+        // few counters in a query that is read anyway.
+        internal static bool WantsThrottleReading(Settings s)
+        {
+            return s.NotifyOn;
+        }
+
         // From the overlay's tick. read() gathers the inputs, and is only called when the rules are
         // due a look.
         public void Tick(Settings s, DateTime now, Func<NotifyInputs> read)

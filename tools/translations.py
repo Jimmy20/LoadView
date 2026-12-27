@@ -1412,6 +1412,12 @@ T = {
   "La fréquence à laquelle le processeur tourne vraiment, turbo compris, telle que Windows la mesure pendant qu'il travaille – pas la fréquence de base inscrite sur la boîte.",
   "La frequenza a cui il processore gira davvero, turbo compreso, come la misura Windows mentre lavora – non la frequenza base stampata sulla scatola."),
 "heat": ("přehřátí", "temperatura", "Überhitzung", "surchauffe", "temperatura"),
+"at {0} of its full performance": (
+  "na {0} plného výkonu", "al {0} de su rendimiento máximo", "auf {0} der vollen Leistung",
+  "à {0} de ses performances maximales", "al {0} delle sue prestazioni massime"),
+"at {0} of its full performance ({1})": (
+  "na {0} plného výkonu ({1})", "al {0} de su rendimiento máximo ({1})", "auf {0} der vollen Leistung ({1})",
+  "à {0} de ses performances maximales ({1})", "al {0} delle sue prestazioni massime ({1})"),
 "below base clock": ("pod základním taktem", "bajo la frecuencia base", "unter Basistakt", "sous la fréquence de base", "sotto la frequenza base"),
 "plugged in": ("na nabíječce", "enchufado", "am Netz", "sur secteur", "collegato"),
 "PWR": ("PŘÍK", "POT", "LEIST", "PUISS", "POT"),

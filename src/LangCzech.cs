@@ -39,6 +39,8 @@ namespace LoadView
             d["asleep"] = "spí";
             d["At"] = "Od";
             d["At the start of the taskbar: its buttons fill the room by the notification area."] = "Na začátku hlavního panelu: místo u oznamovací oblasti zabírají jeho tlačítka.";
+            d["at {0} of its full performance"] = "na {0} plného výkonu";
+            d["at {0} of its full performance ({1})"] = "na {0} plného výkonu ({1})";
             d["Automatic (avoid the buttons)"] = "Automaticky (mimo tlačítka)";
             d["Automatic keeps the meter beside the notification area while the taskbar buttons leave room there, and otherwise moves it to the free start of a centred taskbar (its left end; the top of a vertical one). Short of room, it shows fewer readings. When a button appears where the meter is, the meter moves out of its way - it may take a moment to react."] = "Volba Automaticky drží měřič vedle oznamovací oblasti, dokud mu tam tlačítka hlavního panelu nechávají místo; jinak ho přesune na volný začátek hlavního panelu zarovnaného na střed (jeho levý okraj, u svislého panelu horní). Když místo nestačí, ukáže méně hodnot. Když se tlačítko objeví tam, kde je měřič, měřič mu uhne – může to chvilku trvat.";
             d["Badge when held back"] = "Štítek při omezení";
