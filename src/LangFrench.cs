@@ -27,6 +27,7 @@ namespace LoadView
             d["Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent. A newer version shows up here, on a page of its own, and is only downloaded when you click Update now there."] = "Demande à GitHub (api.github.com) la dernière version de LoadView peu après le démarrage, deux fois par jour et à l'ouverture des réglages. Rien d'autre n'est envoyé. Une version plus récente apparaît ici, sur sa propre page, et n'est téléchargée que si vous y cliquez sur Mettre à jour.";
             d["Asks ipwho.is once per address and fetches the flag from flagcdn.com."] = "Interroge ipwho.is une fois par adresse et télécharge le drapeau depuis flagcdn.com.";
             d["Asks only devices LoadView recognises by their IDs, and only what their makers' apps ask to show the battery - never anything that changes a setting or a mode. At most every two minutes (earbuds every five). Turn it off if it gets in the way of a maker's own app."] = "N'interroge que les appareils que LoadView reconnaît à leurs ID, et seulement ce que demandent les applis de leurs fabricants pour afficher la batterie – jamais rien qui change un réglage ou un mode. Au plus toutes les deux minutes (écouteurs toutes les cinq). Désactivez-le s'il gêne l'appli d'un fabricant.";
+            d["asleep"] = "en veille";
             d["At"] = "Dès";
             d["BAT"] = "BAT";
             d["BATTERIES"] = "BATTERIES";
@@ -135,6 +136,7 @@ namespace LoadView
             d["Label size (pt)"] = "Taille du libellé (pt)";
             d["LAN refresh (s)"] = "Actualisation LAN (s)";
             d["Language"] = "Langue";
+            d["Laptops with two graphics chips switch the faster one off while nothing needs it. LoadView leaves it asleep and reads it again when it wakes; meanwhile the GPU tile shows the other chip, or a moon when that one has no temperature."] = "Les portables à deux puces graphiques éteignent la plus rapide quand rien n'en a besoin. LoadView la laisse dormir et la relit à son réveil ; en attendant, la tuile GPU montre l'autre puce, ou une lune si celle-ci n'a pas de température.";
             d["Left"] = "Gauche";
             d["Lets the reader probe the motherboard and its controller chip, which is what exposes fan speeds and chipset temperatures. Needs the sensor driver from the Temperatures page. Separate switch because this probes more of your hardware than a CPU temperature does."] = "Permet au lecteur d'interroger la carte mère et sa puce de contrôle, qui fournissent les vitesses des ventilateurs et les températures du chipset. Nécessite le pilote de capteurs de la page Températures. Option séparée car elle sonde davantage de matériel que la température du CPU.";
             d["Light"] = "Clair";
@@ -212,6 +214,7 @@ namespace LoadView
             d["Read chipset + fan sensors"] = "Lire chipset et ventilos";
             d["Reading size (pt)"] = "Taille des valeurs (pt)";
             d["Readings"] = "Mesures";
+            d["Reads the graphics card every few seconds even while it is switched off. That switches it back on and keeps it on, which drains a laptop's battery several times faster. Off = leave it asleep."] = "Lit la carte graphique à quelques secondes d'intervalle, même éteinte. Cela la rallume et la garde allumée, ce qui vide la batterie d'un portable plusieurs fois plus vite. Désactivé = la laisser dormir.";
             d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt) and works even with Windows Memory Integrity on. After that it starts silently — no more prompts. Off = no driver."] = "Lit la vraie température des cœurs du CPU. À la première activation, installe le pilote PawnIO, gratuit et signé (une demande administrateur), et fonctionne même avec l'intégrité de la mémoire de Windows activée. Ensuite il démarre en silence, sans autre demande. Désactivé = aucun pilote.";
             d["Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and Nothing earbuds (each bud and the case), and an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public descriptions and has tried few on real hardware, so a reading may be missing or wrong."] = "Récepteurs et câbles Razer, SteelSeries, Corsair, HyperX, ASUS ROG et de dizaines de petits fabricants, manettes PlayStation, Switch, 8BitDo et GameSir, écouteurs Sony, Samsung Galaxy Buds et Nothing (chaque écouteur et le boîtier) et un téléphone Android via Mobile connecté. Chacun parle à sa façon ; LoadView les connaît par des descriptions publiques et en a essayé peu sur du vrai matériel, une valeur peut donc manquer ou être fausse.";
             d["red alert"] = "alerte";
@@ -254,6 +257,7 @@ namespace LoadView
             d["Side"] = "Côté";
             d["Size (pt)"] = "Taille (pt)";
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Taille du texte de l'indicateur. Si deux lignes ne tiennent pas, il n'en utilise qu'une.";
+            d["Sleeping graphics card"] = "Carte graphique en veille";
             d["Start with Windows"] = "Lancer avec Windows";
             d["Starting…"] = "Démarrage…";
             d["Stop the overlay being dragged. \"Reset position\" in the menu still works."] = "Empêche de déplacer le panneau. « Réinitialiser la position » du menu fonctionne toujours.";
@@ -283,6 +287,7 @@ namespace LoadView
             d["The downloaded file does not match the release's checksum. Nothing was changed."] = "Le fichier téléchargé ne correspond pas à la somme de contrôle de la version. Rien n'a été modifié.";
             d["The downloaded file is not LoadView {0}. Nothing was changed."] = "Le fichier téléchargé n'est pas LoadView {0}. Rien n'a été modifié.";
             d["The graph goes red at or above this value."] = "Le graphique passe au rouge à partir de cette valeur.";
+            d["The graphics card is asleep. LoadView does not wake it just to read its temperature."] = "La carte graphique est en veille. LoadView ne la réveille pas juste pour relever sa température.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "L'assistant compte seulement les octets que chaque programme envoie et reçoit : ni adresses, ni contenu. Le désactiver l'arrête.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "L'assistant compte seulement les octets que chaque programme envoie et reçoit : ni adresses, ni contenu, et rien n'est envoyé nulle part.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Langue du nom du jour. La date elle-même s'affiche toujours au format dd.MM.yyyy.";
@@ -327,6 +332,7 @@ namespace LoadView
             d["Use the sensor driver"] = "Pilote de capteurs";
             d["Version {0}"] = "Version {0}";
             d["waiting for the taskbar"] = "en attente de la barre des tâches";
+            d["Wake it to read it"] = "La réveiller pour mesurer";
             d["WAN refresh (s)"] = "Actualisation WAN (s)";
             d["Weekday"] = "Jour de la semaine";
             d["What's new"] = "Nouveautés";

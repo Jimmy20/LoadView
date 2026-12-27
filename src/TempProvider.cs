@@ -10,7 +10,9 @@ namespace LoadView
     // Best-effort temperatures, read on a background thread and cached so the UI never stalls.
     //   CPU -> accurate value from the elevated driver helper if fresh (Phase 2), otherwise the
     //          ACPI thermal zone via WMI (MSAcpi_ThermalZoneTemperature).
-    //   GPU -> user-mode vendor libraries: NVIDIA NVML, AMD ADL, Intel IGCL (max across them).
+    //   GPU -> user-mode vendor libraries: NVIDIA NVML, AMD ADL, Intel IGCL (max across them),
+    //          each GPU only while it is awake (see GpuDevices: asking a sleeping laptop dGPU
+    //          for its temperature wakes it and keeps it awake).
     // Every reader is lazy-inited, wrapped in try/catch and tolerant of a missing DLL, so a
     // machine that doesn't expose a sensor simply reports "no value".
     internal sealed class TempProvider : IDisposable
@@ -24,9 +26,16 @@ namespace LoadView
         private static extern int NvmlGetCount(out uint count);
         [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetHandleByIndex_v2")]
         private static extern int NvmlGetHandle(uint index, out IntPtr device);
+        [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetHandleByPciBusId_v2", CharSet = CharSet.Ansi)]
+        private static extern int NvmlGetHandleByBusId(string pciBusId, out IntPtr device);
         [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetTemperature")]
         private static extern int NvmlGetTemp(IntPtr device, uint sensorType, out uint tempC);
         private const uint NVML_TEMPERATURE_GPU = 0;
+        // Answers that mean the handle is no good any more (the driver restarted, the GPU fell off
+        // the bus): look the GPU up again next time rather than keep asking a dead handle.
+        private const int NVML_ERROR_UNINITIALIZED = 1, NVML_ERROR_INVALID_ARGUMENT = 2, NVML_ERROR_GPU_IS_LOST = 15;
+        // The one lookup answer that is final: NVML has no GPU at that PCI location.
+        private const int NVML_ERROR_NOT_FOUND = 6;
 
         // ================= state =================
         private readonly object _lock = new object();
@@ -46,6 +55,18 @@ namespace LoadView
         private volatile bool _stop;
 
         private bool _nvmlTried, _nvmlReady;
+        // NVML handles by device instance ID, looked up once by PCI location while the GPU is awake.
+        // IntPtr.Zero = NVML does not know it by that location (see NvmlHandle).
+        private readonly Dictionary<string, IntPtr> _nvmlHandles = new Dictionary<string, IntPtr>();
+        private int _nvmlHandlesGen = -1;
+        // The graphics devices and whether each is awake; used only on this thread (NoteGpuBusy
+        // locks inside).
+        private readonly GpuDevices _gpus;
+        // Settings -> Temperatures -> Sleeping graphics card: read it anyway, which keeps it awake.
+        private volatile bool _readSleeping;
+        // Nothing could be read from any GPU this pass because the one(s) that could be are asleep.
+        // Under _lock, set together with _gpuValid.
+        private bool _gpuAsleep;
         private readonly AmdGpuTemp _amd = new AmdGpuTemp();
         private readonly IntelGpuTemp _intel = new IntelGpuTemp();
         private readonly DiskTemp _disk = new DiskTemp();
@@ -102,13 +123,34 @@ namespace LoadView
             }
         }
 
-        public TempProvider()
+        public TempProvider() : this(new GpuDevices(), true) { }
+
+        // Tests build one without the thread and drive the GPU part with GpuPassForTest.
+        internal TempProvider(GpuDevices gpus, bool start)
         {
+            _gpus = gpus;
+            if (!start) return;
             _thread = new Thread(Loop);
             _thread.IsBackground = true;
             _thread.Name = "LoadView.Temps";
             _thread.Start();
         }
+
+        // Settings -> Temperatures -> "Wake it to read it". Off (the default) leaves a sleeping GPU
+        // alone; on reads it every pass as LoadView always used to, which keeps it awake.
+        public bool ReadSleepingGpu
+        {
+            get { return _readSleeping; }
+            set { _readSleeping = value; }
+        }
+
+        // True while the GPU temperature is missing only because the GPU is asleep, so the tile can
+        // say so instead of vanishing (see Sensors(true)).
+        public bool GpuAsleep { get { lock (_lock) return _gpuAsleep; } }
+
+        // From MetricsSampler: the adapters (by LUID) that had work on them in this sample, and how
+        // far apart its samples are.
+        public void NoteGpuBusy(List<long> luids, double sampleSec) { _gpus.NoteBusy(luids, sampleSec); }
 
         // CPU, best source first: the driver helper's reading, then the WMI thermal zone, then the
         // PDH thermal-zone counter (which only MetricsSampler can read, so it is pushed in here).
@@ -169,7 +211,8 @@ namespace LoadView
             while (!_stop)
             {
                 double cpu; bool cpuOk = TryReadAcpiCpu(out cpu);
-                double gpu; bool gpuOk = TryReadGpu(out gpu);
+                double gpu; bool asleep;
+                bool gpuOk = GpuPass(out gpu, out asleep);
 
                 // Disks move slowly and each reading is a handle open plus an IOCTL, so once every
                 // ~12 s is plenty; the drive list itself is re-enumerated every ~5 minutes so a
@@ -186,6 +229,7 @@ namespace LoadView
                 {
                     _cpuValid = cpuOk; _cpuC = cpu;
                     _gpuValid = gpuOk; _gpuC = gpu;
+                    _gpuAsleep = asleep;
                     if (disks != null) _diskHold.Merge(disks);
                 }
                 pass++;
@@ -197,13 +241,22 @@ namespace LoadView
         // it is fresh, else ACPI), each GPU-capable vendor's reading, and every disk that answers.
         private readonly List<SensorReading> _sensorBuf = new List<SensorReading>();
 
-        public SensorReading[] Sensors()
+        public SensorReading[] Sensors() { return Sensors(false); }
+
+        // withAsleep: the temperature tiles and their list in Settings also get a place-holder for a
+        // GPU that is asleep (SensorReading.Asleep), so its tile keeps its place, with a moon, rather
+        // than leaving and coming back every time the laptop switches the GPU off and on. Nothing
+        // else ever sees one: the taskbar meter, for one, leaves a missing reading out.
+        public SensorReading[] Sensors(bool withAsleep)
         {
             List<SensorReading> list = _sensorBuf;
             list.Clear();
             double v;
             if (TryGetCpu(out v)) list.Add(Make("cpu", "CPU", "CPU package", v));
-            if (TryGetGpu(out v)) list.Add(Make("gpu", "GPU", "Graphics processor", v));
+            bool gpuOk, gpuAsleep;
+            lock (_lock) { gpuOk = _gpuValid; v = _gpuC; gpuAsleep = _gpuAsleep; }
+            if (gpuOk) list.Add(Make("gpu", "GPU", "Graphics processor", v));
+            else if (withAsleep && gpuAsleep) list.Add(SensorReading.Asleep("gpu", "GPU", "Graphics processor"));
             lock (_lock)
             {
                 _diskHold.AppendFresh(list, ExtMaxAgeSec);
@@ -265,6 +318,43 @@ namespace LoadView
         }
 
         // ---------- GPU (max across vendor libraries) ----------
+
+        // One pass: which GPUs are awake, then the readings of those that may be read. asleep is
+        // true when there is no reading only because every GPU that could give one is asleep.
+        private bool GpuPass(out double celsius, out bool asleep)
+        {
+            try { _gpus.Refresh(_readSleeping); }
+            catch (Exception ex) { Log.Write("GPU power state", ex); }
+            bool ok = TryReadGpu(out celsius);
+            asleep = !ok && AnyReadableAsleep();
+            return ok;
+        }
+
+        internal bool GpuPassForTest(out double celsius)
+        {
+            bool asleep;
+            bool ok = GpuPass(out celsius, out asleep);
+            lock (_lock) { _gpuValid = ok; _gpuC = celsius; _gpuAsleep = asleep; }
+            return ok;
+        }
+
+        // A GPU asleep whose temperature LoadView could read if it were awake: one it has read before,
+        // or one whose maker's library is installed and has not refused to start.
+        private bool AnyReadableAsleep()
+        {
+            foreach (GpuDevice d in _gpus.All)
+            {
+                if (d.Decision != GpuRead.Asleep) continue;
+                if (d.HasLast) return true;
+                if (!d.Library) continue;
+                if (d.Vendor == GpuDevices.Nvidia && _nvmlTried && !_nvmlReady) continue;
+                if (d.Vendor == GpuDevices.Amd && _amd.Failed) continue;
+                if (d.Vendor == GpuDevices.Intel && _intel.Failed) continue;
+                return true;
+            }
+            return false;
+        }
+
         private bool TryReadGpu(out double celsius)
         {
             celsius = 0;
@@ -277,7 +367,86 @@ namespace LoadView
             return false;
         }
 
+        // ---------- NVIDIA (NVML) ----------
+        // One GPU at a time, and only one GpuDevices says may be read: NVML documents that looking a
+        // GPU up "initializes the target GPU", and G-Helper and THRM report reads like these powering a
+        // sleeping one up (see GpuDevices). The handle is looked up once, by the device's PCI location,
+        // and kept - this used to count the GPUs and look each one up by index on every pass, the
+        // very call that documentation is about.
+        //
+        // NVML itself starts only once an NVIDIA GPU may be read (nvmlInit_v2 is documented not to
+        // touch any GPU, but a laptop that starts LoadView with its dGPU asleep has no reason to load
+        // the library at all until then).
         private bool TryReadNvmlGpu(out double celsius)
+        {
+            celsius = 0;
+            if (!_gpus.Known || !_gpus.Listed(GpuDevices.Nvidia)) return TryReadNvmlEvery(out celsius);
+            if (_nvmlHandlesGen != _gpus.Generation) { _nvmlHandles.Clear(); _nvmlHandlesGen = _gpus.Generation; }
+
+            double best = _gpus.RestingBest(GpuDevices.Nvidia);
+            bool unmatched = false;
+            foreach (GpuDevice d in _gpus.All)
+            {
+                if (d.Vendor != GpuDevices.Nvidia || d.Decision != GpuRead.Read) continue;
+                if (!EnsureNvml()) break;
+                try
+                {
+                    // ---- this GPU is awake: whatever NVML is asked about it belongs in here ----
+                    IntPtr dev = NvmlHandle(d);
+                    if (dev == IntPtr.Zero) { unmatched = true; continue; }
+                    uint tc;
+                    int rc = NvmlGetTemp(dev, NVML_TEMPERATURE_GPU, out tc);
+                    if (rc == 0 && tc > 0 && tc < 150)
+                    {
+                        _gpus.Got(d, tc);
+                        if (tc > best) best = tc;
+                    }
+                    else if (rc == NVML_ERROR_UNINITIALIZED || rc == NVML_ERROR_INVALID_ARGUMENT || rc == NVML_ERROR_GPU_IS_LOST)
+                        _nvmlHandles.Remove(d.InstanceId);
+                }
+                catch (Exception ex) { Log.Write("NVML temp", ex); }
+            }
+
+            // A GPU NVML does not know by its PCI location (one in a PCI domain other than 0, say):
+            // the old way round, but only while no NVIDIA GPU is being left alone - it might be the
+            // one asleep. With a single NVIDIA GPU the answer can only be that one's, and it is kept
+            // for its Rest passes like any other.
+            double t;
+            if (unmatched && _gpus.AllRead(GpuDevices.Nvidia) && TryReadNvmlEvery(out t))
+            {
+                _gpus.Got(_gpus.Only(GpuDevices.Nvidia), t);
+                if (t > best) best = t;
+            }
+            if (best > 0) { celsius = best; return true; }
+            return false;
+        }
+
+        // "00000000:01:00.0", as NVML names a GPU by where it sits on the PCI bus.
+        internal static string NvmlBusId(int bus, int dev, int fn)
+        {
+            return string.Format(CultureInfo.InvariantCulture, "{0:X8}:{1:X2}:{2:X2}.{3:X}", 0, bus, dev, fn);
+        }
+
+        // The handle, looked up once. Only a final answer is remembered - found, NVML has no GPU there,
+        // or an NVML too old to look one up this way (the fallback then reads it). Anything else (the
+        // driver busy restarting, say) is asked again on the next pass that reads this GPU.
+        private IntPtr NvmlHandle(GpuDevice d)
+        {
+            IntPtr h;
+            if (_nvmlHandles.TryGetValue(d.InstanceId, out h)) return h;
+            if (d.Bus < 0) { _nvmlHandles[d.InstanceId] = IntPtr.Zero; return IntPtr.Zero; }
+            IntPtr found;
+            int rc;
+            try { rc = NvmlGetHandleByBusId(NvmlBusId(d.Bus, d.Dev, d.Fn), out found); }
+            catch (EntryPointNotFoundException) { _nvmlHandles[d.InstanceId] = IntPtr.Zero; return IntPtr.Zero; }
+            if (rc == 0) { _nvmlHandles[d.InstanceId] = found; return found; }
+            if (rc == NVML_ERROR_NOT_FOUND) _nvmlHandles[d.InstanceId] = IntPtr.Zero;
+            return IntPtr.Zero;
+        }
+
+        // Every NVIDIA GPU by index, as it always was: only when there is no device list to check
+        // them against, or for one the list could not be matched to while every NVIDIA GPU is awake.
+        private bool TryReadNvmlEvery(out double celsius)
         {
             celsius = 0;
             if (!EnsureNvml()) return false;
@@ -311,18 +480,22 @@ namespace LoadView
         }
 
         // ---------- AMD ADL (atiadlxx.dll) ----------
-        private bool TryReadAdlGpu(out double celsius) { return _amd.TryRead(out celsius); }
+        private bool TryReadAdlGpu(out double celsius) { return _amd.TryRead(_gpus, out celsius); }
 
         // ---------- Intel IGCL (ControlLib) ----------
-        private bool TryReadIgclGpu(out double celsius) { return _intel.TryRead(out celsius); }
+        private bool TryReadIgclGpu(out double celsius) { return _intel.TryRead(_gpus, out celsius); }
 
         public void Dispose()
         {
             _stop = true;
-            try { if (_thread != null) _thread.Join(700); } catch { }
+            bool stopped = true;
+            try { if (_thread != null) stopped = _thread.Join(700); } catch { }
             if (_nvmlReady) { try { NvmlShutdown(); } catch { } }
             try { _amd.Dispose(); } catch { }
             try { _intel.Dispose(); } catch { }
+            // The device list only once the thread that reads it has finished; a pass still running
+            // (a slow WMI query at exit) keeps it, and the process exit frees it.
+            if (stopped) { try { _gpus.Dispose(); } catch { } }
         }
     }
 }

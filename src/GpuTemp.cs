@@ -10,6 +10,10 @@ namespace LoadView
     // context created once and reused; a missing DLL / unsupported call just yields "no value".
     // (NVIDIA is handled directly in TempProvider via nvml.dll.)
     //
+    // Both ask GpuDevices before they touch a GPU, as NVML does: a laptop's discrete GPU that is
+    // asleep is left asleep, and a maker's library is not even started while none of that maker's
+    // GPUs may be read.
+    //
     // Signatures/units verified against LibreHardwareMonitor's interop and the AMD ADL / Intel
     // IGCL headers. On x64 all calling conventions collapse to one, so the remaining risk is
     // struct layout — the readers are wrapped so even a corrupted-state exception degrades to
@@ -128,7 +132,16 @@ namespace LoadView
         private bool _tried;
         private IntPtr _ctx = IntPtr.Zero;
         private bool _pmLogMissing;
+        // The adapter list, kept between passes when there is a device list to check it against:
+        // listed when the library starts and again when the set of GPUs changes, but only while
+        // every AMD GPU is awake. ADL lists one adapter per display output, several per GPU.
+        private AtiAdl.ADLAdapterInfo[] _adapters;
+        private int _listedGen = -1;
 
+        // The library is missing or would not start.
+        public bool Failed { get { return _tried && _ctx == IntPtr.Zero; } }
+
+        [HandleProcessCorruptedStateExceptions, SecurityCritical]
         private bool Ensure()
         {
             if (_tried) return _ctx != IntPtr.Zero;
@@ -144,32 +157,55 @@ namespace LoadView
             return _ctx != IntPtr.Zero;
         }
 
+        // gpus: which GPUs are awake; null or not Known = read every adapter, as before.
         [HandleProcessCorruptedStateExceptions, SecurityCritical]
-        public bool TryRead(out double celsius)
+        public bool TryRead(GpuDevices gpus, out double celsius)
         {
             celsius = 0;
-            if (!Ensure()) return false;
-            try
+            bool gated = gpus != null && gpus.Known && gpus.Listed(GpuDevices.Amd);
+            double best = gated ? gpus.RestingBest(GpuDevices.Amd) : double.MinValue;
+            if ((!gated || gpus.AnyRead(GpuDevices.Amd)) && Ensure())
             {
-                int num = 0;
-                if (AtiAdl.ADL2_Adapter_NumberOfAdapters_Get(_ctx, ref num) != AtiAdl.ADL_OK || num <= 0)
-                    return false;
-
-                AtiAdl.ADLAdapterInfo[] adapters = new AtiAdl.ADLAdapterInfo[num];
-                if (AtiAdl.AdapterInfoGet(_ctx, adapters) != AtiAdl.ADL_OK) return false;
-
-                double best = double.MinValue;
-                for (int i = 0; i < num; i++)
+                try
                 {
-                    if (adapters[i].VendorID != AtiAdl.ATI_VENDOR_ID) continue;
-                    int idx = adapters[i].AdapterIndex;
-                    double t;
-                    if ((TryPmLog(idx, out t) || TryOd5(idx, out t)) && t > best) best = t;
+                    // Without a device list, listed on every pass as it always was.
+                    if (!gated || _adapters == null || (_listedGen != gpus.Generation && gpus.AllRead(GpuDevices.Amd)))
+                    {
+                        _adapters = List();
+                        _listedGen = gated ? gpus.Generation : -1;
+                    }
+                    AtiAdl.ADLAdapterInfo[] adapters = _adapters ?? new AtiAdl.ADLAdapterInfo[0];
+                    for (int i = 0; i < adapters.Length; i++)
+                    {
+                        if (adapters[i].VendorID != AtiAdl.ATI_VENDOR_ID) continue;
+                        GpuDevice d = null;
+                        if (gated)
+                        {
+                            d = gpus.ByLocation(GpuDevices.Amd, adapters[i].BusNumber, adapters[i].DeviceNumber, adapters[i].FunctionNumber);
+                            if (!gpus.MayRead(GpuDevices.Amd, d)) continue;
+                        }
+                        int idx = adapters[i].AdapterIndex;
+                        double t;
+                        if (TryPmLog(idx, out t) || TryOd5(idx, out t))
+                        {
+                            if (gated) gpus.Got(d, t);
+                            if (t > best) best = t;
+                        }
+                    }
                 }
-                if (best > -50 && best < 150) { celsius = best; return true; }
+                catch (Exception ex) { Log.Write("ADL temp", ex); }
             }
-            catch (Exception ex) { Log.Write("ADL temp", ex); }
+            if (best > -50 && best < 150) { celsius = best; return true; }
             return false;
+        }
+
+        private AtiAdl.ADLAdapterInfo[] List()
+        {
+            int num = 0;
+            if (AtiAdl.ADL2_Adapter_NumberOfAdapters_Get(_ctx, ref num) != AtiAdl.ADL_OK || num <= 0) return null;
+            AtiAdl.ADLAdapterInfo[] adapters = new AtiAdl.ADLAdapterInfo[num];
+            if (AtiAdl.AdapterInfoGet(_ctx, adapters) != AtiAdl.ADL_OK) return null;
+            return adapters;
         }
 
         private bool TryPmLog(int idx, out double celsius)
@@ -369,6 +405,42 @@ namespace LoadView
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern int ctlClose(IntPtr hAPIHandle);
 
+        // Takes a ctl_device_adapter_properties_t, filled in by hand (see LuidOf) rather than
+        // declared: only its first fields are needed, and their offsets are the same in every
+        // version of the header.
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int ctlGetDeviceProperties(IntPtr hDAhandle, IntPtr pProperties);
+
+        // The adapter LUID of an IGCL device - on Windows, the "OS specific Device ID" the
+        // properties call writes through pDeviceID - so it can be matched to its PCI device and that
+        // device's power state. 0 when the driver does not say.
+        //   0 Size (uint32)  4 Version (uint8)  8 pDeviceID (pointer)  16 device_id_size (uint32)
+        // The whole structure is 320 bytes on x64 in every header version so far; the buffer is
+        // larger and zeroed, so a driver that writes a little more harms nothing.
+        [HandleProcessCorruptedStateExceptions, SecurityCritical]
+        public static long LuidOf(IntPtr device)
+        {
+            IntPtr props = Marshal.AllocHGlobal(1024);
+            IntPtr luid = Marshal.AllocHGlobal(8);
+            try
+            {
+                for (int i = 0; i < 1024; i += 8) Marshal.WriteInt64(props, i, 0);
+                Marshal.WriteInt64(luid, 0, 0);
+                Marshal.WriteInt32(props, 0, 320);
+                Marshal.WriteByte(props, 4, 0);
+                Marshal.WriteIntPtr(props, 8, luid);
+                Marshal.WriteInt32(props, 16, 8);
+                if (ctlGetDeviceProperties(device, props) != CTL_RESULT_SUCCESS) return 0;
+                return Marshal.ReadInt64(luid, 0);
+            }
+            catch (Exception) { return 0; }   // missing entry point, or a driver that faults: no LUID
+            finally
+            {
+                Marshal.FreeHGlobal(luid);
+                Marshal.FreeHGlobal(props);
+            }
+        }
+
         public static double TelemetryValue(ctl_oc_telemetry_item_t item)
         {
             switch (item.type)
@@ -390,7 +462,13 @@ namespace LoadView
         private bool _ready;
         private IntPtr _api = IntPtr.Zero;
         private IntPtr[] _devices;
+        private long[] _luids;          // per device, to find its PCI device's power state; 0 = unknown
+        private int _luidGen = -1;      // the GpuDevices generation the LUIDs were read for
 
+        // The library is missing or would not start.
+        public bool Failed { get { return _tried && !_ready; } }
+
+        [HandleProcessCorruptedStateExceptions, SecurityCritical]
         private bool Ensure()
         {
             if (_tried) return _ready;
@@ -404,7 +482,10 @@ namespace LoadView
                 if (n == 0) return false;
                 IntPtr[] devs = new IntPtr[n];
                 if (IntelGcl.ctlEnumerateDevices(_api, ref n, devs) != IntelGcl.CTL_RESULT_SUCCESS) return false;
+                long[] luids = new long[devs.Length];
+                for (int i = 0; i < devs.Length; i++) luids[i] = IntelGcl.LuidOf(devs[i]);
                 _devices = devs;
+                _luids = luids;
                 _ready = true;
             }
             catch (Exception ex) { Log.Write("IGCL init (no Intel driver?)", ex); _ready = false; }
@@ -430,25 +511,50 @@ namespace LoadView
             return false;
         }
 
+        // gpus: which GPUs are awake; null or not Known = read every device, as before. An Arc
+        // laptop's discrete GPU sleeps like any other; the integrated one never does.
         [HandleProcessCorruptedStateExceptions, SecurityCritical]
-        public bool TryRead(out double celsius)
+        public bool TryRead(GpuDevices gpus, out double celsius)
         {
             celsius = 0;
-            if (!Ensure()) return false;
-            try
+            bool gated = gpus != null && gpus.Known && gpus.Listed(GpuDevices.Intel);
+            double best = gated ? gpus.RestingBest(GpuDevices.Intel) : double.MinValue;
+            if ((!gated || gpus.AnyRead(GpuDevices.Intel)) && Ensure())
             {
-                double best = double.MinValue;
-                for (int i = 0; i < _devices.Length; i++)
+                try
                 {
-                    IntPtr dev = _devices[i];
-                    double t;
-                    if ((TryB1(dev, out t) || TryB2(dev, out t)) && t > best) best = t;
+                    // A driver restart gives an adapter a new LUID; when the device list has changed,
+                    // ask again - but only while no Intel GPU is being left alone.
+                    if (gated && _luidGen != gpus.Generation && gpus.AllRead(GpuDevices.Intel))
+                    {
+                        for (int i = 0; i < _devices.Length; i++) _luids[i] = IntelGcl.LuidOf(_devices[i]);
+                        _luidGen = gpus.Generation;
+                    }
+                    for (int i = 0; i < _devices.Length; i++)
+                    {
+                        GpuDevice d = null;
+                        if (gated)
+                        {
+                            d = gpus.ByLuid(_luids[i]);
+                            if (!gpus.MayRead(GpuDevices.Intel, d)) continue;
+                        }
+                        IntPtr dev = _devices[i];
+                        double t;
+                        if (TryB1(dev, out t) || TryB2(dev, out t))
+                        {
+                            if (gated) gpus.Got(d, t);
+                            if (t > best) best = t;
+                        }
+                    }
                 }
-                if (best > -50 && best < 150) { celsius = best; return true; }
+                catch (Exception ex) { Log.Write("IGCL temp", ex); }
             }
-            catch (Exception ex) { Log.Write("IGCL temp", ex); }
+            if (best > -50 && best < 150) { celsius = best; return true; }
             return false;
         }
+
+        // For the tests: the LUIDs IGCL reported for its devices.
+        internal long[] Luids { get { return _luids; } }
 
         // Dedicated temperature-sensor API (clean, layout-safe).
         private static bool TryB1(IntPtr dev, out double celsius)

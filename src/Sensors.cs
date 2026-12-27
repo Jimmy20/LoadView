@@ -43,5 +43,20 @@ namespace LoadView
                 return SensorClass.Other;
             }
         }
+
+        // A component that is powered down right now - a laptop's discrete GPU while nothing uses it -
+        // and so has no reading rather than a bad one. Only the temperature tiles and their list in
+        // Settings are ever given one (TempProvider.Sensors(true)), to keep the tile in its place with
+        // a moon on it; everything else simply has no reading, as before. Value is NaN so that nothing
+        // can mistake it for 0 °C.
+        public bool IsAsleep { get { return double.IsNaN(Value); } }
+
+        public static SensorReading Asleep(string id, string label, string detail)
+        {
+            SensorReading r;
+            r.Id = id; r.Label = label; r.Detail = detail;
+            r.Kind = SensorKind.Temperature; r.Value = double.NaN;
+            return r;
+        }
     }
 }

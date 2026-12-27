@@ -27,6 +27,7 @@ namespace LoadView
             d["Asks GitHub (api.github.com) for LoadView's latest release a little after start, twice a day and when Settings opens. Nothing else is sent. A newer version shows up here, on a page of its own, and is only downloaded when you click Update now there."] = "Zeptá se GitHubu (api.github.com) na nejnovější vydání LoadView chvíli po startu, dvakrát denně a při otevření Nastavení. Nic dalšího se neposílá. Novější verze se objeví tady, na vlastní stránce, a stáhne se, až když tam kliknete na Aktualizovat.";
             d["Asks ipwho.is once per address and fetches the flag from flagcdn.com."] = "Zeptá se ipwho.is jednou za každou adresu a vlajku stáhne z flagcdn.com.";
             d["Asks only devices LoadView recognises by their IDs, and only what their makers' apps ask to show the battery - never anything that changes a setting or a mode. At most every two minutes (earbuds every five). Turn it off if it gets in the way of a maker's own app."] = "Ptá se jen zařízení, která LoadView pozná podle jejich ID, a jen na to, na co se ptají aplikace výrobců, aby ukázaly baterii – nikdy na nic, co mění nastavení nebo režim. Nejvýš každé dvě minuty (sluchátka každých pět). Vypněte, pokud by to překáželo aplikaci výrobce.";
+            d["asleep"] = "spí";
             d["At"] = "Od";
             d["BAT"] = "BAT";
             d["BATTERIES"] = "BATERIE";
@@ -135,6 +136,7 @@ namespace LoadView
             d["Label size (pt)"] = "Velikost popisku (pt)";
             d["LAN refresh (s)"] = "Obnova LAN (s)";
             d["Language"] = "Jazyk";
+            d["Laptops with two graphics chips switch the faster one off while nothing needs it. LoadView leaves it asleep and reads it again when it wakes; meanwhile the GPU tile shows the other chip, or a moon when that one has no temperature."] = "Notebooky se dvěma grafickými čipy vypínají ten výkonnější, když ho nic nepotřebuje. LoadView ho nechá spát a změří ho znovu, až se probudí; do té doby dlaždice GPU ukazuje druhý čip, nebo měsíc, když ten teplotu nehlásí.";
             d["Left"] = "Vlevo";
             d["Lets the reader probe the motherboard and its controller chip, which is what exposes fan speeds and chipset temperatures. Needs the sensor driver from the Temperatures page. Separate switch because this probes more of your hardware than a CPU temperature does."] = "Dovolí čtecí komponentě prozkoumat základní desku a její řídicí čip, které vystavují otáčky ventilátorů a teploty čipsetu. Vyžaduje ovladač senzorů ze stránky Teploty. Samostatný přepínač, protože zkoumá víc hardwaru než teplota CPU.";
             d["Light"] = "Světlý";
@@ -212,6 +214,7 @@ namespace LoadView
             d["Read chipset + fan sensors"] = "Číst čipset a ventilátory";
             d["Reading size (pt)"] = "Velikost hodnot (pt)";
             d["Readings"] = "Hodnoty";
+            d["Reads the graphics card every few seconds even while it is switched off. That switches it back on and keeps it on, which drains a laptop's battery several times faster. Off = leave it asleep."] = "Zjišťuje teplotu grafické karty každých pár sekund, i když je vypnutá. Tím ji znovu zapne a drží ji zapnutou, takže se baterie notebooku vybíjí několikrát rychleji. Vypnuto = nechat ji spát.";
             d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt) and works even with Windows Memory Integrity on. After that it starts silently — no more prompts. Off = no driver."] = "Čte skutečnou teplotu jader CPU. Při prvním zapnutí nainstaluje bezplatný podepsaný ovladač PawnIO (jeden dotaz na správce) a funguje i se zapnutou integritou paměti Windows. Pak už se spouští potichu, bez dalších dotazů. Vypnuto = bez ovladače.";
             d["Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and Nothing earbuds (each bud and the case), and an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public descriptions and has tried few on real hardware, so a reading may be missing or wrong."] = "Přijímače a kabely Razer, SteelSeries, Corsair, HyperX, ASUS ROG a desítek menších výrobců, ovladače PlayStation, Switch, 8BitDo a GameSir, sluchátka Sony, Samsung Galaxy Buds a Nothing (každé zvlášť i pouzdro) a telefon s Androidem přes Propojení s telefonem. Každé mluví po svém; LoadView je zná z veřejných popisů a na skutečném hardwaru vyzkoušel jen málo z nich, takže údaj může chybět nebo být špatně.";
             d["red alert"] = "výstraha";
@@ -254,6 +257,7 @@ namespace LoadView
             d["Side"] = "Strana";
             d["Size (pt)"] = "Velikost (pt)";
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Velikost textu měřiče. Když se nevejdou dva řádky, použije jeden.";
+            d["Sleeping graphics card"] = "Spící grafická karta";
             d["Start with Windows"] = "Spouštět s Windows";
             d["Starting…"] = "Spouští se…";
             d["Stop the overlay being dragged. \"Reset position\" in the menu still works."] = "Panel nepůjde přetáhnout. Položka „Obnovit pozici“ v menu funguje dál.";
@@ -283,6 +287,7 @@ namespace LoadView
             d["The downloaded file does not match the release's checksum. Nothing was changed."] = "Stažený soubor neodpovídá kontrolnímu součtu vydání. Nic se nezměnilo.";
             d["The downloaded file is not LoadView {0}. Nothing was changed."] = "Stažený soubor není LoadView {0}. Nic se nezměnilo.";
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
+            d["The graphics card is asleep. LoadView does not wake it just to read its temperature."] = "Grafická karta spí. LoadView ji jen kvůli změření teploty nebudí.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Pomocník počítá jen bajty, které který program odešle a přijme: žádné adresy, žádný obsah. Vypnutím se zastaví.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Pomocník jen počítá bajty, které který program odešle a přijme: žádné adresy, žádný obsah a nic se nikam neodesílá.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Jazyk názvu dne v týdnu. Samotné datum se vždy zobrazuje jako dd.MM.yyyy.";
@@ -327,6 +332,7 @@ namespace LoadView
             d["Use the sensor driver"] = "Použít ovladač senzorů";
             d["Version {0}"] = "Verze {0}";
             d["waiting for the taskbar"] = "čeká na hlavní panel";
+            d["Wake it to read it"] = "Budit kvůli měření";
             d["WAN refresh (s)"] = "Obnova WAN (s)";
             d["Weekday"] = "Den v týdnu";
             d["What's new"] = "Co je nového";

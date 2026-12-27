@@ -64,7 +64,7 @@ namespace LoadView
         public string StagedUpdate { get; private set; }
         private Font _bigFont;
         private CheckBox _seconds, _dateBold, _dayBold, _driveLblBold, _extIp, _top, _lock, _startup, _debugLog,
-            _accurateDriver, _showWanCountry, _showWanFlag, _wideSensors;
+            _accurateDriver, _showWanCountry, _showWanFlag, _wideSensors, _wakeGpu;
         private ComboBox _netUnit, _tempUnit, _theme, _language, _dayLang, _dockSide;
         private CheckBox _dockReserve, _dockAll;
         private CheckBox _meterOn, _hideOverlay;
@@ -798,6 +798,21 @@ namespace LoadView
                 + "Integrity on. After that it starts silently — no more prompts. Off = no driver.");
             Hint("Without it the CPU temperature stays blank on most laptops.");
 
+            // Here for the same reason: it decides whether a sleeping GPU has a reading at all. Only on
+            // a machine with two graphics chips - with one, it is the one the screen runs on and it
+            // never sleeps - or while it is switched on, so that it can always be switched off again.
+            if (_working.ReadSleepingGpu || HasTwoGpus())
+            {
+                GroupHeader("Sleeping graphics card");
+                _wakeGpu = AddCheck("Wake it to read it", _working.ReadSleepingGpu,
+                    "Reads the graphics card every few seconds even while it is switched off. That switches it "
+                    + "back on and keeps it on, which drains a laptop's battery several times faster. "
+                    + "Off = leave it asleep.");
+                Hint("Laptops with two graphics chips switch the faster one off while nothing needs it. "
+                    + "LoadView leaves it asleep and reads it again when it wakes; meanwhile the GPU tile shows "
+                    + "the other chip, or a moon when that one has no temperature.");
+            }
+
             // One threshold per component kind, not one for everything: 70 °C is an ordinary CPU and a
             // worrying disk, so a single number was always wrong for something. The value is stored in
             // °C whatever the display unit, and the equivalent is shown live rather than converted back
@@ -844,6 +859,16 @@ namespace LoadView
                 "Text size of the readings. Shared with Fans and Batteries.");
             _tilesFill = AddCheck("Fill the row", _working.TilesFill,
                 "Stretch the tiles across the whole row instead of keeping them square. Shared with Fans.");
+        }
+
+        // Tests set this to see the sleeping-GPU group on a machine with one graphics chip.
+        internal static bool? TwoGpusForTest;
+
+        private static bool HasTwoGpus()
+        {
+            if (TwoGpusForTest.HasValue) return TwoGpusForTest.Value;
+            try { return GpuDevices.CountWorking() >= 2; }
+            catch (Exception ex) { Log.Write("GPU count", ex); return false; }
         }
 
         // The sensor set is only known at runtime, so the list is built from what is readable now,
@@ -947,8 +972,8 @@ namespace LoadView
                 if (found.HasValue)
                 {
                     SensorReading r = found.Value;
-                    _text = r.Label + "   " + r.Value.ToString("0", CultureInfo.InvariantCulture)
-                        + (r.Kind == SensorKind.Fan ? " rpm" : " °C")
+                    _text = r.Label + "   " + (r.IsAsleep ? Lang.T("asleep")
+                            : r.Value.ToString("0", CultureInfo.InvariantCulture) + (r.Kind == SensorKind.Fan ? " rpm" : " °C"))
                         + (string.IsNullOrEmpty(r.Detail) ? "" : "   (" + r.Detail + ")");
                 }
                 else _text = id + "   " + Lang.T("(not present)");
@@ -1412,6 +1437,7 @@ namespace LoadView
             _working.TempHotDiskC = HotValue(2);
             _working.TempHotOtherC = HotValue(3);
             _working.AccurateCpuTempDriver = _accurateDriver.Checked;
+            if (_wakeGpu != null) _working.ReadSleepingGpu = _wakeGpu.Checked;
 
             _working.Theme = _theme.SelectedIndex == 1 ? ThemeMode.Dark
                 : (_theme.SelectedIndex == 2 ? ThemeMode.Light : ThemeMode.System);

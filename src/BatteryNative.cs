@@ -98,14 +98,23 @@ namespace LoadView
             finally { SetupDiDestroyDeviceInfoList(set); }
         }
 
+        // 512 bytes holds almost every property; a longer one (a GPU's list of child devices with a
+        // few monitors and software components on it, say) is read again at the size Windows asks for.
         internal static byte[] Prop(IntPtr set, ref SP_DEVINFO_DATA d, DEVPROPKEY key)
         {
             int type, req;
             byte[] buf = new byte[512];
-            if (!SetupDiGetDevicePropertyW(set, ref d, ref key, out type, buf, buf.Length, out req, 0)) return null;
+            if (!SetupDiGetDevicePropertyW(set, ref d, ref key, out type, buf, buf.Length, out req, 0))
+            {
+                if (Marshal.GetLastWin32Error() != ErrorInsufficientBuffer || req <= buf.Length || req > 65536) return null;
+                buf = new byte[req];
+                if (!SetupDiGetDevicePropertyW(set, ref d, ref key, out type, buf, buf.Length, out req, 0)) return null;
+            }
             if (req < buf.Length) Array.Resize(ref buf, req);
             return buf;
         }
+
+        private const int ErrorInsufficientBuffer = 122;
 
         internal static string PropString(IntPtr set, ref SP_DEVINFO_DATA d, DEVPROPKEY key)
         {

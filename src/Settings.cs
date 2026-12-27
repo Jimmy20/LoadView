@@ -155,6 +155,11 @@ namespace LoadView
         public double TempHotDiskC = 0;
         public double TempHotOtherC = 0;
         public bool AccurateCpuTempDriver = false; // opt-in: kernel-driver CPU temp (downloaded on enable)
+        // A laptop's discrete GPU switches off while nothing uses it, and asking it for its temperature
+        // is reported to switch it back on (see GpuDevices). Off by default: LoadView leaves it asleep and its tile
+        // shows a moon. On reads it anyway, as LoadView did up to 4.1, which keeps it awake and
+        // shortens the battery - for someone on mains power who wants the number regardless.
+        public bool ReadSleepingGpu = false;
 
         // What each component is offered as a starting threshold. CPU and GPU sit near where the chip
         // itself starts throttling; disks are far lower because they run cooler and mind it more (an
@@ -465,6 +470,7 @@ namespace LoadView
             s.TempHotDiskC = GetDouble(kv, "temphotdiskc", s.TempHotDiskC);
             s.TempHotOtherC = GetDouble(kv, "temphototherc", s.TempHotOtherC);
             s.AccurateCpuTempDriver = GetBool(kv, "accuratecputempdriver", s.AccurateCpuTempDriver);
+            s.ReadSleepingGpu = GetBool(kv, "readsleepinggpu", s.ReadSleepingGpu);
 
             s.CpuColor = GetColor(kv, "cpucolor", s.CpuColor);
             s.GpuColor = GetColor(kv, "gpucolor", s.GpuColor);
@@ -669,6 +675,7 @@ namespace LoadView
                 l.Add("temphotdiskc=" + D(TempHotDiskC));
                 l.Add("temphototherc=" + D(TempHotOtherC));
                 l.Add("accuratecputempdriver=" + B(AccurateCpuTempDriver));
+                l.Add("readsleepinggpu=" + B(ReadSleepingGpu));
 
                 l.Add("cpucolor=" + Hex(CpuColor));
                 l.Add("gpucolor=" + Hex(GpuColor));

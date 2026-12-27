@@ -414,7 +414,7 @@ namespace LoadView
             string staged = null;
             try
             {
-                using (SettingsForm f = new SettingsForm(_settings.Clone(), PreviewSettings, _sampler.Sensors,
+                using (SettingsForm f = new SettingsForm(_settings.Clone(), PreviewSettings, _sampler.TileSensors,
                     delegate { return _meter.StatusEnglish; }, update, _batteries.Readings))
                 {
                     _openSettings = f;
@@ -779,6 +779,7 @@ namespace LoadView
             if (ms < 200) ms = 200; else if (ms > 10000) ms = 10000;
             if (_timer != null) _timer.Interval = ms;
             if (_sampler != null) _sampler.IntervalMs = ms;
+            if (_sampler != null) _sampler.ReadSleepingGpu = _settings.ReadSleepingGpu;
 
             _clock.SizePt = _settings.ClockSize;
             _clock.Ink = _settings.ClockColor;
@@ -1658,7 +1659,9 @@ namespace LoadView
             if ((utc - _lastTileUtc).TotalSeconds < 2) return;
             _lastTileUtc = utc;
 
-            SensorReading[] all = _sampler.Sensors();
+            // With a sleeping laptop GPU's place-holder, so its tile stays put (with a moon) instead of
+            // leaving and coming back - and moving everything under it - each time the GPU sleeps.
+            SensorReading[] all = _sampler.TileSensors();
             _tileSb.Length = 0;
             if (wantTemps) Fill(_tempTiles, all, SensorKind.Temperature, _settings.TempTiles);
             if (wantFans) Fill(_fanTiles, all, SensorKind.Fan, _settings.FanTiles);
@@ -1866,7 +1869,7 @@ namespace LoadView
             if ((utc - _meterSensorsUtc).TotalSeconds >= 2)   // sensors only move every ~2-3 s
             {
                 _meterSensorsUtc = utc;
-                _meterSensors = _sampler.Sensors();
+                _meterSensors = _sampler.TileSensors();   // with a sleeping GPU's place-holder: see TempCell
             }
             _meterCells.Clear();
             foreach (string item in _settings.MeterItems) AddMeterCell(item, s);
@@ -1875,6 +1878,7 @@ namespace LoadView
 
         // A reading that is not available right now (no GPU counter, no CPU temperature without the
         // driver) is left out rather than shown as a dash, which in two rows would only be noise.
+        // The one exception is a laptop's GPU while it sleeps (see TempCell).
         private void AddMeterCell(string item, MetricsSnapshot s)
         {
             switch (item)
@@ -1972,19 +1976,28 @@ namespace LoadView
         private static bool Over(double value, double threshold) { return threshold > 0 && value >= threshold; }
 
         // The hottest reading of that kind: one CPU reading, but a machine can have two GPUs.
+        //
+        // A laptop's discrete GPU that is asleep keeps its place with a dash. It comes and goes as the
+        // laptop switches it off and on, and leaving it out would make the whole meter change size
+        // (and the taskbar icons next to it move) every time; a dash as wide as a reading does not.
         private void TempCell(string label, SensorClass cls)
         {
-            bool found = false;
+            bool found = false, asleep = false;
             double c = 0;
             for (int i = 0; i < _meterSensors.Length; i++)
             {
                 SensorReading r = _meterSensors[i];
                 if (r.Kind != SensorKind.Temperature || r.Class != cls) continue;
+                if (r.IsAsleep) { asleep = true; continue; }
                 if (!found || r.Value > c) c = r.Value;
                 found = true;
             }
-            if (!found) return;
             bool f = _settings.TempFahrenheit;
+            if (!found)
+            {
+                if (asleep) Cell(label, "–", f ? "212°F" : "100°C", false, Color.Empty, MeterShape.Tile, 0, default(Color), "–");
+                return;
+            }
             double shown = f ? c * 9.0 / 5.0 + 32.0 : c;
             string deg = shown.ToString("0", CultureInfo.InvariantCulture);
             Cell(label, deg + (f ? "°F" : "°C"), f ? "212°F" : "100°C", Over(c, _settings.HotFor(cls)), Color.Empty,

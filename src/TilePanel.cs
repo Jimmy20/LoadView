@@ -59,6 +59,11 @@ namespace LoadView
         private Font _labelFont, _valueFont, _headerFont;
         private float _builtLabel, _builtValue;
 
+        // Where each tile was last drawn, so the mouse can be matched to one (the moon's tooltip).
+        private Rectangle[] _tileRects = new Rectangle[0];
+        private ToolTip _tip;
+        private string _tipText = "";
+
         private Font LabelFont()
         {
             if (_labelFont == null || _builtLabel != LabelSize)
@@ -160,12 +165,39 @@ namespace LoadView
             int rowW = cols * tileW + (cols - 1) * gap;
             int x0 = margin + Math.Max(0, (usable - rowW) / 2);
 
+            if (_tileRects.Length != n) _tileRects = new Rectangle[n];
             for (int i = 0; i < n; i++)
             {
                 int col = i % cols, row = i / cols;
                 Rectangle r = new Rectangle(x0 + col * (tileW + gap), y + row * (tile + gap), tileW, tile);
+                _tileRects[i] = r;
                 DrawTile(g, r, Items[i]);
             }
+        }
+
+        // The moon says "asleep" only to someone who already knows the symbol: hovering it says what
+        // is going on. Nothing for the other tiles, whose reading speaks for itself.
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            string want = "";
+            SensorReading[] items = Items;
+            int n = Math.Min(_tileRects.Length, items == null ? 0 : items.Length);
+            for (int i = 0; i < n; i++)
+                if (items[i].IsAsleep && _tileRects[i].Contains(e.Location)) { want = AsleepTip(); break; }
+            if (want == _tipText) return;
+            _tipText = want;
+            if (_tip == null)
+            {
+                if (want.Length == 0) return;
+                _tip = new ToolTip();
+            }
+            _tip.SetToolTip(this, want);
+        }
+
+        internal static string AsleepTip()
+        {
+            return Lang.T("The graphics card is asleep. LoadView does not wake it just to read its temperature.");
         }
 
         // Square tiles by default, not stretched to fill the row: with two sensors on a narrow overlay,
@@ -195,8 +227,27 @@ namespace LoadView
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
 
             Rectangle vr = new Rectangle(r.Left + 2, top + lh, r.Width - 4, vh);
+            if (s.IsAsleep) { DrawMoon(g, vr, r); return; }
             TextRenderer.DrawText(g, Format(s), vf, vr, hot ? HotColor : TextColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+        }
+
+        // In place of the reading of a component that is asleep (a laptop's discrete GPU while nothing
+        // uses it): a crescent moon, the symbol Windows itself uses for Sleep, in the label's dim
+        // colour. A word would have to fit a 46 px tile in six languages; the moon needs none. Drawn
+        // as a disc with a second disc of the tile's colour over it, which keeps both edges smooth;
+        // the second one is clipped to the tile, which it would otherwise overhang on a small one.
+        private static void DrawMoon(Graphics g, Rectangle vr, Rectangle tile)
+        {
+            int d = Math.Max(6, Math.Min(vr.Height, vr.Width) * 3 / 4);
+            Rectangle disc = new Rectangle(vr.Left + (vr.Width - d) / 2, vr.Top + (vr.Height - d) / 2, d, d);
+            Rectangle bite = new Rectangle(disc.Left + d * 3 / 8, disc.Top - d / 6, d, d);
+            System.Drawing.Drawing2D.GraphicsState was = g.Save();
+            g.SetClip(tile);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (SolidBrush ink = new SolidBrush(DimColor)) g.FillEllipse(ink, disc);
+            using (SolidBrush back = new SolidBrush(TileBack)) g.FillEllipse(back, bite);
+            g.Restore(was);
         }
 
         private double HotLimit(SensorReading s)
@@ -223,6 +274,7 @@ namespace LoadView
                 if (_labelFont != null) _labelFont.Dispose();
                 if (_valueFont != null) _valueFont.Dispose();
                 if (_headerFont != null) _headerFont.Dispose();
+                if (_tip != null) _tip.Dispose();
             }
             base.Dispose(disposing);
         }

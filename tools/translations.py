@@ -360,6 +360,28 @@ T = {
   "Bez něj zůstane teplota CPU na většině notebooků prázdná.", "Sin él, la temperatura de la CPU queda vacía en la mayoría de portátiles.",
   "Ohne ihn bleibt die CPU-Temperatur auf den meisten Notebooks leer.", "Sans lui, la température du CPU reste vide sur la plupart des portables.",
   "Senza di esso la temperatura della CPU resta vuota sulla maggior parte dei portatili."),
+# ---- a sleeping laptop GPU is left asleep (gpuwake) ----
+"Sleeping graphics card": ("Spící grafická karta", "Tarjeta gráfica en reposo", "Schlafende Grafikkarte", "Carte graphique en veille", "Scheda grafica a riposo"),
+"Wake it to read it": ("Budit kvůli měření", "Despertarla para leerla", "Zum Auslesen wecken", "La réveiller pour mesurer", "Svegliarla per leggerla"),
+"Reads the graphics card every few seconds even while it is switched off. That switches it back on and keeps it on, which drains a laptop's battery several times faster. Off = leave it asleep.": (
+  "Zjišťuje teplotu grafické karty každých pár sekund, i když je vypnutá. Tím ji znovu zapne a drží ji zapnutou, takže se baterie notebooku vybíjí několikrát rychleji. Vypnuto = nechat ji spát.",
+  "Lee la tarjeta gráfica cada pocos segundos aunque esté apagada. Eso la vuelve a encender y la mantiene encendida, con lo que la batería del portátil se agota varias veces más rápido. Desactivado = dejarla dormir.",
+  "Liest die Grafikkarte alle paar Sekunden aus, auch wenn sie abgeschaltet ist. Das schaltet sie wieder ein und hält sie wach, wodurch sich der Akku eines Notebooks um ein Mehrfaches schneller leert. Aus = schlafen lassen.",
+  "Lit la carte graphique à quelques secondes d'intervalle, même éteinte. Cela la rallume et la garde allumée, ce qui vide la batterie d'un portable plusieurs fois plus vite. Désactivé = la laisser dormir.",
+  "Legge la scheda grafica ogni pochi secondi anche quando è spenta. Così la riaccende e la tiene accesa, e la batteria del portatile si scarica diverse volte più in fretta. Disattivato = lasciarla dormire."),
+"Laptops with two graphics chips switch the faster one off while nothing needs it. LoadView leaves it asleep and reads it again when it wakes; meanwhile the GPU tile shows the other chip, or a moon when that one has no temperature.": (
+  "Notebooky se dvěma grafickými čipy vypínají ten výkonnější, když ho nic nepotřebuje. LoadView ho nechá spát a změří ho znovu, až se probudí; do té doby dlaždice GPU ukazuje druhý čip, nebo měsíc, když ten teplotu nehlásí.",
+  "Los portátiles con dos chips gráficos apagan el más potente cuando nada lo necesita. LoadView lo deja dormir y vuelve a leerlo cuando despierta; mientras tanto, el mosaico GPU muestra el otro chip, o una luna si ese no da temperatura.",
+  "Notebooks mit zwei Grafikchips schalten den schnelleren ab, solange ihn nichts braucht. LoadView lässt ihn schlafen und liest ihn wieder, sobald er aufwacht; bis dahin zeigt die GPU-Kachel den anderen Chip oder einen Mond, wenn dieser keine Temperatur liefert.",
+  "Les portables à deux puces graphiques éteignent la plus rapide quand rien n'en a besoin. LoadView la laisse dormir et la relit à son réveil ; en attendant, la tuile GPU montre l'autre puce, ou une lune si celle-ci n'a pas de température.",
+  "I portatili con due chip grafici spengono il più veloce quando nulla ne ha bisogno. LoadView lo lascia dormire e lo rilegge quando si risveglia; nel frattempo il riquadro GPU mostra l'altro chip, o una luna se quello non ha una temperatura."),
+"asleep": ("spí", "en reposo", "schläft", "en veille", "a riposo"),
+"The graphics card is asleep. LoadView does not wake it just to read its temperature.": (
+  "Grafická karta spí. LoadView ji jen kvůli změření teploty nebudí.",
+  "La tarjeta gráfica está en reposo. LoadView no la despierta solo para leer su temperatura.",
+  "Die Grafikkarte schläft. LoadView weckt sie nicht, nur um ihre Temperatur auszulesen.",
+  "La carte graphique est en veille. LoadView ne la réveille pas juste pour relever sa température.",
+  "La scheda grafica è a riposo. LoadView non la sveglia solo per leggerne la temperatura."),
 "Write debug log": ("Zapisovat ladicí log", "Registro de depuración", "Debug-Protokoll", "Journal de débogage", "Scrivi log di debug"),
 "Writes defaults.ini, which \"Reset to defaults\" and a fresh start use.": (
   "Zapíše defaults.ini, které používá „Obnovit výchozí“ i první spuštění.",

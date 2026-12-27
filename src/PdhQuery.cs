@@ -100,12 +100,18 @@ namespace LoadView
             return d;
         }
 
+        // Whether the last ReadArray got an answer. An empty list is otherwise the same whether there
+        // was nothing to report or PDH failed, and some callers have to tell "nothing is busy" from
+        // "no idea" (see MetricsSampler and the GPU engine counters).
+        public bool LastArrayOk { get; private set; }
+
         // NOTE: returns a reused list backed by a reused buffer to keep GC pressure low.
         // The caller must consume the result before the next ReadArray call (the metrics
         // sampler reads each wildcard counter and aggregates it immediately).
         public List<NamedValue> ReadArray(IntPtr counter)
         {
             _arrList.Clear();
+            LastArrayOk = false;
             if (counter == IntPtr.Zero) return _arrList;
             if (_itemSize < 0) _itemSize = Marshal.SizeOf(typeof(PDH_FMT_COUNTERVALUE_ITEM));
 
@@ -120,6 +126,7 @@ namespace LoadView
                 r = PdhGetFormattedCounterArray(counter, PDH_FMT_DOUBLE, ref size, out count, _arrBuf);
             }
             if (r != ERROR_SUCCESS) return _arrList;
+            LastArrayOk = true;
 
             for (int i = 0; i < count; i++)
             {
