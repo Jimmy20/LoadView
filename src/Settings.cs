@@ -208,6 +208,29 @@ namespace LoadView
         // defaults.ini; the overlay alone writes it.
         public string HelperBlocked = "";
 
+        // Notifications (see Notifier): a master switch, then a switch per rule with its number.
+        // On by default are the ones Windows itself never tells: a wireless device running flat, a
+        // drive filling up, a temperature tile that stays red. None of them reads anything LoadView
+        // does not read already. The laptop rules are off because the charge limit is a habit only
+        // some people want and Windows already warns about a low battery; a changed public IP is news
+        // only to someone who watches it (a VPN user). CPU throttling is on, but its rule only exists
+        // while something feeds it the reading.
+        public bool NotifyOn = true;
+        public bool NotifyDeviceBattery = true;
+        public int NotifyDeviceBatteryPct = 15;      // told below this
+        public bool NotifyLaptopFull = false;
+        public int NotifyLaptopFullPct = 80;         // told at this or above, on the charger
+        public bool NotifyLaptopLow = false;
+        public int NotifyLaptopLowPct = 20;          // told below this, on battery
+        public bool NotifyHot = true;                // at the Highlight when hot temperatures...
+        public int NotifyHotSec = 30;                // ...for this long
+        public bool NotifyDriveFull = true;
+        public int NotifyDriveFreePct = 10;          // told below this much free space...
+        public int NotifyDriveFreeGb = 20;           // ...and below this much: 10 % of 2 TB is plenty
+        public bool NotifyIpChange = false;
+        public bool NotifyThrottle = true;
+        public int NotifyThrottleSec = 60;
+
         // section visibility
         public bool ShowClock = true;
         public bool ShowCpu = true;
@@ -508,6 +531,22 @@ namespace LoadView
             s.ShowWanCountry = GetBool(kv, "showwancountry", s.ShowWanCountry);
             s.ShowWanFlag = GetBool(kv, "showwanflag", s.ShowWanFlag);
 
+            s.NotifyOn = GetBool(kv, "notify", s.NotifyOn);
+            s.NotifyDeviceBattery = GetBool(kv, "notifydevicebattery", s.NotifyDeviceBattery);
+            s.NotifyDeviceBatteryPct = GetInt(kv, "notifydevicebatterypct", s.NotifyDeviceBatteryPct);
+            s.NotifyLaptopFull = GetBool(kv, "notifylaptopfull", s.NotifyLaptopFull);
+            s.NotifyLaptopFullPct = GetInt(kv, "notifylaptopfullpct", s.NotifyLaptopFullPct);
+            s.NotifyLaptopLow = GetBool(kv, "notifylaptoplow", s.NotifyLaptopLow);
+            s.NotifyLaptopLowPct = GetInt(kv, "notifylaptoplowpct", s.NotifyLaptopLowPct);
+            s.NotifyHot = GetBool(kv, "notifyhot", s.NotifyHot);
+            s.NotifyHotSec = GetInt(kv, "notifyhotsec", s.NotifyHotSec);
+            s.NotifyDriveFull = GetBool(kv, "notifydrivefull", s.NotifyDriveFull);
+            s.NotifyDriveFreePct = GetInt(kv, "notifydrivefreepct", s.NotifyDriveFreePct);
+            s.NotifyDriveFreeGb = GetInt(kv, "notifydrivefreegb", s.NotifyDriveFreeGb);
+            s.NotifyIpChange = GetBool(kv, "notifyipchange", s.NotifyIpChange);
+            s.NotifyThrottle = GetBool(kv, "notifythrottle", s.NotifyThrottle);
+            s.NotifyThrottleSec = GetInt(kv, "notifythrottlesec", s.NotifyThrottleSec);
+
             foreach (string key in AllSections)
                 s.SetShow(key, GetBool(kv, "show_" + key, s.GetShow(key)));
 
@@ -562,6 +601,12 @@ namespace LoadView
         public const double MinHotC = 30.0, MaxHotC = 120.0;
         public const float MinMeterPt = 7f, MaxMeterPt = 14f;
         public const int MaxBatteryLow = 50;
+        // Notification rules. A device "low" past 50 % or a laptop "charged" below 50 % is no longer
+        // what the rule means; a condition has to last at least a few seconds to be one at all.
+        public const int MinNotifyLowPct = 1, MaxNotifyLowPct = 50;
+        public const int MinNotifyFullPct = 50, MaxNotifyFullPct = 100;
+        public const int MinNotifySec = 5, MaxNotifySec = 600;
+        public const int MinNotifyFreeGb = 1, MaxNotifyFreeGb = 1000;
 
         private void ClampAll()
         {
@@ -582,6 +627,13 @@ namespace LoadView
             NetTotalsSize = C(NetTotalsSize, MinSmallPt, MaxSmallPt);
             MeterTextSize = C(MeterTextSize, MinMeterPt, MaxMeterPt);
             BatteryLowPct = C(BatteryLowPct, 0, MaxBatteryLow);
+            NotifyDeviceBatteryPct = C(NotifyDeviceBatteryPct, MinNotifyLowPct, MaxNotifyLowPct);
+            NotifyLaptopFullPct = C(NotifyLaptopFullPct, MinNotifyFullPct, MaxNotifyFullPct);
+            NotifyLaptopLowPct = C(NotifyLaptopLowPct, MinNotifyLowPct, MaxNotifyLowPct);
+            NotifyDriveFreePct = C(NotifyDriveFreePct, MinNotifyLowPct, MaxNotifyLowPct);
+            NotifyDriveFreeGb = C(NotifyDriveFreeGb, MinNotifyFreeGb, MaxNotifyFreeGb);
+            NotifyHotSec = C(NotifyHotSec, MinNotifySec, MaxNotifySec);
+            NotifyThrottleSec = C(NotifyThrottleSec, MinNotifySec, MaxNotifySec);
 
             if (Opacity < 0.30) Opacity = 0.30; else if (Opacity > 1.0) Opacity = 1.0;
 
@@ -712,6 +764,22 @@ namespace LoadView
                 l.Add("ipwanrefreshsec=" + IpWanRefreshSec.ToString(CultureInfo.InvariantCulture));
                 l.Add("showwancountry=" + B(ShowWanCountry));
                 l.Add("showwanflag=" + B(ShowWanFlag));
+
+                l.Add("notify=" + B(NotifyOn));
+                l.Add("notifydevicebattery=" + B(NotifyDeviceBattery));
+                l.Add("notifydevicebatterypct=" + NotifyDeviceBatteryPct.ToString(CultureInfo.InvariantCulture));
+                l.Add("notifylaptopfull=" + B(NotifyLaptopFull));
+                l.Add("notifylaptopfullpct=" + NotifyLaptopFullPct.ToString(CultureInfo.InvariantCulture));
+                l.Add("notifylaptoplow=" + B(NotifyLaptopLow));
+                l.Add("notifylaptoplowpct=" + NotifyLaptopLowPct.ToString(CultureInfo.InvariantCulture));
+                l.Add("notifyhot=" + B(NotifyHot));
+                l.Add("notifyhotsec=" + NotifyHotSec.ToString(CultureInfo.InvariantCulture));
+                l.Add("notifydrivefull=" + B(NotifyDriveFull));
+                l.Add("notifydrivefreepct=" + NotifyDriveFreePct.ToString(CultureInfo.InvariantCulture));
+                l.Add("notifydrivefreegb=" + NotifyDriveFreeGb.ToString(CultureInfo.InvariantCulture));
+                l.Add("notifyipchange=" + B(NotifyIpChange));
+                l.Add("notifythrottle=" + B(NotifyThrottle));
+                l.Add("notifythrottlesec=" + NotifyThrottleSec.ToString(CultureInfo.InvariantCulture));
 
                 foreach (string key in AllSections)
                     l.Add("show_" + key + "=" + B(GetShow(key)));

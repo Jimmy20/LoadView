@@ -80,6 +80,12 @@ namespace LoadView
         private ToolStripMenuItem _helperItem, _trayHelperItem;
         private NotifyIcon _tray;
 
+        // Notifications, shown from the tray icon (see Notifier). The reader is kept in a field so the
+        // tick does not make a new delegate every second.
+        private readonly Notifier _notifier;
+        private readonly Func<NotifyInputs> _readNotify;
+        private BatteryReading[] _allBatteries = new BatteryReading[0];   // every battery, the laptop's included
+
         // Every menu item with the English text it was built from, so a language change can relabel
         // the existing menus in place instead of rebuilding them (they are shared by every panel).
         private readonly Dictionary<ToolStripItem, string> _menuText = new Dictionary<ToolStripItem, string>();
@@ -157,6 +163,8 @@ namespace LoadView
 
             BuildPanels();
             BuildTray();
+            _notifier = new Notifier(_tray);
+            _readNotify = ReadNotifyInputs;
             ContextMenuStrip = SharedMenu();
             WireDrag(this);
 
@@ -297,6 +305,8 @@ namespace LoadView
             {
                 if (e.Button == MouseButtons.Left) ShowToFront();
             };
+            // A click on a notification is a click on what it is about: bring the overlay up.
+            _tray.BalloonTipClicked += delegate { ShowToFront(); };
 
             ContextMenuStrip tm = new ContextMenuStrip();
             MenuItem(tm.Items, "Show / Hide", delegate { ToggleVisible(); });
@@ -438,6 +448,7 @@ namespace LoadView
                     delegate { return _meter.StatusEnglish; }, update, _batteries.Readings))
                 {
                     _openSettings = f;
+                    f.TestNotification = _notifier.ShowTest;
                     if (f.ShowDialog(this) == DialogResult.OK)
                     {
                         PreviewSettings(f.Result);
@@ -868,6 +879,7 @@ namespace LoadView
             _battery.ValueSize = _settings.TileValueSize;
             _battery.LowPct = _settings.BatteryLowPct;
             _batteries.SetWanted(WantBatteries(), _settings.BatteryLogitech, _settings.BatteryVendors);
+            _batteries.SetSystemWanted(Notifier.WantsSystemBattery(_settings));
             _batterySig = "";   // names are translated and sizes may have changed: lay out again
             _lastBatteryUtc = DateTime.MinValue;
 
@@ -2059,7 +2071,8 @@ namespace LoadView
 
         // ---------- batteries ----------
 
-        // Read only while something shows them: the section, or the meter with its battery item.
+        // Read only while something shows them: the section, or the meter with its battery item. (A
+        // notification rule about the laptop has its one battery read alone, see RefreshBatteries.)
         private bool WantBatteries()
         {
             return _settings.GetShow(Settings.SecBattery)
@@ -2080,12 +2093,20 @@ namespace LoadView
 
         private void RefreshBatteries()
         {
-            if (!WantBatteries()) { _shownBatteries = new BatteryReading[0]; return; }
+            bool shown = WantBatteries();
+            if (!shown && !Notifier.WantsSystemBattery(_settings))
+            {
+                _shownBatteries = _allBatteries = new BatteryReading[0];
+                return;
+            }
             DateTime utc = DateTime.UtcNow;
             if ((utc - _lastBatteryUtc).TotalSeconds < 2) return;   // the provider moves every 3 s
             _lastBatteryUtc = utc;
 
-            BatteryReading[] show = PickBatteries(_batteries.Readings(), _settings.BatteryTiles);
+            _allBatteries = _batteries.Readings();
+            // Only the laptop's own battery, for a notification rule: there is nothing to show.
+            if (!shown) { _shownBatteries = new BatteryReading[0]; return; }
+            BatteryReading[] show = PickBatteries(_allBatteries, _settings.BatteryTiles);
             _shownBatteries = show;
             // Under the tiles: the computer's battery line, then a line per pair of earbuds read directly.
             List<string> lines = new List<string>();
@@ -2112,6 +2133,25 @@ namespace LoadView
                 _batterySig = sig;
                 DoLayout();
             }
+        }
+
+        // ---------- notifications ----------
+
+        // What the rules look at, as this tick has already read it for the sections: the wireless
+        // devices as the BATTERIES section picks them, and only while it or the meter shows them; the
+        // laptop's battery from all of them (so unticking its tile does not silence a rule switched on
+        // for it - with nothing shown, it is the one battery read); the sensors only when Too hot has
+        // something to watch. Called by the Notifier every couple of seconds, not every tick.
+        private NotifyInputs ReadNotifyInputs()
+        {
+            NotifyInputs n = new NotifyInputs();
+            n.Devices = _shownBatteries;
+            for (int i = 0; i < _allBatteries.Length; i++)
+                if (_allBatteries[i].Kind == BatteryKind.System) { n.Laptop = _allBatteries[i]; break; }
+            if (Notifier.WantsSensors(_settings)) n.Sensors = _sampler.Sensors();
+            n.Drives = _drives.Drives ?? new DriveLine[0];
+            n.WanIp = _ip.Wan ?? "";
+            return n;
         }
 
         // ---------- tick ----------
@@ -2200,6 +2240,9 @@ namespace LoadView
             _ip.Invalidate();
 
             RefreshDrives(true);
+
+            // After everything it watches has been read for this tick.
+            _notifier.Tick(_settings, DateTime.UtcNow, _readNotify);
 
             _footer.DateText = now.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             _footer.DayText = Capitalize(now.ToString("dddd", Lang.DayCulture(_settings.DayLanguage)));

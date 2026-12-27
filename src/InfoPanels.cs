@@ -13,6 +13,9 @@ namespace LoadView
         public double TotalGB;
         public double FreeGB;
         public double Pct;
+        // An internal (or external USB) disk, as opposed to a removable stick or a network share:
+        // only these are watched for running out of space (see Notifier).
+        public bool Fixed;
     }
 
     internal abstract class InfoPanelBase : Control

@@ -48,7 +48,9 @@ namespace LoadView
         public double HealthPct;     // full-charge capacity against design capacity; -1 unknown
     }
 
-    // Reads every battery LoadView can see, on its own thread, and only while something shows them.
+    // Reads every battery LoadView can see, on its own thread, and only while something shows them -
+    // or, for a notification rule about the laptop's battery, that one battery alone (SetSystemWanted):
+    // then no device is asked anything.
     //
     // All of it uses what Windows provides to any program - nothing needs administrator rights, the
     // helper or a driver:
@@ -82,6 +84,9 @@ namespace LoadView
         private volatile bool _logitech = true;
         private volatile bool _vendors = true;
         private volatile bool _devicesDue = true;
+        // The computer's own battery wanted with no battery shown (a notification rule about it): only
+        // that one is read, and Readings() holds it alone.
+        private volatile bool _systemOnly;
 
         private BatteryReading[] _readings = new BatteryReading[0];
         private SystemPower _power;
@@ -114,6 +119,13 @@ namespace LoadView
             if (wake) { _devicesDue = true; _wake.Set(); }
         }
 
+        public void SetSystemWanted(bool wanted)
+        {
+            bool wake = wanted && !_systemOnly && !_wanted;
+            _systemOnly = wanted;
+            if (wake) _wake.Set();
+        }
+
         public BatteryReading[] Readings() { lock (_lock) { return (BatteryReading[])_readings.Clone(); } }
         public SystemPower Power() { lock (_lock) { return _power; } }
 
@@ -125,10 +137,21 @@ namespace LoadView
             {
                 if (!_wanted)
                 {
-                    lock (_lock) { _readings = new BatteryReading[0]; _power = new SystemPower(); _held.Clear(); }
+                    BatteryReading[] only = new BatteryReading[0];
+                    SystemPower power = new SystemPower();
+                    if (_systemOnly)
+                    {
+                        try
+                        {
+                            BatteryReading sys;
+                            if (SystemBattery.Read(out sys, out power)) only = new BatteryReading[] { sys };
+                        }
+                        catch (Exception ex) { Log.Write("batteries system", ex); }
+                    }
+                    lock (_lock) { _readings = only; _power = power; _held.Clear(); }
                     _vendor.Update(null, false);    // nothing is asked while nothing shows
                     nextDevices = nextLogi = DateTime.MinValue;
-                    _wake.WaitOne(5000);
+                    _wake.WaitOne(_systemOnly ? SystemEveryMs : 5000);
                     continue;
                 }
 

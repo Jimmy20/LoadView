@@ -114,6 +114,7 @@ namespace LoadView
                     dl.TotalGB = total;
                     dl.FreeGB = free;
                     dl.Pct = total > 0 ? 100.0 * used / total : 0;
+                    dl.Fixed = di.DriveType == DriveType.Fixed;
                     list.Add(dl);
                 }
                 catch { }

@@ -81,6 +81,18 @@ namespace LoadView
         private TrackBar _opacity;
         private Label _opacityVal;
 
+        // Notifications: the master switch, then each rule's tick and number (see BuildNotifications).
+        private CheckBox _notifyOn, _ruleDevice, _ruleLaptopFull, _ruleLaptopLow, _ruleHot, _ruleThrottle,
+            _ruleDrive, _ruleIp;
+        private NumericUpDown _ruleDevicePct, _ruleLaptopFullPct, _ruleLaptopLowPct, _ruleHotSec,
+            _ruleThrottleSec, _ruleDrivePct, _ruleDriveGb;
+        private Label _ruleHotNow, _ruleIpNeeds, _notifyTestResult;
+        private int _ruleNumX;   // where every rule's number starts, so they stand in one column
+
+        // Set by the overlay: shows a sample notification from its tray icon and says how it went (see
+        // Notifier.ShowTest). Null in tests.
+        internal Func<string> TestNotification { get; set; }
+
         // The "hot" thresholds, one row per kind of component, in the order they are shown.
         private static readonly SensorClass[] HotClasses =
         {
@@ -197,6 +209,7 @@ namespace LoadView
             AddPage("Temperatures", BuildTemperatures);
             AddPage("Fans", BuildFans);
             AddPage("Batteries", BuildBatteries);
+            AddPage("Notifications", BuildNotifications);   // after the pages whose readings it watches
             AddPage("Advanced", BuildAdvanced);
         }
 
@@ -1240,6 +1253,205 @@ namespace LoadView
             _fansNeedDriver.ForeColor = blocked ? Theme.Alert : Dim;
         }
 
+        // Each rule watches a reading another page already has. Its switch and its number live here, its
+        // threshold where it always was: a temperature is too hot at its Highlight when hot value, so the
+        // tile turning red and the notification never disagree.
+        private void BuildNotifications()
+        {
+            // One column for the numbers, after the widest of the words that lead into them (as wide as
+            // GraphToggle makes its tick), rather than each number right after its own word.
+            _ruleNumX = CtrlX + 48;
+            foreach (string lead in new string[] { "Below", "At", "For" })
+                _ruleNumX = Math.Max(_ruleNumX,
+                    CtrlX + Math.Max(44, TextRenderer.MeasureText(Lang.T(lead), Font).Width + 20) + 4);
+
+            GroupHeader("Notifications");
+            Hint("A Windows notification when something needs your attention. Each thing is told once, not "
+                + "over and over, and none appears during a full-screen game or a presentation.", 2);
+            _notifyOn = AddCheck("Show notifications", _working.NotifyOn,
+                "Off: LoadView shows no notifications at all. The rules below keep their settings.");
+            _notifyOn.CheckedChanged += delegate { UpdateRuleControls(); };
+
+            Button test = new Button();
+            test.Text = Lang.T("Send a test notification");
+            test.SetBounds(LabelX, _y, Math.Max(200, TextRenderer.MeasureText(test.Text, Font).Width + 24), 30);
+            StyleButton(test);
+            Tip(test, "Shows one now: what they look like, and whether Windows lets them through.");
+            test.Click += delegate
+            {
+                if (TestNotification == null) return;
+                string result = TestNotification();
+                if (_notifyTestResult != null && !_notifyTestResult.IsDisposed) _notifyTestResult.Text = result ?? "";
+            };
+            _panel.Controls.Add(test);
+            _y += 36;
+            // What the test says once clicked: room for the longest of it.
+            int lines = 1;
+            foreach (int state in new int[] { Notifier.QunsAcceptsNotifications, Notifier.QunsNotPresent,
+                                              Notifier.QunsD3dFullScreen, Notifier.QunsPresentationMode })
+                lines = Math.Max(lines, LinesFor(Notifier.TestResult(state)));
+            _notifyTestResult = RawHint("", lines);
+            _notifyTestResult.ForeColor = Ink;
+            Hint("Nothing appears? Notifications may be off for LoadView in Windows Settings (System › "
+                + "Notifications; on Windows 10, System › Notifications & actions), or Do not disturb (Focus "
+                + "assist on Windows 10) is on.", 3);
+
+            GroupHeader("Batteries");
+            _ruleDevice = RuleRow("Wireless devices", "Below", _working.NotifyDeviceBattery,
+                _working.NotifyDeviceBatteryPct, Settings.MinNotifyLowPct, Settings.MaxNotifyLowPct, "%",
+                "A mouse, keyboard, headset, controller, earbuds or a phone from the Batteries page runs low. "
+                + "Told once per charge.", out _ruleDevicePct);
+            _ruleLaptopFull = RuleRow("Laptop charged", "At", _working.NotifyLaptopFull,
+                _working.NotifyLaptopFullPct, Settings.MinNotifyFullPct, Settings.MaxNotifyFullPct, "%",
+                "Charged to this level on the charger: time to unplug it, which is easier on the battery. Not "
+                + "needed if the laptop stops charging at a limit of its own.", out _ruleLaptopFullPct);
+            _ruleLaptopLow = RuleRow("Laptop battery low", "Below", _working.NotifyLaptopLow,
+                _working.NotifyLaptopLowPct, Settings.MinNotifyLowPct, Settings.MaxNotifyLowPct, "%",
+                "Windows warns about a low battery itself, only later.", out _ruleLaptopLowPct);
+            Hint("Wireless devices are watched while the BATTERIES section or the taskbar meter shows them, and "
+                + "only those ticked on the Batteries page. The laptop rules read just the computer's own battery.", 2);
+
+            GroupHeader("Temperatures");
+            _ruleHot = RuleRow("Too hot", "For", _working.NotifyHot, _working.NotifyHotSec,
+                Settings.MinNotifySec, Settings.MaxNotifySec, "s",
+                "The CPU, the GPU or a disk stays at or above its \"Highlight when hot\" temperature this long.", out _ruleHotSec);
+            // Room for the longest text it can show, so a change on the Temperatures page never runs it
+            // into the row below.
+            _ruleHotNow = RawHint(HotWatchText(false), Math.Max(LinesFor(HotWatchText(false)), LinesFor(HotWatchText(true))));
+            for (int i = 0; i < 3; i++)
+            {
+                if (_tempHotOn[i] != null) _tempHotOn[i].CheckedChanged += delegate { UpdateHotWatch(); };
+                if (_tempHot[i] != null) _tempHot[i].ValueChanged += delegate { UpdateHotWatch(); };
+            }
+            if (_tempUnit != null) _tempUnit.SelectedIndexChanged += delegate { UpdateHotWatch(); };
+            // Only while the overlay is fed the reading (see Notifier.CpuThrottle): a machine that cannot
+            // tell has no such row, rather than a switch that does nothing.
+            if (Notifier.ThrottleReadingSeen)
+                _ruleThrottle = RuleRow("CPU throttled", "For", _working.NotifyThrottle, _working.NotifyThrottleSec,
+                    Settings.MinNotifySec, Settings.MaxNotifySec, "s",
+                    "The CPU runs slower than it can, held back by heat or a power limit, this long.",
+                    out _ruleThrottleSec);
+
+            GroupHeader("Drives & network");
+            string driveTip = "A fixed drive - external USB disks, which Windows counts as fixed, included - has less "
+                + "free space than both numbers. USB sticks, memory cards and network drives are left out.";
+            _ruleDrive = RuleRow("Drive almost full", "Below", _working.NotifyDriveFull, _working.NotifyDriveFreePct,
+                Settings.MinNotifyLowPct, Settings.MaxNotifyLowPct, "%", driveTip, out _ruleDrivePct);
+            // ...and short of an amount as well: 10 % of a 2 TB disk is still 200 GB.
+            _ruleDriveGb = RuleSubRow("and", _working.NotifyDriveFreeGb, Settings.MinNotifyFreeGb,
+                Settings.MaxNotifyFreeGb, Lang.T("GB free"), driveTip);
+            _ruleIp = AddCheck("Public IP changed", _working.NotifyIpChange,
+                "Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup "
+                + "of the IP section.");
+            _ruleIpNeeds = RawHint(IpNeedsText(), 1);
+            UpdateIpNeeds();
+            if (_extIp != null) _extIp.CheckedChanged += delegate { UpdateIpNeeds(); };
+            UpdateRuleControls();
+        }
+
+        // One rule: its name, then a tick with the word that leads into the number ("Below", "For"), the
+        // number and its unit (already in the user's language) - the shape of the Highlight when hot rows.
+        private CheckBox RuleRow(string label, string lead, bool on, int value, int min, int max, string unit,
+            string tip, out NumericUpDown number)
+        {
+            RowLabel(label);
+            CheckBox c = GraphToggle(CtrlX, lead, on, tip);
+            NumericUpDown n = GraphNum(Math.Max(_ruleNumX, c.Right + 4), value);
+            n.Minimum = min;
+            n.Maximum = max;
+            n.Value = Clamp(value, min, max);
+            Tip(n, tip);
+            RawLabel(n.Right + 6, _y + 3, TextRenderer.MeasureText(unit, Font).Width + 8, unit, Dim);
+            c.CheckedChanged += delegate { UpdateRuleControls(); OnChanged(); };
+            _y += 30;
+            number = n;
+            return c;
+        }
+
+        // A second number for the rule above, under its first: the word that joins them where the tick's
+        // text starts, the number in the same column.
+        private NumericUpDown RuleSubRow(string join, int value, int min, int max, string unit, string tip)
+        {
+            Label(CtrlX + 18, _y + 3, Math.Max(10, _ruleNumX - CtrlX - 22), join, Ink);
+            NumericUpDown n = GraphNum(_ruleNumX, value);
+            n.Minimum = min;
+            n.Maximum = max;
+            n.Value = Clamp(value, min, max);
+            Tip(n, tip);
+            RawLabel(n.Right + 6, _y + 3, TextRenderer.MeasureText(unit, Font).Width + 8, unit, Dim);
+            _y += 30;
+            return n;
+        }
+
+        // The master switch greys out every rule; a rule switched off greys out its number(s).
+        private void UpdateRuleControls()
+        {
+            if (_notifyOn == null) return;
+            bool on = _notifyOn.Checked;
+            RuleEnabled(_ruleDevice, _ruleDevicePct, on);
+            RuleEnabled(_ruleLaptopFull, _ruleLaptopFullPct, on);
+            RuleEnabled(_ruleLaptopLow, _ruleLaptopLowPct, on);
+            RuleEnabled(_ruleHot, _ruleHotSec, on);
+            RuleEnabled(_ruleThrottle, _ruleThrottleSec, on);
+            RuleEnabled(_ruleDrive, _ruleDrivePct, on);
+            if (_ruleDriveGb != null && _ruleDrive != null) _ruleDriveGb.Enabled = on && _ruleDrive.Checked;
+            RuleEnabled(_ruleIp, null, on);
+        }
+
+        private static void RuleEnabled(CheckBox rule, NumericUpDown number, bool master)
+        {
+            if (rule == null) return;
+            rule.Enabled = master;
+            if (number != null) number.Enabled = master && rule.Checked;
+        }
+
+        // Which temperatures Too hot watches, from the Temperatures page as it stands right now (or, with
+        // longest, as long as the text can get: all three set, in the widest unit).
+        private string HotWatchText(bool longest)
+        {
+            bool f = longest || (_tempUnit != null ? _tempUnit.SelectedIndex == 1 : _working.TempFahrenheit);
+            List<string> parts = new List<string>();
+            for (int i = 0; i < 3; i++)   // CPU, GPU, disks: the rule leaves chipset sensors out
+            {
+                double c = longest ? Settings.MaxHotC
+                    : (_tempHotOn[i] != null ? HotValue(i) : _working.HotFor(HotClasses[i]));
+                if (c > 0) parts.Add(Lang.T(HotNames[i]) + "\u00A0" + Notifier.Degrees(c, f));   // never split
+            }
+            string where = Lang.T("Highlight when hot"), page = Lang.T("Temperatures");
+            return parts.Count > 0
+                ? Lang.F("Watched at the temperatures set under \"{0}\" on the {1} page: {2}.", where, page,
+                    string.Join(", ", parts.ToArray()))
+                : Lang.F("Nothing to watch yet: set a temperature under \"{0}\" on the {1} page.", where, page);
+        }
+
+        private void UpdateHotWatch()
+        {
+            if (_ruleHotNow != null && !_ruleHotNow.IsDisposed) _ruleHotNow.Text = HotWatchText(false);
+        }
+
+        // The IP rule compares the IP section's lookups; with those off it has nothing to compare.
+        private static string IpNeedsText()
+        {
+            return Lang.F("Needs \"{0}\" on the {1} page.", Lang.T("Show public (WAN) IP"), Lang.T("Network & IP"));
+        }
+
+        private void UpdateIpNeeds()
+        {
+            if (_ruleIpNeeds == null || _ruleIpNeeds.IsDisposed || _extIp == null) return;
+            bool off = !_extIp.Checked;
+            _ruleIpNeeds.Text = off ? IpNeedsText() : "";
+            _ruleIpNeeds.ForeColor = off ? Theme.Alert : Dim;
+        }
+
+        // How many lines a hint of this text takes.
+        private int LinesFor(string text)
+        {
+            int line = TextRenderer.MeasureText("Ag", Font).Height;
+            int h = TextRenderer.MeasureText(text, Font, new Size(HintW, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height;
+            return Math.Max(1, (h + line - 1) / line);
+        }
+
         private void BuildAdvanced()
         {
             GroupHeader("Refresh rate");
@@ -1360,6 +1572,7 @@ namespace LoadView
             if (_nav != null) { _nav.BackColor = NavBg; _nav.ForeColor = Ink; _nav.Invalidate(); }
             if (_host != null) _host.BackColor = Bg;
             foreach (Control c in Controls) Restyle(c);
+            UpdateIpNeeds();   // a remark in red, which Restyle cannot tell from body text
             Invalidate(true);
         }
 
@@ -1544,6 +1757,25 @@ namespace LoadView
             _working.TempHotOtherC = HotValue(3);
             _working.AccurateCpuTempDriver = _accurateDriver.Checked;
             if (_wakeGpu != null) _working.ReadSleepingGpu = _wakeGpu.Checked;
+
+            _working.NotifyOn = _notifyOn.Checked;
+            _working.NotifyDeviceBattery = _ruleDevice.Checked;
+            _working.NotifyDeviceBatteryPct = (int)_ruleDevicePct.Value;
+            _working.NotifyLaptopFull = _ruleLaptopFull.Checked;
+            _working.NotifyLaptopFullPct = (int)_ruleLaptopFullPct.Value;
+            _working.NotifyLaptopLow = _ruleLaptopLow.Checked;
+            _working.NotifyLaptopLowPct = (int)_ruleLaptopLowPct.Value;
+            _working.NotifyHot = _ruleHot.Checked;
+            _working.NotifyHotSec = (int)_ruleHotSec.Value;
+            if (_ruleThrottle != null)   // no row while nothing feeds the reading: the setting stays as it was
+            {
+                _working.NotifyThrottle = _ruleThrottle.Checked;
+                _working.NotifyThrottleSec = (int)_ruleThrottleSec.Value;
+            }
+            _working.NotifyDriveFull = _ruleDrive.Checked;
+            _working.NotifyDriveFreePct = (int)_ruleDrivePct.Value;
+            _working.NotifyDriveFreeGb = (int)_ruleDriveGb.Value;
+            _working.NotifyIpChange = _ruleIp.Checked;
 
             _working.Theme = _theme.SelectedIndex == 1 ? ThemeMode.Dark
                 : (_theme.SelectedIndex == 2 ? ThemeMode.Light : ThemeMode.System);

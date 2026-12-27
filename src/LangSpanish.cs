@@ -12,6 +12,9 @@ namespace LoadView
             d["0 = fit as many as the window width allows. Shared with Fans."] = "0 = tantos como quepan en el ancho de la ventana. Compartido con Ventiladores.";
             d["A battery turns red at this charge or below, unless it is on charge. 0 = never."] = "Una batería se pone en rojo con esta carga o menos, salvo que esté cargando. 0 = nunca.";
             d["A compact readout on the taskbar, beside the notification icons. Click it to show or hide the overlay; right-click it for the menu."] = "Un resumen compacto en la barra de tareas, junto a los iconos del área de notificación. Haz clic para mostrar u ocultar el panel; clic derecho para el menú.";
+            d["A fixed drive - external USB disks, which Windows counts as fixed, included - has less free space than both numbers. USB sticks, memory cards and network drives are left out."] = "A una unidad fija (también los discos USB externos, que Windows trata como fijos) le queda menos espacio libre que ambos valores. Las memorias USB, las tarjetas de memoria y las unidades de red no se vigilan.";
+            d["A mouse, keyboard, headset, controller, earbuds or a phone from the Batteries page runs low. Told once per charge."] = "Un ratón, teclado, auriculares, mando o teléfono de la página Baterías se está quedando sin batería. Se avisa una vez por carga.";
+            d["A Windows notification when something needs your attention. Each thing is told once, not over and over, and none appears during a full-screen game or a presentation."] = "Una notificación de Windows cuando algo requiere tu atención. Cada cosa se avisa una vez, no una y otra vez, y ninguna aparece durante un juego a pantalla completa o una presentación.";
             d["A ~ before the number: the device reports only a rough level (Xbox controllers, some Logitech mice), shown as an approximate percentage."] = "Un ~ delante del número: el dispositivo solo informa de un nivel aproximado (mandos de Xbox, algunos ratones Logitech), mostrado como porcentaje aproximado.";
             d["About"] = "Acerca de";
             d["About {0}"] = "Acerca de {0}";
@@ -20,6 +23,7 @@ namespace LoadView
             d["Advanced"] = "Avanzado";
             d["Also show its country and flag"] = "Mostrar también su país y bandera";
             d["Always on top"] = "Siempre visible";
+            d["and"] = "y";
             d["Ask Logitech devices"] = "Consultar a Logitech";
             d["Ask these devices"] = "Consultarlos";
             d["Asks api.ipify.org every 10 minutes. Off: only your local network address is shown."] = "Pregunta a api.ipify.org cada 10 minutos. Desactivado: solo se muestra tu dirección de red local.";
@@ -33,6 +37,10 @@ namespace LoadView
             d["BATTERIES"] = "BATERÍAS";
             d["Batteries"] = "Baterías";
             d["Battery"] = "Batería";
+            d["Battery charged"] = "Batería cargada";
+            d["Battery charged to {0}. Unplug the charger to spare the battery."] = "Batería cargada al {0}. Desenchufa el cargador para cuidar la batería.";
+            d["Battery low"] = "Batería baja";
+            d["Below"] = "Menos de";
             d["Bold"] = "Negrita";
             d["Bottom"] = "Abajo";
             d["Bytes is what file managers show; bits is what internet plans are sold in."] = "Los bytes son lo que muestran los exploradores de archivos; los bits, lo que venden las tarifas de internet.";
@@ -41,6 +49,7 @@ namespace LoadView
             d["case {0}"] = "estuche {0}";
             d["Changes apply live.  Cancel reverts them."] = "Se aplica al instante.  Cancelar lo deshace.";
             d["charged"] = "cargado";
+            d["Charged to this level on the charger: time to unplug it, which is easier on the battery. Not needed if the laptop stops charging at a limit of its own."] = "Cargado hasta este nivel con el cargador: es hora de desenchufarlo, la batería lo agradece. No hace falta si el portátil deja de cargar por sí solo en un límite propio.";
             d["Charging"] = "Cargando";
             d["charging"] = "cargando";
             d["Charging {0}"] = "Cargando {0}";
@@ -63,6 +72,9 @@ namespace LoadView
             d["Copy"] = "Copiar";
             d["CPU graph"] = "Gráfico de CPU";
             d["CPU temperature"] = "Temperatura de CPU";
+            d["CPU throttled"] = "CPU limitada";
+            d["CPU throttled for {0} s"] = "CPU limitada durante {0} s";
+            d["CPU throttled for {0} s: {1}"] = "CPU limitada durante {0} s: {1}";
             d["CPU usage"] = "Uso de CPU";
             d["Dark"] = "Oscuro";
             d["Date"] = "Fecha";
@@ -87,8 +99,10 @@ namespace LoadView
             d["Draw the date in bold."] = "Mostrar la fecha en negrita.";
             d["Draw the drive labels in bold."] = "Mostrar las etiquetas de unidad en negrita.";
             d["Draw the weekday in bold."] = "Mostrar el día de la semana en negrita.";
+            d["Drive almost full"] = "Unidad casi llena";
             d["DRIVES"] = "UNIDADES";
             d["Drives"] = "Unidades";
+            d["Drives & network"] = "Unidades y red";
             d["Drives & processes"] = "Unidades y procesos";
             d["Drives (space used)"] = "Unidades (espacio usado)";
             d["Each section's own options live on the matching page."] = "Las opciones de cada sección están en su página correspondiente.";
@@ -103,7 +117,9 @@ namespace LoadView
             d["Follow system"] = "Según el sistema";
             d["Follow system tracks the Windows app theme, including when you switch it."] = "Según el sistema sigue el tema de aplicaciones de Windows, también cuando lo cambias.";
             d["Follow system uses the Windows display language when LoadView has it, and English otherwise."] = "Según el sistema usa el idioma de Windows si LoadView lo tiene y, si no, inglés.";
+            d["For"] = "Durante";
             d["full in {0}"] = "llena en {0}";
+            d["GB free"] = "GB libres";
             d["GPU graph"] = "Gráfico de GPU";
             d["GPU temperature"] = "Temperatura de GPU";
             d["GPU usage"] = "Uso de GPU";
@@ -136,6 +152,9 @@ namespace LoadView
             d["Label size (pt)"] = "Tamaño de etiqueta (pt)";
             d["LAN refresh (s)"] = "Refresco LAN (s)";
             d["Language"] = "Idioma";
+            d["Laptop battery at {0}. Time to plug in the charger."] = "Batería del portátil al {0}. Es hora de enchufar el cargador.";
+            d["Laptop battery low"] = "Batería del portátil baja";
+            d["Laptop charged"] = "Portátil cargado";
             d["Laptops with two graphics chips switch the faster one off while nothing needs it. LoadView leaves it asleep and reads it again when it wakes; meanwhile the GPU tile shows the other chip, or a moon when that one has no temperature."] = "Los portátiles con dos chips gráficos apagan el más potente cuando nada lo necesita. LoadView lo deja dormir y vuelve a leerlo cuando despierta; mientras tanto, el mosaico GPU muestra el otro chip, o una luna si ese no da temperatura.";
             d["Left"] = "Izquierda";
             d["Lets the reader probe the motherboard and its controller chip, which is what exposes fan speeds and chipset temperatures. Needs the sensor driver from the Temperatures page. Separate switch because this probes more of your hardware than a CPU temperature does."] = "Permite al lector sondear la placa base y su chip controlador, que es lo que expone las velocidades de los ventiladores y las temperaturas del chipset. Requiere el controlador de sensores de la página Temperaturas. Es un interruptor aparte porque sondea más hardware que la temperatura de la CPU.";
@@ -174,6 +193,7 @@ namespace LoadView
             d["Move the selected section up"] = "Subir la sección seleccionada";
             d["Move the selected tile left"] = "Mover el mosaico seleccionado a la izquierda";
             d["Move the selected tile right"] = "Mover el mosaico seleccionado a la derecha";
+            d["Needs \"{0}\" on the {1} page."] = "Necesita «{0}» en la página {1}.";
             d["NET"] = "RED";
             d["NET graph"] = "Gráfico de red";
             d["Net totals"] = "Totales de red";
@@ -190,10 +210,15 @@ namespace LoadView
             d["Not in the list: all devices"] = "No está en la lista: todos los dispositivos";
             d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Aún sin configurar: desactiva y vuelve a activar TOP RED en Configuración.";
             d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "No se envía nada sobre ti ni tu PC, y no hay telemetría. La temperatura de CPU precisa, opcional, descarga su controlador solo cuando la activas, y antes pregunta.";
+            d["Nothing appears? Notifications may be off for LoadView in Windows Settings (System › Notifications; on Windows 10, System › Notifications & actions), or Do not disturb (Focus assist on Windows 10) is on."] = "¿No aparece nada? Puede que las notificaciones de LoadView estén desactivadas en Configuración de Windows (Sistema › Notificaciones; en Windows 10, Sistema › Notificaciones y acciones) o que esté activado No molestar (Asistente de concentración en Windows 10).";
             d["nothing selected to show"] = "no hay nada seleccionado";
+            d["Nothing to watch yet: set a temperature under \"{0}\" on the {1} page."] = "Aún no hay nada que vigilar: fija una temperatura en «{0}» en la página {1}.";
+            d["Notifications"] = "Notificaciones";
+            d["Notifications from LoadView look like this. Click one to bring up the overlay."] = "Así son las notificaciones de LoadView. Haz clic en una para mostrar el panel.";
             d["Now: {0}"] = "Ahora: {0}";
             d["Off"] = "Desactivado";
             d["off"] = "desactivado";
+            d["Off: LoadView shows no notifications at all. The rules below keep their settings."] = "Desactivado: LoadView no muestra ninguna notificación. Las reglas de abajo conservan sus ajustes.";
             d["On a work or managed computer, security software may treat this as an attack. Ask your IT department first."] = "En un equipo del trabajo o administrado, el software de seguridad puede tomar esto por un ataque. Pregunta antes a tu departamento de TI.";
             d["On battery"] = "Con batería";
             d["On battery {0}"] = "Con batería {0}";
@@ -213,6 +238,7 @@ namespace LoadView
             d["Privacy details"] = "Detalles de privacidad";
             d["Process lists"] = "Listas de procesos";
             d["Processes shown"] = "Procesos mostrados";
+            d["Public IP changed"] = "Cambio de IP pública";
             d["Put the new LoadView.exe in place of this one; your settings stay. If you use the accurate CPU temperature, Windows asks for administrator permission once for the new version."] = "Pon el nuevo LoadView.exe en lugar de este; tu configuración se conserva. Si usas la temperatura de CPU precisa, Windows pedirá permiso de administrador una vez para la nueva versión.";
             d["R {0}"] = "D {0}";
             d["Read chipset + fan sensors"] = "Leer chipset y ventiladores";
@@ -241,7 +267,12 @@ namespace LoadView
             d["scale"] = "escala";
             d["Scale the graph to the highest recent value instead of a fixed maximum."] = "Ajusta la escala al valor reciente más alto en lugar de a un máximo fijo.";
             d["Sections"] = "Secciones";
+            d["Send a test notification"] = "Enviar una notificación de prueba";
             d["Send by e-mail"] = "Enviar por correo";
+            d["Sent. It should appear in a moment."] = "Enviada. Debería aparecer en un momento.";
+            d["Sent. Windows is in presentation mode right now: LoadView holds its notifications until that ends."] = "Enviada. Windows está ahora en modo presentación: LoadView retiene sus notificaciones hasta que termine.";
+            d["Sent. Windows reports a full-screen game right now: LoadView holds its notifications until it ends."] = "Enviada. Windows indica ahora un juego a pantalla completa: LoadView retiene sus notificaciones hasta que termine.";
+            d["Sent. Windows reports the screen locked: LoadView holds its notifications until you are back."] = "Enviada. Windows indica la pantalla bloqueada: LoadView retiene sus notificaciones hasta que vuelvas.";
             d["Set it up now?"] = "¿Configurarlo ahora?";
             d["Setting up…"] = "Configurando…";
             d["Settings..."] = "Configuración...";
@@ -251,6 +282,7 @@ namespace LoadView
             d["Show flag"] = "Mostrar bandera";
             d["Show HH:mm:ss instead of HH:mm."] = "Mostrar HH:mm:ss en lugar de HH:mm.";
             d["Show my public IP address"] = "Mostrar mi dirección IP pública";
+            d["Show notifications"] = "Mostrar notificaciones";
             d["Show only the taskbar meter. A click on the meter, or Show / Hide in the tray menu, brings the overlay back."] = "Muestra solo el medidor. Un clic en el medidor, o «Mostrar / ocultar» en el menú del icono de notificación, recupera el panel.";
             d["Show public (WAN) IP"] = "Mostrar IP pública";
             d["Show seconds"] = "Mostrar segundos";
@@ -258,6 +290,7 @@ namespace LoadView
             d["Show the country's flag next to it (downloads a small image from flagcdn.com once)."] = "Muestra al lado la bandera del país (descarga una vez una imagen pequeña de flagcdn.com).";
             d["Show the taskbar meter"] = "Mostrar el medidor";
             d["Show TOP NET"] = "Mostrar TOP RED";
+            d["Shows one now: what they look like, and whether Windows lets them through."] = "Muestra una ahora: cómo se ven y si Windows las deja pasar.";
             d["Side"] = "Lado";
             d["Size (pt)"] = "Tamaño (pt)";
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Tamaño del texto del medidor. Si no caben dos filas, usa una.";
@@ -275,6 +308,7 @@ namespace LoadView
             d["Taskbar meter"] = "Medidor en la barra de tareas";
             d["Temperatures"] = "Temperaturas";
             d["TEMPERATURES"] = "TEMPERATURAS";
+            d["Test notification"] = "Notificación de prueba";
             d["Text"] = "Texto";
             d["Text size (pt)"] = "Tamaño de texto (pt)";
             d["Text size of the big clock."] = "Tamaño del texto del reloj grande.";
@@ -288,6 +322,8 @@ namespace LoadView
             d["Text size of the weekday line."] = "Tamaño del texto de la línea del día de la semana.";
             d["Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in the graphs' colours, temperatures as tiles, speeds in pairs, all in one row."] = "Texto: etiquetas y valores en dos filas. Gráfico: CPU, RAM, GPU, disco y unidades como sectores en los colores de los gráficos, temperaturas como mosaicos, velocidades en pares, todo en una fila.";
             d["The computer's battery from Windows; Bluetooth headphones and other devices as Windows shows them in Settings; Xbox controllers; and devices that report their battery the standard USB or Bluetooth way. None of it needs administrator rights."] = "La batería del equipo, desde Windows; los auriculares y otros dispositivos Bluetooth, tal como los muestra Windows en Configuración; los mandos de Xbox; y los dispositivos que informan de su batería de la forma estándar por USB o Bluetooth. Nada de ello requiere permisos de administrador.";
+            d["The CPU runs slower than it can, held back by heat or a power limit, this long."] = "La CPU va más lenta de lo que puede, frenada por el calor o un límite de potencia, durante este tiempo.";
+            d["The CPU, the GPU or a disk stays at or above its \"Highlight when hot\" temperature this long."] = "La CPU, la GPU o un disco se mantiene este tiempo en su temperatura de «Resaltar si está caliente» o por encima.";
             d["The device report is on the clipboard: paste it here."] = "El informe del dispositivo está en el portapapeles: pégalo aquí.";
             d["The download did not finish. Check the connection and try again, or use the download page."] = "La descarga no terminó. Comprueba la conexión e inténtalo de nuevo, o usa la página de descarga.";
             d["The downloaded file does not match the release's checksum. Nothing was changed."] = "El archivo descargado no coincide con la suma de verificación de la versión. No se ha cambiado nada.";
@@ -316,6 +352,7 @@ namespace LoadView
             d["Tiles"] = "Mosaicos";
             d["Tiles per row"] = "Mosaicos por fila";
             d["To show the real CPU temperature, LoadView needs two things: the small hardware-sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs with system rights — the CPU's temperature register cannot be read without them."] = "Para mostrar la temperatura real de la CPU, LoadView necesita dos cosas: el pequeño controlador de sensores PawnIO (gratuito, de código abierto y firmado digitalmente) y un lector que se ejecute con permisos de sistema; sin ellos no se puede leer el registro de temperatura de la CPU.";
+            d["Too hot"] = "Demasiado caliente";
             d["Top"] = "Arriba";
             d["TOP DISK"] = "TOP DISCO";
             d["Top disk"] = "Top disco";
@@ -347,6 +384,7 @@ namespace LoadView
             d["waiting for the taskbar"] = "esperando a la barra de tareas";
             d["Wake it to read it"] = "Despertarla para leerla";
             d["WAN refresh (s)"] = "Refresco WAN (s)";
+            d["Watched at the temperatures set under \"{0}\" on the {1} page: {2}."] = "Se vigila con las temperaturas de «{0}» en la página {1}: {2}.";
             d["Weekday"] = "Día de la semana";
             d["What's new"] = "Novedades";
             d["Where"] = "Dónde";
@@ -358,13 +396,21 @@ namespace LoadView
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows ya no tiene una forma oficial de entrar en la barra de tareas. LoadView usa una que funciona en Windows 10 y 11 actuales, pero que una actualización podría romper; si Windows no deja entrar al medidor, se coloca encima de la barra. La franja es la vía documentada.";
             d["Windows regional format"] = "Formato regional de Windows";
             d["Windows tells which program uses the network only to programs with administrator rights. So TOP NET asks for administrator permission once (and again after each update) to set up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "Windows solo dice qué programa usa la red a los programas con derechos de administrador. Por eso TOP RED pide permiso de administrador una vez (y de nuevo tras cada actualización) para instalar un pequeño asistente que se ejecuta con permisos de sistema mientras LoadView está abierto. LoadView sigue funcionando sin ellos.";
+            d["Windows warns about a low battery itself, only later."] = "Windows avisa por sí mismo de la batería baja, pero más tarde.";
             d["Windows will ask for administrator permission once, and again after each LoadView update. Otherwise the temperature appears silently on every launch, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on."] = "Windows pedirá permiso de administrador una vez, y de nuevo tras cada actualización de LoadView. Por lo demás, la temperatura aparecerá sin avisos en cada inicio y seguirá funcionando aunque tu cuenta de Windows no sea de administrador. También funciona con la Integridad de memoria de Windows activada.";
             d["Windows will ask for administrator permission once, and again after each LoadView update. Set it up now?"] = "Windows pedirá permiso de administrador una vez, y de nuevo tras cada actualización de LoadView. ¿Configurarlo ahora?";
             d["Windows will ask for administrator permission once. Run it now?"] = "Windows pedirá permiso de administrador una vez. ¿Ejecutarlo ahora?";
+            d["Wireless devices"] = "Dispositivos inalámbricos";
+            d["Wireless devices are watched while the BATTERIES section or the taskbar meter shows them, and only those ticked on the Batteries page. The laptop rules read just the computer's own battery."] = "Los dispositivos inalámbricos se vigilan mientras la sección BATERÍAS o el medidor de la barra de tareas los muestran, y solo los marcados en la página Baterías. Las reglas del portátil solo leen su propia batería.";
             d["Without it the CPU temperature stays blank on most laptops."] = "Sin él, la temperatura de la CPU queda vacía en la mayoría de portátiles.";
             d["Write debug log"] = "Registro de depuración";
             d["Writes defaults.ini, which \"Reset to defaults\" and a fresh start use."] = "Escribe defaults.ini, que usan «Restablecer valores» y un inicio desde cero.";
+            d["Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup of the IP section."] = "Tu IP pública ahora es otra: por ejemplo, una VPN se ha conectado o se ha caído. Se compara en cada consulta de la sección IP.";
+            d["Your public IP is now {0} (was {1})."] = "Tu IP pública ahora es {0} (antes {1}).";
+            d["{0} at {1} for {2} s"] = "{0} a {1} durante {2} s";
+            d["{0} battery at {1}"] = "{0}: batería al {1}";
             d["{0} free"] = "{0} libres";
+            d["{0} has {1} free ({2})"] = "{0} tiene {1} libres ({2})";
             d["{0} left"] = "quedan {0}";
         }
     }
