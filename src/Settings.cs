@@ -83,6 +83,14 @@ namespace LoadView
         public List<string> MeterItems = new List<string>(TaskbarMeter.DefaultItems);
         public float MeterTextSize = 9f;
         public MeterStyle MeterStyle = MeterStyle.Text;
+        // Which taskbar (the main one by default, as before there was a choice) and where along it.
+        // Keeping clear of the buttons is on by default: it is the old place beside the notification
+        // area for as long as the buttons leave room there, and it stops the meter covering them when
+        // they do not. Off, the meter goes exactly where 4.1 put it and nothing looks at the buttons.
+        // Position only counts while it is on.
+        public MeterDisplay MeterDisplay = MeterDisplay.Main;
+        public bool MeterAvoid = true;
+        public MeterPosition MeterPosition = MeterPosition.Auto;
         public bool HideOverlay = false;
 
         // clock / date / weekday
@@ -458,6 +466,9 @@ namespace LoadView
             s.MeterTextSize = GetFloat(kv, "metertextsize", s.MeterTextSize);
             s.MeterStyle = GetString(kv, "meterstyle", "text").Trim().ToLowerInvariant() == "graphic"
                 ? MeterStyle.Graphic : MeterStyle.Text;
+            s.MeterDisplay = MeterDisplay.Parse(GetString(kv, "meterdisplay", "main"));
+            s.MeterAvoid = GetBool(kv, "meteravoid", s.MeterAvoid);
+            s.MeterPosition = ParsePosition(GetString(kv, "meterposition", "auto"));
             s.HideOverlay = GetBool(kv, "hideoverlay", s.HideOverlay);
             s.Width = GetInt(kv, "width", s.Width);
             s.GraphHeight = GetInt(kv, "graphheight", s.GraphHeight);
@@ -706,6 +717,11 @@ namespace LoadView
                 l.Add("meteritems=" + string.Join(",", MeterItems.ToArray()));
                 l.Add("metertextsize=" + F(MeterTextSize));
                 l.Add("meterstyle=" + (MeterStyle == MeterStyle.Graphic ? "graphic" : "text"));
+                // A particular display is this machine's own, like the positions: defaults.ini, which can
+                // go to another PC, keeps only "main" or "all".
+                if (includePosition || !MeterDisplay.IsOne) l.Add("meterdisplay=" + MeterDisplay.Save());
+                l.Add("meteravoid=" + B(MeterAvoid));
+                l.Add("meterposition=" + PositionName(MeterPosition));
                 l.Add("hideoverlay=" + B(HideOverlay));
                 l.Add("width=" + Width.ToString(CultureInfo.InvariantCulture));
                 l.Add("graphheight=" + GraphHeight.ToString(CultureInfo.InvariantCulture));
@@ -876,6 +892,21 @@ namespace LoadView
             if (m == ThemeMode.Dark) return "dark";
             if (m == ThemeMode.Light) return "light";
             return "system";
+        }
+
+        private static MeterPosition ParsePosition(string s)
+        {
+            string v = (s ?? "").Trim().ToLowerInvariant();
+            if (v == "tray") return MeterPosition.Tray;
+            if (v == "left") return MeterPosition.Left;
+            return MeterPosition.Auto;
+        }
+
+        private static string PositionName(MeterPosition p)
+        {
+            if (p == MeterPosition.Tray) return "tray";
+            if (p == MeterPosition.Left) return "left";
+            return "auto";
         }
 
         // The meter's readings: known keys only, each once, in the saved order. No key at all (a file

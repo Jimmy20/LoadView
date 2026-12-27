@@ -12,12 +12,14 @@ namespace LoadView
             d["0 = fit as many as the window width allows. Shared with Fans."] = "0 = so viele, wie in die Fensterbreite passen. Gilt auch für Lüfter.";
             d["A battery turns red at this charge or below, unless it is on charge. 0 = never."] = "Ein Akku wird bei diesem Ladestand oder darunter rot, außer er lädt gerade. 0 = nie.";
             d["A compact readout on the taskbar, beside the notification icons. Click it to show or hide the overlay; right-click it for the menu."] = "Eine kompakte Anzeige in der Taskleiste, neben den Symbolen im Infobereich. Ein Klick blendet das Overlay ein oder aus, ein Rechtsklick öffnet das Menü.";
+            d["A display that is not connected"] = "Ein nicht angeschlossener Monitor";
             d["A fixed drive - external USB disks, which Windows counts as fixed, included - has less free space than both numbers. USB sticks, memory cards and network drives are left out."] = "Ein festes Laufwerk – auch eine externe USB-Festplatte, die Windows als fest führt – hat weniger freien Platz als beide hier eingestellten Werte. USB-Sticks, Speicherkarten und Netzlaufwerke bleiben außen vor.";
             d["A mouse, keyboard, headset, controller, earbuds or a phone from the Batteries page runs low. Told once per charge."] = "Eine Maus, eine Tastatur, ein Headset, Controller, Ohrhörer oder ein Telefon von der Seite Akkus wird schwach. Einmal pro Ladung gemeldet.";
             d["A Windows notification when something needs your attention. Each thing is told once, not over and over, and none appears during a full-screen game or a presentation."] = "Eine Windows-Benachrichtigung, wenn etwas Ihre Aufmerksamkeit braucht. Alles wird einmal gemeldet, nicht immer wieder, und nichts erscheint während eines Vollbildspiels oder einer Präsentation.";
             d["A ~ before the number: the device reports only a rough level (Xbox controllers, some Logitech mice), shown as an approximate percentage."] = "Ein ~ vor der Zahl: Das Gerät meldet nur eine grobe Stufe (Xbox-Controller, manche Logitech-Mäuse), als ungefährer Prozentwert gezeigt.";
             d["About"] = "Info";
             d["About {0}"] = "Über {0}";
+            d["above"] = "oben";
             d["Accurate CPU temperature"] = "Genaue CPU-Temperatur";
             d["Add a shortcut to your Startup folder."] = "Legt eine Verknüpfung im Autostart-Ordner an.";
             d["Advanced"] = "Erweitert";
@@ -33,6 +35,9 @@ namespace LoadView
             d["Asks only devices LoadView recognises by their IDs, and only what their makers' apps ask to show the battery - never anything that changes a setting or a mode. At most every two minutes (earbuds every five). Turn it off if it gets in the way of a maker's own app."] = "Fragt nur Geräte, die LoadView an ihren IDs erkennt, und nur das, was die Apps ihrer Hersteller fragen, um den Akku anzuzeigen – nie etwas, das eine Einstellung oder einen Modus ändert. Höchstens alle zwei Minuten (Ohrhörer alle fünf). Schalten Sie es ab, falls es der App eines Herstellers in die Quere kommt.";
             d["asleep"] = "schläft";
             d["At"] = "Ab";
+            d["At the start of the taskbar: its buttons fill the room by the notification area."] = "Am Anfang der Taskleiste: Den Platz am Infobereich belegen ihre Schaltflächen.";
+            d["Automatic (avoid the buttons)"] = "Automatisch (Schaltflächen meiden)";
+            d["Automatic keeps the meter beside the notification area while the taskbar buttons leave room there, and otherwise moves it to the free start of a centred taskbar (its left end; the top of a vertical one). Short of room, it shows fewer readings. When a button appears where the meter is, the meter moves out of its way - it may take a moment to react."] = "Automatisch hält die Anzeige neben dem Infobereich, solange die Schaltflächen der Taskleiste dort Platz lassen, und setzt sie sonst an den freien Anfang einer zentrierten Taskleiste (ihr linkes Ende; bei einer senkrechten oben). Reicht der Platz nicht, zeigt sie weniger Messwerte. Erscheint eine Schaltfläche, wo die Anzeige ist, weicht sie aus – das kann einen Moment dauern.";
             d["BAT"] = "AKKU";
             d["BATTERIES"] = "AKKUS";
             d["Batteries"] = "Akkus";
@@ -41,9 +46,11 @@ namespace LoadView
             d["Battery charged to {0}. Unplug the charger to spare the battery."] = "Akku auf {0} geladen. Ziehen Sie das Ladegerät ab, das schont den Akku.";
             d["Battery low"] = "Akku schwach";
             d["Below"] = "Unter";
+            d["below"] = "unten";
             d["Beside TOP RAM's heading: enough, or tight. Hover over the heading or the MEM graph for the reason."] = "Neben der Überschrift von TOP RAM: reicht oder knapp. Den Grund zeigt der Mauszeiger über der Überschrift oder dem MEM-Diagramm.";
             d["Bold"] = "Fett";
             d["Bottom"] = "Unten";
+            d["Built-in display"] = "Integrierter Bildschirm";
             d["Bytes is what file managers show; bits is what internet plans are sold in."] = "Bytes zeigen Dateimanager an, in Bits werden Internettarife verkauft.";
             d["Cancel"] = "Abbrechen";
             d["Cancelled."] = "Abgebrochen.";
@@ -111,6 +118,7 @@ namespace LoadView
             d["Drives (space used)"] = "Laufwerke (belegter Platz)";
             d["Each section's own options live on the matching page."] = "Die Optionen jedes Abschnitts stehen auf der passenden Seite.";
             d["enough"] = "reicht";
+            d["Every display"] = "Alle Monitore";
             d["Exit"] = "Beenden";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Lüfterdrehzahlen liegen auf dem Controller-Chip des Mainboards und brauchen daher den Sensortreiber und den Schalter unten. Viele Notebooks liefern selbst dann keine; der Abschnitt bleibt ausgeblendet, wenn es nichts anzuzeigen gibt.";
             d["Fans"] = "Lüfter";
@@ -156,6 +164,7 @@ namespace LoadView
             d["IP addresses"] = "IP-Adressen";
             d["Is the RAM enough?"] = "Reicht der RAM?";
             d["Is the RAM enough? LoadView needs a couple of minutes of readings to say."] = "Reicht der RAM? LoadView braucht für eine Antwort ein paar Minuten Messwerte.";
+            d["Keep clear of the buttons"] = "Schaltflächen freihalten";
             d["Keep the current configuration as your own defaults, or go back to them."] = "Aktuelle Einstellungen als eigene Standardwerte speichern oder zu ihnen zurückkehren.";
             d["Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it. Unticked, windows can still go underneath."] = "Hält den Streifen für das Overlay frei, wie die Taskleiste ihren: Maximierte Fenster enden an seinem Rand, statt es zu verdecken. Ohne Haken können Fenster darunter liegen.";
             d["KEYB"] = "TAST";
@@ -173,6 +182,7 @@ namespace LoadView
             d["Light"] = "Hell";
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Lädt Ihre gespeicherten Standardwerte oder die eingebauten, falls Sie nie welche gespeichert haben.";
             d["LoadView - internet connections"] = "LoadView – Internetverbindungen";
+            d["LoadView asks Windows where the taskbar buttons are (UI Automation, read only, when the taskbar changes) and keeps the meter clear of them. Unticked, the meter sits beside the notification area as it always did, whatever is underneath."] = "LoadView fragt Windows, wo die Schaltflächen der Taskleiste sind (UI Automation, nur lesend, wenn sich die Taskleiste ändert), und hält die Anzeige von ihnen fern. Ohne Haken sitzt die Anzeige wie bisher neben dem Infobereich, egal was darunter liegt.";
             d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView kann das Internet für Folgendes nutzen. Wählen Sie, was Sie möchten; in den Einstellungen lässt es sich jederzeit ändern.";
             d["LoadView cannot set this up from where it is: {0} sits next to LoadView.exe, and Windows could load it with administrator rights. Move LoadView.exe to a folder of its own, then try again."] = "LoadView kann das von hier aus nicht einrichten: {0} liegt neben LoadView.exe, und Windows könnte es mit Administratorrechten laden. Verschieben Sie LoadView.exe in einen eigenen Ordner und versuchen Sie es erneut.";
             d["LoadView cannot write to its own folder ({0}). Use the download page instead."] = "LoadView kann nicht in seinen eigenen Ordner schreiben ({0}). Nutzen Sie stattdessen die Downloadseite.";
@@ -191,6 +201,7 @@ namespace LoadView
             d["Log to %APPDATA%\\LoadView\\loadview.log. Off by default; the file self-truncates."] = "Schreibt nach %APPDATA%\\LoadView\\loadview.log. Standardmäßig aus; die Datei kürzt sich selbst.";
             d["Logitech mice, keyboards and headsets - on a Unifying, Bolt or Lightspeed receiver, a cable or Bluetooth - only report their battery when asked, in Logitech's own protocol (HID++). LoadView asks every two minutes and only ever reads. Turn it off if it gets in the way of Logitech's own software."] = "Logitech-Mäuse, -Tastaturen und -Headsets (an einem Unifying-, Bolt- oder Lightspeed-Empfänger, per Kabel oder Bluetooth) melden ihren Akku nur auf Anfrage, in Logitechs eigenem Protokoll (HID++). LoadView fragt alle zwei Minuten und liest nur. Schalten Sie es ab, falls es Logitechs eigener Software in die Quere kommt.";
             d["Look up your public IP over HTTPS (api.ipify.org). Off = no IP lookups at all."] = "Ermittelt Ihre öffentliche IP per HTTPS (api.ipify.org). Aus = keinerlei IP-Abfragen.";
+            d["Main display"] = "Hauptmonitor";
             d["MB/s  (bytes)"] = "MB/s  (Bytes)";
             d["Mbps  (bits)"] = "Mbps  (Bits)";
             d["MEM"] = "RAM";
@@ -214,11 +225,13 @@ namespace LoadView
             d["New version"] = "Neue Version";
             d["New version available"] = "Neue Version verfügbar";
             d["New versions"] = "Neue Versionen";
+            d["Next to the notification area"] = "Neben dem Infobereich";
             d["No battery is readable right now."] = "Gerade ist kein Akku lesbar.";
             d["No e-mail program opened. The report is on the clipboard: paste it into an e-mail to {0}."] = "Es hat sich kein E-Mail-Programm geöffnet. Der Bericht ist in der Zwischenablage: fügen Sie ihn in eine E-Mail an {0} ein.";
             d["No fan speeds are readable right now."] = "Derzeit sind keine Lüfterdrehzahlen lesbar.";
             d["No graphics memory in use"] = "Kein Grafikspeicher in Gebrauch";
             d["No network traffic"] = "Kein Netzwerkverkehr";
+            d["No room on the taskbar: its buttons fill it. The strip above the taskbar always has room."] = "Kein Platz in der Taskleiste – ihre Schaltflächen füllen sie aus. Der Streifen über der Taskleiste hat immer Platz.";
             d["No temperature sensors are readable right now."] = "Derzeit sind keine Temperatursensoren lesbar.";
             d["Not in the list: all devices"] = "Nicht in der Liste: alle Geräte";
             d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Noch nicht eingerichtet: TOP NETZ in den Einstellungen aus- und wieder einschalten.";
@@ -235,7 +248,10 @@ namespace LoadView
             d["On a work or managed computer, security software may treat this as an attack. Ask your IT department first."] = "Auf einem Arbeits- oder verwalteten Computer kann Sicherheitssoftware das für einen Angriff halten. Fragen Sie zuerst Ihre IT-Abteilung.";
             d["On battery"] = "Akkubetrieb";
             d["On battery {0}"] = "Akkubetrieb {0}";
+            d["on the left"] = "links";
+            d["on the right"] = "rechts";
             d["One setting for every monitor layout and resolution."] = "Eine Einstellung für alle Monitoranordnungen und Auflösungen.";
+            d["Only the main display has a taskbar now. For the others, turn on \"Show my taskbar on all displays\" in the taskbar settings of Windows."] = "Derzeit hat nur der Hauptmonitor eine Taskleiste. Für die anderen „Taskleiste auf allen Anzeigen anzeigen“ in den Taskleisten-Einstellungen von Windows einschalten.";
             d["Opacity"] = "Deckkraft";
             d["Open the download page"] = "Downloadseite öffnen";
             d["Opens a window with what LoadView sees of the device you pick. Nothing is sent until you send it."] = "Öffnet ein Fenster mit dem, was LoadView vom gewählten Gerät sieht. Nichts wird gesendet, bevor Sie es senden.";
@@ -248,6 +264,7 @@ namespace LoadView
             d["Pick the device that LoadView does not read, or reads wrong. This is what LoadView sees of it - nothing has been sent. Read it, change or delete anything you would rather keep to yourself, write what is wrong, and send it by e-mail."] = "Wählen Sie das Gerät, das LoadView nicht oder falsch liest. Das sieht LoadView davon – noch wurde nichts gesendet. Lesen Sie es, ändern oder löschen Sie, was Sie lieber für sich behalten, schreiben Sie, was nicht stimmt, und senden Sie es per E-Mail.";
             d["Plugged in, full"] = "Am Netz, voll";
             d["Plugged in, not charging"] = "Am Netz, lädt nicht";
+            d["Position"] = "Position";
             d["Privacy details"] = "Details zum Datenschutz";
             d["Process lists"] = "Prozesslisten";
             d["Processes shown"] = "Angezeigte Prozesse";
@@ -262,6 +279,7 @@ namespace LoadView
             d["Read chipset + fan sensors"] = "Chipsatz & Lüfter lesen";
             d["Reading size (pt)"] = "Wertgröße (pt)";
             d["Readings"] = "Messwerte";
+            d["Readings that fit beside the taskbar buttons: {0} of {1}."] = "Messwerte, die neben die Schaltflächen der Taskleiste passen: {0} von {1}.";
             d["Reads the graphics card every few seconds even while it is switched off. That switches it back on and keeps it on, which drains a laptop's battery several times faster. Off = leave it asleep."] = "Liest die Grafikkarte alle paar Sekunden aus, auch wenn sie abgeschaltet ist. Das schaltet sie wieder ein und hält sie wach, wodurch sich der Akku eines Notebooks um ein Mehrfaches schneller leert. Aus = schlafen lassen.";
             d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt, and one again after each LoadView update) and works even with Windows Memory Integrity on. Otherwise it starts silently. Off = no driver."] = "Liest die echte Kerntemperatur der CPU. Beim ersten Einschalten wird der kostenlose, signierte PawnIO-Treiber installiert (eine Administratorabfrage, nach jedem LoadView-Update noch einmal); funktioniert auch mit aktivierter Speicher-Integrität. Sonst startet er still. Aus = kein Treiber.";
             d["Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and Nothing earbuds (each bud and the case), and an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public descriptions and has tried few on real hardware, so a reading may be missing or wrong."] = "Empfänger und Kabel von Razer, SteelSeries, Corsair, HyperX, ASUS ROG und Dutzenden kleinerer Hersteller, PlayStation-, Switch-, 8BitDo- und GameSir-Controller, Ohrhörer von Sony, Samsung Galaxy Buds und Nothing (jeder Hörer und das Etui) und ein Android-Telefon über Smartphone-Link. Jedes spricht auf seine Weise; LoadView kennt sie aus öffentlichen Beschreibungen und hat nur wenige an echter Hardware ausprobiert, daher kann ein Wert fehlen oder falsch sein.";
@@ -314,6 +332,7 @@ namespace LoadView
             d["Size (pt)"] = "Größe (pt)";
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Schriftgröße der Anzeige. Passen keine zwei Zeilen hinein, nutzt sie eine.";
             d["Sleeping graphics card"] = "Schlafende Grafikkarte";
+            d["Start of the taskbar"] = "Anfang der Taskleiste";
             d["Start with Windows"] = "Mit Windows starten";
             d["Starting the helper again…"] = "Der Helfer wird erneut gestartet…";
             d["Starting…"] = "Wird gestartet…";
@@ -341,6 +360,7 @@ namespace LoadView
             d["Text size of the top-process lists."] = "Textgröße der Prozesslisten.";
             d["Text size of the weekday line."] = "Textgröße der Wochentagszeile.";
             d["Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in the graphs' colours, temperatures as tiles, speeds in pairs, all in one row."] = "Text: Beschriftungen und Werte in zwei Zeilen. Grafisch: CPU, RAM, GPU, Datenträger und Laufwerke als Kreise in den Farben der Diagramme, Temperaturen als Kacheln, Geschwindigkeiten paarweise, alles in einer Zeile.";
+            d["The chosen display is not connected or has no taskbar, so the meter is on the main display."] = "Der gewählte Monitor ist nicht angeschlossen oder hat keine Taskleiste, daher sitzt die Anzeige auf dem Hauptmonitor.";
             d["The computer's battery from Windows; Bluetooth headphones and other devices as Windows shows them in Settings; Xbox controllers; and devices that report their battery the standard USB or Bluetooth way. None of it needs administrator rights."] = "Der Akku des Computers von Windows; Bluetooth-Kopfhörer und andere Geräte so, wie Windows sie in den Einstellungen zeigt; Xbox-Controller; und Geräte, die ihren Akku auf dem Standardweg über USB oder Bluetooth melden. Nichts davon braucht Administratorrechte.";
             d["The CPU runs slower than it can, held back by heat or a power limit, this long."] = "Die CPU läuft so lange langsamer, als sie könnte, gebremst durch Hitze oder ein Leistungslimit.";
             d["The CPU, the GPU or a disk stays at or above its \"Highlight when hot\" temperature this long."] = "CPU, GPU oder ein Laufwerk bleibt so lange auf oder über seiner Temperatur aus „Hervorheben, wenn heiß“.";
@@ -415,10 +435,13 @@ namespace LoadView
             d["Where"] = "Platzierung";
             d["Where fan speeds come from"] = "Woher die Drehzahlen kommen";
             d["Where the readings come from"] = "Woher die Werte kommen";
+            d["Which display"] = "Welcher Monitor";
+            d["Which display's taskbar the meter goes on. Other displays have a taskbar of their own only with \"Show my taskbar on all displays\" on, in the taskbar settings of Windows."] = "Auf welchem Monitor die Anzeige in der Taskleiste erscheint. Andere Monitore haben nur dann eine eigene Taskleiste, wenn in den Taskleisten-Einstellungen von Windows „Taskleiste auf allen Anzeigen anzeigen“ eingeschaltet ist.";
             d["Window"] = "Fenster";
             d["Window width (px)"] = "Fensterbreite (px)";
             d["Windows as one line"] = "Windows als eine Zeile";
             d["Windows did not allow the network trace (error {0})."] = "Windows hat die Netzwerkablaufverfolgung nicht erlaubt (Fehler {0}).";
+            d["Windows did not say where the taskbar buttons are, so the meter may cover some of them."] = "Windows hat nicht verraten, wo die Schaltflächen der Taskleiste sind; die Anzeige kann daher einige verdecken.";
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows bietet keinen offiziellen Weg mehr in die Taskleiste. LoadView nutzt einen, der auf aktuellem Windows 10 und 11 funktioniert, den ein Update aber brechen könnte; lässt Windows die Anzeige nicht hinein, liegt sie stattdessen über der Taskleiste. Der Streifen ist der dokumentierte Weg.";
             d["Windows regional format"] = "Windows-Regionalformat";
             d["Windows tells which program uses the network only to programs with administrator rights. So TOP NET asks for administrator permission once (and again after each update) to set up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "Welches Programm das Netz nutzt, verrät Windows nur Programmen mit Administratorrechten. Deshalb fragt TOP NETZ einmal (und nach jedem Update erneut) nach Administratorrechten, um einen kleinen Helfer einzurichten, der mit Systemrechten läuft, solange LoadView geöffnet ist. LoadView selbst läuft weiter ohne sie.";
@@ -435,9 +458,11 @@ namespace LoadView
             d["Your public IP is now {0} (was {1})."] = "Ihre öffentliche IP ist jetzt {0} (vorher {1}).";
             d["{0} at {1} for {2} s"] = "{0} seit {2} s bei {1}";
             d["{0} battery at {1}"] = "{0}: Akku bei {1}";
+            d["{0} display (not connected)"] = "Monitor {0} (nicht angeschlossen)";
             d["{0} free"] = "{0} frei";
             d["{0} has {1} free ({2})"] = "{0}: nur noch {1} frei ({2})";
             d["{0} left"] = "noch {0}";
+            d["{0}: {1}"] = "{0}: {1}";
         }
     }
 }

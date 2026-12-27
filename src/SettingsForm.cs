@@ -27,6 +27,8 @@ namespace LoadView
         private readonly Func<SensorReading[]> _sensors;
         // Where the taskbar meter ended up, in English (the overlay owns the meter). Null in tests.
         private readonly Func<string> _meterStatus;
+        // And where that differs from what was asked for, already translated (TaskbarMeter.Notes).
+        private readonly Func<string> _meterNotesSource;
         private bool _suspend;
 
         private ListBox _nav;
@@ -72,11 +74,14 @@ namespace LoadView
             _accurateDriver, _showWanCountry, _showWanFlag, _wideSensors, _wakeGpu;
         private ComboBox _netUnit, _tempUnit, _theme, _language, _dayLang, _dockSide;
         private CheckBox _dockReserve, _dockAll;
-        private CheckBox _meterOn, _hideOverlay;
-        private ComboBox _meterPlace, _meterStyle;
+        private CheckBox _meterOn, _hideOverlay, _meterAvoid;
+        private ComboBox _meterPlace, _meterStyle, _meterDisplay, _meterPosition;
         private NumericUpDown _meterSize;
         private CheckedListBox _meterList;
-        private Label _meterNow;
+        private Label _meterNow, _meterNotes;
+        private Panel _meterPage;
+        // What each entry of the Display list stands for, in the list's order.
+        private readonly List<MeterDisplay> _displayChoices = new List<MeterDisplay>();
         private Button _clockColor, _dateColor, _dayColor, _netDownColor, _netUpColor;
         private CheckedListBox _order;
         private TrackBar _opacity;
@@ -135,7 +140,12 @@ namespace LoadView
 
         public SettingsForm(Settings working, Action<Settings> preview, Func<SensorReading[]> sensors,
             Func<string> meterStatus, UpdateInfo update, Func<BatteryReading[]> batteries)
+            : this(working, preview, sensors, meterStatus, update, batteries, null) { }
+
+        public SettingsForm(Settings working, Action<Settings> preview, Func<SensorReading[]> sensors,
+            Func<string> meterStatus, UpdateInfo update, Func<BatteryReading[]> batteries, Func<string> meterNotes)
         {
+            _meterNotesSource = meterNotes;
             _batteryReadings = batteries;
             _working = working;
             _preview = preview;
@@ -488,6 +498,23 @@ namespace LoadView
                 (int)_working.MeterPlace,
                 "In the taskbar puts it inside the taskbar itself. The strip reserves a thin band above "
                 + "the taskbar, so maximized windows stop above it.");
+            BuildMeterDisplay();
+            _meterAvoid = AddCheck("Keep clear of the buttons", _working.MeterAvoid,
+                "LoadView asks Windows where the taskbar buttons are (UI Automation, read only, when the taskbar "
+                + "changes) and keeps the meter clear of them. Unticked, the meter sits beside the notification "
+                + "area as it always did, whatever is underneath.");
+            _meterPosition = AddChoice("Position",
+                new string[] { "Automatic (avoid the buttons)", "Next to the notification area", "Start of the taskbar" },
+                (int)_working.MeterPosition,
+                "Automatic keeps the meter beside the notification area while the taskbar buttons leave room "
+                + "there, and otherwise moves it to the free start of a centred taskbar (its left end; the top "
+                + "of a vertical one). Short of room, it shows fewer readings. When a button appears where the "
+                + "meter is, the meter moves out of its way - it may take a moment to react.");
+            // Only for the meter in the taskbar (the strip has a band of its own), and Position only while
+            // the buttons are kept clear of.
+            MeterRowsEnabled();
+            _meterPlace.SelectedIndexChanged += delegate { MeterRowsEnabled(); };
+            _meterAvoid.CheckedChanged += delegate { MeterRowsEnabled(); };
             _meterStyle = AddChoice("Style", new string[] { "Text", "Graphical: pies and tiles" },
                 (int)_working.MeterStyle,
                 "Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in "
@@ -495,7 +522,13 @@ namespace LoadView
             // Says what actually happened, which is not always what was asked for: Windows can refuse
             // the inside spot, and then the meter is laid over the taskbar instead.
             _meterNow = Hint("", 1);
+            // Under it, only when there is something to say (the chosen display missing, the buttons
+            // leaving too little room, ...): it grows and shrinks, and what is below moves with it.
+            _meterPage = _panel;
+            _meterNotes = RawLabel(LabelX, _y, HintW, "", Dim);
+            _meterNotes.Height = 0;
             UpdateMeterNow();
+            if (_meterNotes.Height > 0) _y += _meterNotes.Height + 6;
             Hint("Windows no longer has an official way into the taskbar. LoadView uses one that works on "
                 + "current Windows 10 and 11 but that an update could break; if Windows does not let the "
                 + "meter in, it is laid over the taskbar instead. The strip is the documented way.");
@@ -545,10 +578,91 @@ namespace LoadView
             return box;
         }
 
+        private void MeterRowsEnabled()
+        {
+            bool inside = _meterPlace.SelectedIndex == 0;
+            _meterAvoid.Enabled = inside;
+            _meterPosition.Enabled = inside && _meterAvoid.Checked;
+        }
+
+        // Lists the main taskbar, each other display that has a taskbar of its own, and all of them.
+        // A chosen display that is not there now stays in the list, so that opening Settings does not
+        // quietly forget it.
+        private void BuildMeterDisplay()
+        {
+            List<TaskbarInfo> bars = Taskbars.Find();
+            TaskbarInfo main = bars.Count > 0 ? bars[0] : null;
+            List<string> names = new List<string>();
+            _displayChoices.Clear();
+            names.Add(Lang.T("Main display"));
+            _displayChoices.Add(MeterDisplay.Main);
+            for (int i = 1; i < bars.Count; i++)
+            {
+                // Two alike (same model, size and side): numbered, so they can still be told apart.
+                string label = Taskbars.Label(bars[i], main);
+                int same = 0;
+                for (int j = 1; j < bars.Count; j++) if (Taskbars.Label(bars[j], main) == label) same++;
+                if (same > 1) label += " (" + i.ToString(CultureInfo.InvariantCulture) + ")";
+                names.Add(label);
+                _displayChoices.Add(MeterDisplay.Of(bars[i]));
+            }
+            MeterDisplay want = _working.MeterDisplay ?? MeterDisplay.Main;
+            int sel = 0;
+            if (want.IsOne)
+            {
+                TaskbarInfo t = want.Pick(bars);
+                int at = t == null ? -1 : bars.IndexOf(t);
+                if (at > 0) sel = at;
+                else
+                {
+                    // On the display that has the main taskbar now, or on one that is not connected.
+                    names.Add(at == 0 ? Taskbars.Label(bars[0], null)
+                        : (want.Bounds.IsEmpty ? Lang.T("A display that is not connected")
+                           : Lang.F("{0} display (not connected)", Taskbars.Resolution(want.Bounds))));
+                    _displayChoices.Add(want);
+                    sel = names.Count - 1;
+                }
+            }
+            names.Add(Lang.T("Every display"));
+            _displayChoices.Add(MeterDisplay.All);
+            if (want.IsAll) sel = names.Count - 1;
+            _meterDisplay = AddRawChoice("Which display", names.ToArray(), sel,
+                "Which display's taskbar the meter goes on. Other displays have a taskbar of their own only "
+                + "with \"Show my taskbar on all displays\" on, in the taskbar settings of Windows.");
+            if (bars.Count <= 1 && Screen.AllScreens.Length > 1)
+                Hint("Only the main display has a taskbar now. For the others, turn on \"Show my taskbar on all "
+                    + "displays\" in the taskbar settings of Windows.");
+        }
+
         private void UpdateMeterNow()
         {
             if (_meterNow == null || _meterStatus == null) return;
             _meterNow.Text = Lang.F("Now: {0}", Lang.T(_meterStatus()));
+            if (_meterNotes != null && !_meterNotes.IsDisposed)
+                SetMeterNotes(_meterNotesSource != null ? (_meterNotesSource() ?? "") : "");
+        }
+
+        // The meter moved on its own (a look at the taskbar's buttons finished, a display came or went).
+        public void MeterMoved()
+        {
+            if (!IsDisposed) UpdateMeterNow();
+        }
+
+        private void SetMeterNotes(string t)
+        {
+            if (t == _meterNotes.Text) return;
+            int h = t.Length == 0 ? 0 : TextRenderer.MeasureText(t, Font, new Size(HintW, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 2;
+            int was = _meterNotes.Height;
+            int delta = (h > 0 ? h + 6 : 0) - (was > 0 ? was + 6 : 0);
+            int top = _meterNotes.Top;
+            _meterNotes.Text = t;
+            if (delta == 0) return;
+            _meterPage.SuspendLayout();
+            foreach (Control c in _meterPage.Controls)
+                if (c != _meterNotes && c.Top >= top) c.Top += delta;   // everything from its top down
+            _meterNotes.Height = h;
+            _meterPage.ResumeLayout();
         }
 
         private sealed class MeterItem
@@ -1810,6 +1924,10 @@ namespace LoadView
             _working.MeterPlace = _meterPlace.SelectedIndex == 1 ? MeterPlace.Strip : MeterPlace.InTaskbar;
             _working.MeterTextSize = (float)_meterSize.Value;
             _working.MeterStyle = _meterStyle.SelectedIndex == 1 ? MeterStyle.Graphic : MeterStyle.Text;
+            int d = _meterDisplay.SelectedIndex;
+            _working.MeterDisplay = d >= 0 && d < _displayChoices.Count ? _displayChoices[d] : MeterDisplay.Main;
+            _working.MeterAvoid = _meterAvoid.Checked;
+            _working.MeterPosition = (MeterPosition)Math.Max(0, _meterPosition.SelectedIndex);
             _working.HideOverlay = _hideOverlay.Checked;
             List<string> items = new List<string>();
             for (int i = 0; i < _meterList.Items.Count; i++)
@@ -1936,6 +2054,14 @@ namespace LoadView
         // "Network in bytes" and "Show in °F" never said what you got by leaving them off.
         private ComboBox AddChoice(string label, string[] items, int index, string tip)
         {
+            string[] shown = new string[items.Length];
+            for (int i = 0; i < items.Length; i++) shown[i] = Lang.T(items[i]);
+            return AddRawChoice(label, shown, index, tip);
+        }
+
+        // For entries that are already in the right language (built with Lang.F, say).
+        private ComboBox AddRawChoice(string label, string[] items, int index, string tip)
+        {
             RowLabel(label);
             ComboBox c = new ComboBox();
             c.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -1944,7 +2070,7 @@ namespace LoadView
             int widest = 0;
             for (int i = 0; i < items.Length; i++)
             {
-                string t = Lang.T(items[i]);
+                string t = items[i];
                 c.Items.Add(t);
                 widest = Math.Max(widest, TextRenderer.MeasureText(t, Font).Width);
             }

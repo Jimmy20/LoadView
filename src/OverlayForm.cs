@@ -193,6 +193,12 @@ namespace LoadView
             // which is the one with Show / Hide in it.
             _meter.LeftClick += delegate { if (Visible) Visible = false; else ShowToFront(); };
             _meter.RightClick += ShowMeterMenu;
+            // Where the meter ended up is sometimes known only a moment later; an open Settings page
+            // that says where it is keeps up.
+            _meter.StatusChanged += delegate
+            {
+                if (_openSettings != null && !_openSettings.IsDisposed) _openSettings.MeterMoved();
+            };
 
             UpdateCheck.Answered += OnUpdateAnswered;
             HelperLink.TryAgainRequested += OnTryAgainRequested;
@@ -458,7 +464,7 @@ namespace LoadView
             try
             {
                 using (SettingsForm f = new SettingsForm(_settings.Clone(), PreviewSettings, _sampler.TileSensors,
-                    delegate { return _meter.StatusEnglish; }, update, _batteries.Readings))
+                    delegate { return _meter.StatusEnglish; }, update, _batteries.Readings, _meter.Notes))
                 {
                     _openSettings = f;
                     f.TestNotification = _notifier.ShowTest;
@@ -581,7 +587,8 @@ namespace LoadView
         private void ApplyMeter()
         {
             _meter.Apply(_settings.MeterOn, _settings.MeterPlace, _settings.MeterTextSize,
-                _settings.MeterItems.Count > 0, _settings.MeterStyle);
+                _settings.MeterItems.Count > 0, _settings.MeterStyle, _settings.MeterDisplay, _settings.MeterPosition,
+                _settings.MeterAvoid);
             if (_meterItem != null) _meterItem.Checked = _settings.MeterOn;
             if (_trayMeterItem != null) _trayMeterItem.Checked = _settings.MeterOn;
         }
@@ -1918,6 +1925,10 @@ namespace LoadView
                     _meter.Repaint();   // the taskbar has a light/dark setting of its own
                     OnSystemThemeMaybeChanged();
                 }
+                // The taskbar's own settings: its alignment, or taskbars on all displays switched on or
+                // off. The next tick would notice too; this is sooner.
+                if (what != null && what.IndexOf("TraySettings", StringComparison.OrdinalIgnoreCase) >= 0)
+                    _meter.Tick();
             }
         }
 

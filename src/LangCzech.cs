@@ -12,12 +12,14 @@ namespace LoadView
             d["0 = fit as many as the window width allows. Shared with Fans."] = "0 = tolik, kolik se vejde do šířky okna. Společné se stránkou Ventilátory.";
             d["A battery turns red at this charge or below, unless it is on charge. 0 = never."] = "Baterie zčervená při tomto nabití a nižším, pokud se zrovna nenabíjí. 0 = nikdy.";
             d["A compact readout on the taskbar, beside the notification icons. Click it to show or hide the overlay; right-click it for the menu."] = "Úsporný přehled na hlavním panelu, vedle ikon oznamovací oblasti. Kliknutím zobrazíte nebo skryjete panel LoadView, pravým tlačítkem otevřete menu.";
+            d["A display that is not connected"] = "Nepřipojený monitor";
             d["A fixed drive - external USB disks, which Windows counts as fixed, included - has less free space than both numbers. USB sticks, memory cards and network drives are left out."] = "Na pevném disku – počítaje externí USB disky, které Windows bere jako pevné – zbývá méně volného místa než obě hodnoty. Flash disky, paměťové karty a síťové jednotky se nehlídají.";
             d["A mouse, keyboard, headset, controller, earbuds or a phone from the Batteries page runs low. Told once per charge."] = "Myši, klávesnici, sluchátkům, ovladači nebo telefonu ze stránky Baterie dochází baterie. Ohlásí se jednou za nabití.";
             d["A Windows notification when something needs your attention. Each thing is told once, not over and over, and none appears during a full-screen game or a presentation."] = "Upozornění Windows, když něco potřebuje vaši pozornost. Každá věc se ohlásí jednou, ne pořád dokola, a žádné se neukáže během hry přes celou obrazovku nebo prezentace.";
             d["A ~ before the number: the device reports only a rough level (Xbox controllers, some Logitech mice), shown as an approximate percentage."] = "~ před číslem: zařízení hlásí jen hrubou úroveň (ovladače Xbox, některé myši Logitech), zobrazenou jako přibližná procenta.";
             d["About"] = "O aplikaci";
             d["About {0}"] = "O aplikaci {0}";
+            d["above"] = "nahoře";
             d["Accurate CPU temperature"] = "Přesná teplota CPU";
             d["Add a shortcut to your Startup folder."] = "Přidá zástupce do složky Po spuštění.";
             d["Advanced"] = "Pokročilé";
@@ -33,6 +35,9 @@ namespace LoadView
             d["Asks only devices LoadView recognises by their IDs, and only what their makers' apps ask to show the battery - never anything that changes a setting or a mode. At most every two minutes (earbuds every five). Turn it off if it gets in the way of a maker's own app."] = "Ptá se jen zařízení, která LoadView pozná podle jejich ID, a jen na to, na co se ptají aplikace výrobců, aby ukázaly baterii – nikdy na nic, co mění nastavení nebo režim. Nejvýš každé dvě minuty (sluchátka každých pět). Vypněte, pokud by to překáželo aplikaci výrobce.";
             d["asleep"] = "spí";
             d["At"] = "Od";
+            d["At the start of the taskbar: its buttons fill the room by the notification area."] = "Na začátku hlavního panelu: místo u oznamovací oblasti zabírají jeho tlačítka.";
+            d["Automatic (avoid the buttons)"] = "Automaticky (mimo tlačítka)";
+            d["Automatic keeps the meter beside the notification area while the taskbar buttons leave room there, and otherwise moves it to the free start of a centred taskbar (its left end; the top of a vertical one). Short of room, it shows fewer readings. When a button appears where the meter is, the meter moves out of its way - it may take a moment to react."] = "Volba Automaticky drží měřič vedle oznamovací oblasti, dokud mu tam tlačítka hlavního panelu nechávají místo; jinak ho přesune na volný začátek hlavního panelu zarovnaného na střed (jeho levý okraj, u svislého panelu horní). Když místo nestačí, ukáže méně hodnot. Když se tlačítko objeví tam, kde je měřič, měřič mu uhne – může to chvilku trvat.";
             d["BAT"] = "BAT";
             d["BATTERIES"] = "BATERIE";
             d["Batteries"] = "Baterie";
@@ -41,9 +46,11 @@ namespace LoadView
             d["Battery charged to {0}. Unplug the charger to spare the battery."] = "Baterie je nabitá na {0}. Odpojte nabíječku, baterii to prospěje.";
             d["Battery low"] = "Slabá baterie";
             d["Below"] = "Pod";
+            d["below"] = "dole";
             d["Beside TOP RAM's heading: enough, or tight. Hover over the heading or the MEM graph for the reason."] = "U nadpisu TOP RAM: stačí, nebo na hraně. Důvod se ukáže po najetí myší na nadpis nebo na graf MEM.";
             d["Bold"] = "Tučně";
             d["Bottom"] = "Dole";
+            d["Built-in display"] = "Vestavěný displej";
             d["Bytes is what file managers show; bits is what internet plans are sold in."] = "Bajty ukazují správci souborů, v bitech se prodává internetové připojení.";
             d["Cancel"] = "Zrušit";
             d["Cancelled."] = "Zrušeno.";
@@ -111,6 +118,7 @@ namespace LoadView
             d["Drives (space used)"] = "Jednotky (obsazené místo)";
             d["Each section's own options live on the matching page."] = "Vlastní volby každé sekce najdete na příslušné stránce.";
             d["enough"] = "stačí";
+            d["Every display"] = "Všechny monitory";
             d["Exit"] = "Ukončit";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Otáčky ventilátorů jsou na řídicím čipu základní desky, takže potřebují ovladač senzorů a přepínač níže. Mnoho notebooků je nevystavuje ani tak; sekce zůstane skrytá, když není co zobrazit.";
             d["Fans"] = "Ventilátory";
@@ -156,6 +164,7 @@ namespace LoadView
             d["IP addresses"] = "IP adresy";
             d["Is the RAM enough?"] = "Stačí RAM?";
             d["Is the RAM enough? LoadView needs a couple of minutes of readings to say."] = "Stačí RAM? LoadView k odpovědi potřebuje pár minut měření.";
+            d["Keep clear of the buttons"] = "Nezakrývat tlačítka";
             d["Keep the current configuration as your own defaults, or go back to them."] = "Uložte současné nastavení jako vlastní výchozí, nebo se k němu vraťte.";
             d["Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it. Unticked, windows can still go underneath."] = "Vyhradí pruh panelu, stejně jako si hlavní panel vyhrazuje ten svůj: maximalizovaná okna se zastaví u jeho okraje, místo aby ho překryla. Nezaškrtnuté: okna můžou zajet pod něj.";
             d["KEYB"] = "KLÁV";
@@ -173,6 +182,7 @@ namespace LoadView
             d["Light"] = "Světlý";
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Načte vaše uložené výchozí nastavení, nebo vestavěné, pokud jste žádné neuložili.";
             d["LoadView - internet connections"] = "LoadView – připojení k internetu";
+            d["LoadView asks Windows where the taskbar buttons are (UI Automation, read only, when the taskbar changes) and keeps the meter clear of them. Unticked, the meter sits beside the notification area as it always did, whatever is underneath."] = "LoadView se Windows ptá, kde jsou tlačítka hlavního panelu (UI Automation, jen čtení, když se hlavní panel změní), a drží měřič mimo ně. Nezaškrtnuto: měřič sedí vedle oznamovací oblasti jako dřív, ať je pod ním cokoli.";
             d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView může internet použít na věci níže. Vyberte, co chcete; v Nastavení to můžete kdykoli změnit.";
             d["LoadView cannot set this up from where it is: {0} sits next to LoadView.exe, and Windows could load it with administrator rights. Move LoadView.exe to a folder of its own, then try again."] = "LoadView to odsud nemůže nastavit: vedle LoadView.exe leží {0} a Windows by ho mohl načíst s právy správce. Přesuňte LoadView.exe do vlastní složky a zkuste to znovu.";
             d["LoadView cannot write to its own folder ({0}). Use the download page instead."] = "LoadView nemůže zapisovat do své složky ({0}). Použijte raději stránku ke stažení.";
@@ -191,6 +201,7 @@ namespace LoadView
             d["Log to %APPDATA%\\LoadView\\loadview.log. Off by default; the file self-truncates."] = "Zapisuje do %APPDATA%\\LoadView\\loadview.log. Ve výchozím stavu vypnuto; soubor se sám zkracuje.";
             d["Logitech mice, keyboards and headsets - on a Unifying, Bolt or Lightspeed receiver, a cable or Bluetooth - only report their battery when asked, in Logitech's own protocol (HID++). LoadView asks every two minutes and only ever reads. Turn it off if it gets in the way of Logitech's own software."] = "Myši, klávesnice a sluchátka Logitech (na přijímači Unifying, Bolt nebo Lightspeed, na kabelu i přes Bluetooth) hlásí baterii jen na dotaz, ve vlastním protokolu Logitechu (HID++). LoadView se ptá každé dvě minuty a jen čte. Vypněte, pokud by to překáželo softwaru Logitech.";
             d["Look up your public IP over HTTPS (api.ipify.org). Off = no IP lookups at all."] = "Zjistí vaši veřejnou IP přes HTTPS (api.ipify.org). Vypnuto = žádné zjišťování IP.";
+            d["Main display"] = "Hlavní monitor";
             d["MB/s  (bytes)"] = "MB/s  (bajty)";
             d["Mbps  (bits)"] = "Mbps  (bity)";
             d["MEM"] = "PAMĚŤ";
@@ -214,11 +225,13 @@ namespace LoadView
             d["New version"] = "Nová verze";
             d["New version available"] = "K dispozici je nová verze";
             d["New versions"] = "Nové verze";
+            d["Next to the notification area"] = "Vedle oznamovací oblasti";
             d["No battery is readable right now."] = "Teď nejde přečíst žádnou baterii.";
             d["No e-mail program opened. The report is on the clipboard: paste it into an e-mail to {0}."] = "Neotevřel se žádný e-mailový program. Zpráva je ve schránce: vložte ji do e-mailu na {0}.";
             d["No fan speeds are readable right now."] = "Momentálně nejdou přečíst žádné otáčky ventilátorů.";
             d["No graphics memory in use"] = "Žádná grafická paměť se nepoužívá";
             d["No network traffic"] = "Žádný síťový provoz";
+            d["No room on the taskbar: its buttons fill it. The strip above the taskbar always has room."] = "Na hlavním panelu není místo: zaplnila ho tlačítka. Pruh nad hlavním panelem má místo vždy.";
             d["No temperature sensors are readable right now."] = "Momentálně nejde přečíst žádný teplotní senzor.";
             d["Not in the list: all devices"] = "Není v seznamu: všechna zařízení";
             d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Zatím není nastaveno: v Nastavení TOP SÍŤ vypněte a znovu zapněte.";
@@ -235,7 +248,10 @@ namespace LoadView
             d["On a work or managed computer, security software may treat this as an attack. Ask your IT department first."] = "Na pracovním nebo spravovaném počítači to bezpečnostní software může považovat za útok. Nejdřív se zeptejte svého oddělení IT.";
             d["On battery"] = "Na baterii";
             d["On battery {0}"] = "Na baterii {0}";
+            d["on the left"] = "vlevo";
+            d["on the right"] = "vpravo";
             d["One setting for every monitor layout and resolution."] = "Jedno nastavení pro všechna uspořádání monitorů a rozlišení.";
+            d["Only the main display has a taskbar now. For the others, turn on \"Show my taskbar on all displays\" in the taskbar settings of Windows."] = "Hlavní panel má teď jen hlavní monitor. Pro ostatní zapněte v nastavení hlavního panelu Windows „Zobrazit hlavní panel na všech displejích“.";
             d["Opacity"] = "Neprůhlednost";
             d["Open the download page"] = "Otevřít stránku ke stažení";
             d["Opens a window with what LoadView sees of the device you pick. Nothing is sent until you send it."] = "Otevře okno s tím, co LoadView vidí z vybraného zařízení. Nic se neodešle, dokud to neodešlete vy.";
@@ -248,6 +264,7 @@ namespace LoadView
             d["Pick the device that LoadView does not read, or reads wrong. This is what LoadView sees of it - nothing has been sent. Read it, change or delete anything you would rather keep to yourself, write what is wrong, and send it by e-mail."] = "Vyberte zařízení, které LoadView nečte nebo čte špatně. Tohle z něj LoadView vidí – nic se zatím neodeslalo. Přečtěte si to, změňte nebo smažte, co si chcete nechat pro sebe, napište, co je špatně, a pošlete to e-mailem.";
             d["Plugged in, full"] = "V síti, nabito";
             d["Plugged in, not charging"] = "V síti, nenabíjí";
+            d["Position"] = "Poloha";
             d["Privacy details"] = "Podrobnosti o soukromí";
             d["Process lists"] = "Seznamy procesů";
             d["Processes shown"] = "Počet procesů";
@@ -262,6 +279,7 @@ namespace LoadView
             d["Read chipset + fan sensors"] = "Číst čipset a ventilátory";
             d["Reading size (pt)"] = "Velikost hodnot (pt)";
             d["Readings"] = "Hodnoty";
+            d["Readings that fit beside the taskbar buttons: {0} of {1}."] = "Hodnoty, které se vejdou vedle tlačítek hlavního panelu: {0} z {1}.";
             d["Reads the graphics card every few seconds even while it is switched off. That switches it back on and keeps it on, which drains a laptop's battery several times faster. Off = leave it asleep."] = "Zjišťuje teplotu grafické karty každých pár sekund, i když je vypnutá. Tím ji znovu zapne a drží ji zapnutou, takže se baterie notebooku vybíjí několikrát rychleji. Vypnuto = nechat ji spát.";
             d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt, and one again after each LoadView update) and works even with Windows Memory Integrity on. Otherwise it starts silently. Off = no driver."] = "Čte skutečnou teplotu jader CPU. Při prvním zapnutí nainstaluje bezplatný podepsaný ovladač PawnIO (jeden dotaz na správce a pak znovu po každé aktualizaci LoadView) a funguje i se zapnutou integritou paměti Windows. Jinak se spouští potichu. Vypnuto = bez ovladače.";
             d["Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and Nothing earbuds (each bud and the case), and an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public descriptions and has tried few on real hardware, so a reading may be missing or wrong."] = "Přijímače a kabely Razer, SteelSeries, Corsair, HyperX, ASUS ROG a desítek menších výrobců, ovladače PlayStation, Switch, 8BitDo a GameSir, sluchátka Sony, Samsung Galaxy Buds a Nothing (každé zvlášť i pouzdro) a telefon s Androidem přes Propojení s telefonem. Každé mluví po svém; LoadView je zná z veřejných popisů a na skutečném hardwaru vyzkoušel jen málo z nich, takže údaj může chybět nebo být špatně.";
@@ -314,6 +332,7 @@ namespace LoadView
             d["Size (pt)"] = "Velikost (pt)";
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Velikost textu měřiče. Když se nevejdou dva řádky, použije jeden.";
             d["Sleeping graphics card"] = "Spící grafická karta";
+            d["Start of the taskbar"] = "Začátek hlavního panelu";
             d["Start with Windows"] = "Spouštět s Windows";
             d["Starting the helper again…"] = "Pomocník se znovu spouští…";
             d["Starting…"] = "Spouští se…";
@@ -341,6 +360,7 @@ namespace LoadView
             d["Text size of the top-process lists."] = "Velikost textu seznamů procesů.";
             d["Text size of the weekday line."] = "Velikost textu řádku se dnem v týdnu.";
             d["Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in the graphs' colours, temperatures as tiles, speeds in pairs, all in one row."] = "Text: popisky a hodnoty ve dvou řádcích. Grafický: CPU, RAM, GPU, disk a jednotky jako koláče v barvách grafů, teploty jako dlaždice, rychlosti ve dvojicích, vše v jednom řádku.";
+            d["The chosen display is not connected or has no taskbar, so the meter is on the main display."] = "Vybraný monitor není připojený nebo nemá hlavní panel, takže je měřič na hlavním monitoru.";
             d["The computer's battery from Windows; Bluetooth headphones and other devices as Windows shows them in Settings; Xbox controllers; and devices that report their battery the standard USB or Bluetooth way. None of it needs administrator rights."] = "Baterie počítače z Windows; Bluetooth sluchátka a další zařízení tak, jak je Windows ukazují v Nastavení; ovladače Xbox; a zařízení, která hlásí baterii standardní cestou USB nebo Bluetooth. Nic z toho nepotřebuje práva správce.";
             d["The CPU runs slower than it can, held back by heat or a power limit, this long."] = "Procesor takhle dlouho běží pomaleji, než umí, protože ho brzdí teplota nebo limit příkonu.";
             d["The CPU, the GPU or a disk stays at or above its \"Highlight when hot\" temperature this long."] = "CPU, GPU nebo disk má aspoň tuto dobu teplotu z části „Zvýraznit při přehřátí“ nebo vyšší.";
@@ -415,10 +435,13 @@ namespace LoadView
             d["Where"] = "Umístění";
             d["Where fan speeds come from"] = "Odkud se berou otáčky";
             d["Where the readings come from"] = "Odkud údaje pocházejí";
+            d["Which display"] = "Který monitor";
+            d["Which display's taskbar the meter goes on. Other displays have a taskbar of their own only with \"Show my taskbar on all displays\" on, in the taskbar settings of Windows."] = "Na hlavním panelu kterého monitoru bude měřič. Ostatní monitory mají vlastní hlavní panel, jen když je v nastavení hlavního panelu Windows zapnuté „Zobrazit hlavní panel na všech displejích“.";
             d["Window"] = "Okno";
             d["Window width (px)"] = "Šířka okna (px)";
             d["Windows as one line"] = "Windows jako jeden řádek";
             d["Windows did not allow the network trace (error {0})."] = "Windows nepovolil sledování sítě (chyba {0}).";
+            d["Windows did not say where the taskbar buttons are, so the meter may cover some of them."] = "Windows neprozradil, kde jsou tlačítka hlavního panelu, takže je měřič může zčásti zakrývat.";
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows už nemá oficiální způsob, jak se dostat do hlavního panelu. LoadView používá postup, který na současných Windows 10 a 11 funguje, ale aktualizace ho může rozbít; když Windows měřič dovnitř nepustí, položí se přes hlavní panel. Pruh je zdokumentovaný způsob.";
             d["Windows regional format"] = "Formát oblasti Windows";
             d["Windows tells which program uses the network only to programs with administrator rights. So TOP NET asks for administrator permission once (and again after each update) to set up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "Který program používá síť, prozradí Windows jen programům s právy správce. TOP SÍŤ si proto jednou (a znovu po každé aktualizaci) řekne o oprávnění správce a nastaví malého pomocníka, který běží se systémovými právy, dokud je LoadView otevřený. Samotný LoadView dál běží bez nich.";
@@ -435,9 +458,11 @@ namespace LoadView
             d["Your public IP is now {0} (was {1})."] = "Veřejná IP je teď {0} (předtím {1}).";
             d["{0} at {1} for {2} s"] = "{0} má {1} už {2} s";
             d["{0} battery at {1}"] = "{0}: baterie na {1}";
+            d["{0} display (not connected)"] = "Monitor {0} (nepřipojený)";
             d["{0} free"] = "volno {0}";
             d["{0} has {1} free ({2})"] = "Na {0} zbývá {1} volného místa ({2})";
             d["{0} left"] = "zbývá {0}";
+            d["{0}: {1}"] = "{0}: {1}";
         }
     }
 }
