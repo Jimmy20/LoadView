@@ -49,8 +49,8 @@ namespace LoadView
     }
 
     // Reads every battery LoadView can see, on its own thread, and only while something shows them -
-    // or, for a notification rule about the laptop's battery, that one battery alone (SetSystemWanted):
-    // then no device is asked anything.
+    // or, for the POWER section or a notification rule about the laptop's battery, that one battery
+    // alone (SetSystemWanted): then no device is asked anything.
     //
     // All of it uses what Windows provides to any program - nothing needs administrator rights, the
     // helper or a driver:
@@ -84,8 +84,9 @@ namespace LoadView
         private volatile bool _logitech = true;
         private volatile bool _vendors = true;
         private volatile bool _devicesDue = true;
-        // The computer's own battery wanted with no battery shown (a notification rule about it): only
-        // that one is read, and Readings() holds it alone.
+        // The computer's own battery wanted with no battery shown - by the POWER section, which takes a
+        // laptop's drain on battery as the whole PC's draw, or by a notification rule about the laptop's
+        // charge: only that one is read, Readings() holds it alone and Power() its drain.
         private volatile bool _systemOnly;
 
         private BatteryReading[] _readings = new BatteryReading[0];
@@ -119,6 +120,8 @@ namespace LoadView
             if (wake) { _devicesDue = true; _wake.Set(); }
         }
 
+        // One switch for whoever needs the system battery alone (the overlay ORs them together), so one
+        // letting go never takes it away from the other.
         public void SetSystemWanted(bool wanted)
         {
             bool wake = wanted && !_systemOnly && !_wanted;

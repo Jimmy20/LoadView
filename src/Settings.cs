@@ -31,10 +31,11 @@ namespace LoadView
         public const string SecTemps = "temps";
         public const string SecFans = "fans";
         public const string SecBattery = "battery";
+        public const string SecPower = "power";
 
         public static readonly string[] AllSections = new string[]
         {
-            SecClock, SecTemps, SecFans, SecBattery, SecCpu, SecGpu, SecMem, SecDisk, SecNet,
+            SecClock, SecTemps, SecFans, SecBattery, SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecPower,
             SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopVram, SecTopDisk, SecTopNet, SecDrives, SecIp, SecFooter
         };
 
@@ -46,6 +47,9 @@ namespace LoadView
         // Likewise the 3.3.0 process lists go in after TOP RAM, with the other two, and TOP NET (3.5.0)
         // after them. TOP VRAM (4.2.0) goes in after TOP GPU.
         private static readonly string[] AfterTopRam = new string[] { SecTopGpu, SecTopVram, SecTopDisk, SecTopNet };
+        // POWER (after 4.1.2) goes in right after NET, wherever the user has put that, rather than at the
+        // bottom. An existing settings.ini also gets it switched off (see LoadFrom).
+        private static readonly string[] AfterNet = new string[] { SecPower };
 
         // window / position
         public bool HasPosition;
@@ -129,9 +133,9 @@ namespace LoadView
 
         // Sections folded to a single row (see Fold), by section key: graphs and process lists.
         public List<string> Collapsed = new List<string>();
-        public static readonly string[] GraphSections = { SecCpu, SecGpu, SecMem, SecDisk, SecNet };
+        public static readonly string[] GraphSections = { SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecPower };
         public static readonly string[] FoldableSections =
-            { SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecTopCpu, SecTopRam, SecTopGpu, SecTopVram, SecTopDisk, SecTopNet };
+            { SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecPower, SecTopCpu, SecTopRam, SecTopGpu, SecTopVram, SecTopDisk, SecTopNet };
 
         // drives
         public float DriveLabelSize = 9f;
@@ -204,10 +208,35 @@ namespace LoadView
         public Color DiskColor = Color.FromArgb(0x6F, 0xD0, 0x57);
         public Color NetDownColor = Color.FromArgb(0x57, 0xD0, 0x6F); // download = green
         public Color NetUpColor = Color.FromArgb(0xE0, 0x5A, 0x5A);   // upload = red
+        public Color PowerColor = Color.FromArgb(0xF2, 0xB1, 0x34);   // amber, unlike any other graph
 
         // per-graph ceiling (0 = auto / 100 for % graphs) and red-alert threshold (0 = off)
-        public double CpuMax = 100, GpuMax = 100, MemMax = 100, DiskMax = 100, NetMax = 0;
-        public double CpuAlert = 90, GpuAlert = 90, MemAlert = 90, DiskAlert = 90, NetAlert = 0;
+        // POWER is in watts, which differ by an order of magnitude between a laptop and a gaming desktop,
+        // so it scales itself and has no alert until one is chosen.
+        public double CpuMax = 100, GpuMax = 100, MemMax = 100, DiskMax = 100, NetMax = 0, PowerMax = 0;
+        public double CpuAlert = 90, GpuAlert = 90, MemAlert = 90, DiskAlert = 90, NetAlert = 0, PowerAlert = 0;
+
+        // The CPU graph's header: the real clock speed beside the usage, and an orange badge while
+        // Windows holds the processor below its nominal performance (see CpuThrottleTracker). Both on:
+        // they cost one more counter in a query that is read anyway, and the badge only appears when it
+        // has something to say.
+        public bool CpuClock = true;
+        public bool CpuLimitBadge = true;
+
+        // POWER (see PowerMath): what counts towards the total, an estimate for the rest of the PC (0 =
+        // none, and the total says it is only the parts it lists), and the running cost - its own switch,
+        // so it is remembered whatever the price, and the price of a kWh (no line without one).
+        // PowerCurrency empty = the symbol of the Windows region.
+        public bool PowerCpu = true;
+        public bool PowerGpu = true;
+        public bool PowerBattery = true;
+        public int PowerRestW = 0;
+        public bool PowerCostOn = false;
+        public double PowerPrice = 0;
+        public string PowerCurrency = "";
+        public bool PowerCostHour = true;
+        public bool PowerCostDay = true;
+        public bool PowerCostMonth = true;
 
         // behavior
         public bool AlwaysOnTop = true;
@@ -275,6 +304,12 @@ namespace LoadView
         public bool ShowFans = true;
         // On by default for the same reason: no battery, no section.
         public bool ShowBattery = true;
+        // And again: with no energy meter, graphics driver or battery to read, there is no section. Most
+        // Intel PCs and every NVIDIA card have one, and a reading that has to be found in Settings first
+        // is one hardly anybody sees. On for a fresh start only, though: an existing settings.ini without
+        // the key gets it off (see LoadFrom), so an update does not grow someone's arranged overlay by a
+        // whole graph unasked.
+        public bool ShowPower = true;
 
         public Settings Clone()
         {
@@ -343,6 +378,7 @@ namespace LoadView
                 case SecTemps: return ShowTemps;
                 case SecFans: return ShowFans;
                 case SecBattery: return ShowBattery;
+                case SecPower: return ShowPower;
             }
             return false;
         }
@@ -370,6 +406,7 @@ namespace LoadView
                 case SecTemps: ShowTemps = v; break;
                 case SecFans: ShowFans = v; break;
                 case SecBattery: ShowBattery = v; break;
+                case SecPower: ShowPower = v; break;
             }
         }
 
@@ -401,6 +438,7 @@ namespace LoadView
                 case SecTemps: return "Temperatures";
                 case SecFans: return "Fans";
                 case SecBattery: return "Batteries";
+                case SecPower: return "POWER graph";
             }
             return key;
         }
@@ -535,18 +573,34 @@ namespace LoadView
             s.DiskColor = GetColor(kv, "diskcolor", s.DiskColor);
             s.NetDownColor = GetColor(kv, "netdowncolor", s.NetDownColor);
             s.NetUpColor = GetColor(kv, "netupcolor", s.NetUpColor);
+            s.PowerColor = GetColor(kv, "powercolor", s.PowerColor);
 
             s.CpuMax = GetDouble(kv, "cpumax", s.CpuMax);
             s.GpuMax = GetDouble(kv, "gpumax", s.GpuMax);
             s.MemMax = GetDouble(kv, "memmax", s.MemMax);
             s.DiskMax = GetDouble(kv, "diskmax", s.DiskMax);
             s.NetMax = GetDouble(kv, "netmax", s.NetMax);
+            s.PowerMax = GetDouble(kv, "powermax", s.PowerMax);
 
             s.CpuAlert = GetDouble(kv, "cpualert", s.CpuAlert);
             s.GpuAlert = GetDouble(kv, "gpualert", s.GpuAlert);
             s.MemAlert = GetDouble(kv, "memalert", s.MemAlert);
             s.DiskAlert = GetDouble(kv, "diskalert", s.DiskAlert);
             s.NetAlert = GetDouble(kv, "netalert", s.NetAlert);
+            s.PowerAlert = GetDouble(kv, "poweralert", s.PowerAlert);
+
+            s.CpuClock = GetBool(kv, "cpuclock", s.CpuClock);
+            s.CpuLimitBadge = GetBool(kv, "cpulimitbadge", s.CpuLimitBadge);
+            s.PowerCpu = GetBool(kv, "powercpu", s.PowerCpu);
+            s.PowerGpu = GetBool(kv, "powergpu", s.PowerGpu);
+            s.PowerBattery = GetBool(kv, "powerbattery", s.PowerBattery);
+            s.PowerRestW = GetInt(kv, "powerrestw", s.PowerRestW);
+            s.PowerPrice = GetDouble(kv, "powerprice", s.PowerPrice);
+            s.PowerCostOn = GetBool(kv, "powercost", s.PowerPrice > 0);
+            s.PowerCurrency = GetString(kv, "powercurrency", s.PowerCurrency).Trim();
+            s.PowerCostHour = GetBool(kv, "powercosthour", s.PowerCostHour);
+            s.PowerCostDay = GetBool(kv, "powercostday", s.PowerCostDay);
+            s.PowerCostMonth = GetBool(kv, "powercostmonth", s.PowerCostMonth);
 
             s.AlwaysOnTop = GetBool(kv, "alwaysontop", s.AlwaysOnTop);
             s.Locked = GetBool(kv, "locked", s.Locked);
@@ -578,6 +632,8 @@ namespace LoadView
 
             foreach (string key in AllSections)
                 s.SetShow(key, GetBool(kv, "show_" + key, s.GetShow(key)));
+            // A file written before POWER existed: the overlay was arranged without it (see ShowPower).
+            if (!kv.ContainsKey("show_" + SecPower)) s.ShowPower = false;
 
             // Docks: "dock.<sig>=bottom" or "dock.<sig>=right,reserve"; before that, 3.1.0's reserved
             // strips "reserve.<sig>=left". The old ones are read first so a newer entry overrides.
@@ -636,6 +692,9 @@ namespace LoadView
         public const int MinNotifyFullPct = 50, MaxNotifyFullPct = 100;
         public const int MinNotifySec = 5, MaxNotifySec = 600;
         public const int MinNotifyFreeGb = 1, MaxNotifyFreeGb = 1000;
+        public const int MaxPowerRestW = 2000;
+        public const double MaxPowerPrice = 10000;
+        public const int MaxCurrencyChars = 8;
 
         private void ClampAll()
         {
@@ -663,6 +722,13 @@ namespace LoadView
             NotifyDriveFreeGb = C(NotifyDriveFreeGb, MinNotifyFreeGb, MaxNotifyFreeGb);
             NotifyHotSec = C(NotifyHotSec, MinNotifySec, MaxNotifySec);
             NotifyThrottleSec = C(NotifyThrottleSec, MinNotifySec, MaxNotifySec);
+            PowerRestW = C(PowerRestW, 0, MaxPowerRestW);
+            // A price is a positive number or nothing; a negative or absurd one in a hand-edited file
+            // means "not set", the same as a missing one.
+            if (PowerPrice < 0 || PowerPrice > MaxPowerPrice || double.IsNaN(PowerPrice)) PowerPrice = 0;
+            PowerMax = PowerMax < 0 ? 0 : Math.Min(PowerMax, 100000);
+            PowerAlert = PowerAlert < 0 ? 0 : Math.Min(PowerAlert, 100000);
+            if (PowerCurrency.Length > MaxCurrencyChars) PowerCurrency = PowerCurrency.Substring(0, MaxCurrencyChars);
 
             if (Opacity < 0.30) Opacity = 0.30; else if (Opacity > 1.0) Opacity = 1.0;
 
@@ -779,18 +845,34 @@ namespace LoadView
                 l.Add("diskcolor=" + Hex(DiskColor));
                 l.Add("netdowncolor=" + Hex(NetDownColor));
                 l.Add("netupcolor=" + Hex(NetUpColor));
+                l.Add("powercolor=" + Hex(PowerColor));
 
                 l.Add("cpumax=" + D(CpuMax));
                 l.Add("gpumax=" + D(GpuMax));
                 l.Add("memmax=" + D(MemMax));
                 l.Add("diskmax=" + D(DiskMax));
                 l.Add("netmax=" + D(NetMax));
+                l.Add("powermax=" + D(PowerMax));
 
                 l.Add("cpualert=" + D(CpuAlert));
                 l.Add("gpualert=" + D(GpuAlert));
                 l.Add("memalert=" + D(MemAlert));
                 l.Add("diskalert=" + D(DiskAlert));
                 l.Add("netalert=" + D(NetAlert));
+                l.Add("poweralert=" + D(PowerAlert));
+
+                l.Add("cpuclock=" + B(CpuClock));
+                l.Add("cpulimitbadge=" + B(CpuLimitBadge));
+                l.Add("powercpu=" + B(PowerCpu));
+                l.Add("powergpu=" + B(PowerGpu));
+                l.Add("powerbattery=" + B(PowerBattery));
+                l.Add("powerrestw=" + PowerRestW.ToString(CultureInfo.InvariantCulture));
+                l.Add("powercost=" + B(PowerCostOn));
+                l.Add("powerprice=" + D(PowerPrice));
+                l.Add("powercurrency=" + PowerCurrency);
+                l.Add("powercosthour=" + B(PowerCostHour));
+                l.Add("powercostday=" + B(PowerCostDay));
+                l.Add("powercostmonth=" + B(PowerCostMonth));
 
                 l.Add("alwaysontop=" + B(AlwaysOnTop));
                 l.Add("locked=" + B(Locked));
@@ -979,6 +1061,13 @@ namespace LoadView
             // Without TOP RAM in the saved order there is no anchor, and they simply go on the end.
             string after = SecTopRam;
             foreach (string k in AfterTopRam)
+            {
+                int at = result.IndexOf(after);
+                if (!result.Contains(k) && at >= 0) result.Insert(at + 1, k);
+                if (result.Contains(k)) after = k;
+            }
+            after = SecNet;
+            foreach (string k in AfterNet)
             {
                 int at = result.IndexOf(after);
                 if (!result.Contains(k) && at >= 0) result.Insert(at + 1, k);

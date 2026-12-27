@@ -116,11 +116,17 @@ namespace LoadView
         private readonly NumericUpDown[] _tempHot = new NumericUpDown[4];
         private readonly CheckBox[] _tempHotOn = new CheckBox[4];
         private readonly Label[] _tempHotEquiv = new Label[4];
-        private readonly Button[] _gColor = new Button[5];
-        private readonly NumericUpDown[] _gMax = new NumericUpDown[5];
-        private readonly NumericUpDown[] _gAlert = new NumericUpDown[5];
-        private readonly CheckBox[] _gAuto = new CheckBox[5];
-        private readonly CheckBox[] _gAlertOn = new CheckBox[5];
+        private readonly Button[] _gColor = new Button[6];
+        private readonly NumericUpDown[] _gMax = new NumericUpDown[6];
+        private readonly NumericUpDown[] _gAlert = new NumericUpDown[6];
+        private readonly CheckBox[] _gAuto = new CheckBox[6];
+        private readonly CheckBox[] _gAlertOn = new CheckBox[6];
+        private CheckBox _cpuClock, _cpuLimitBadge;
+
+        // The Power page.
+        private CheckBox _powerCpu, _powerGpu, _powerBattery, _priceOn, _costHour, _costDay, _costMonth;
+        private NumericUpDown _powerRest, _price;
+        private TextBox _currency;
 
         public Settings Result { get { return _working; } }
 
@@ -214,6 +220,7 @@ namespace LoadView
             AddPage("Taskbar", BuildTaskbar);
             AddPage("Sections", BuildSections);
             AddPage("Graphs", BuildGraphs);
+            AddPage("Power", BuildPower);
             AddPage("Clock & date", BuildClockDate);
             AddPage("Drives & processes", BuildDrivesProcesses);
             AddPage("Network & IP", BuildNetwork);
@@ -718,16 +725,16 @@ namespace LoadView
             Label(344, _y, 60, "red alert", Dim);
             _y += 22;
 
-            string[] names = { "CPU", "GPU", "MEM", "DISK", "NET" };
-            double[] maxes = { _working.CpuMax, _working.GpuMax, _working.MemMax, _working.DiskMax, _working.NetMax };
-            double[] alerts = { _working.CpuAlert, _working.GpuAlert, _working.MemAlert, _working.DiskAlert, _working.NetAlert };
-            Color[] colors = { _working.CpuColor, _working.GpuColor, _working.MemColor, _working.DiskColor, Color.Empty };
+            string[] names = { "CPU", "GPU", "MEM", "DISK", "NET", "POWER" };
+            double[] maxes = { _working.CpuMax, _working.GpuMax, _working.MemMax, _working.DiskMax, _working.NetMax, _working.PowerMax };
+            double[] alerts = { _working.CpuAlert, _working.GpuAlert, _working.MemAlert, _working.DiskAlert, _working.NetAlert, _working.PowerAlert };
+            Color[] colors = { _working.CpuColor, _working.GpuColor, _working.MemColor, _working.DiskColor, Color.Empty, _working.PowerColor };
 
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < names.Length; i++)
             {
-                Label(LabelX, _y + 5, 60, names[i], Ink);
+                Label(LabelX, _y + 5, 80, names[i], Ink);   // up to the colour button: PUISSANCE is long
 
-                if (i < 4)
+                if (i != 4)
                 {
                     _gColor[i] = GraphColor(100, colors[i]);
                 }
@@ -747,7 +754,7 @@ namespace LoadView
                 _gMax[i] = GraphNum(Math.Max(266, _gAuto[i].Right + 4), autoScale ? 0 : maxes[i]);
                 _gMax[i].Enabled = !autoScale;
                 Tip(_gMax[i], i == 4 ? "Fixed top of the scale, in the unit chosen on the Network page."
-                                                  : "Fixed top of the scale (percent).");
+                    : (i == 5 ? "Fixed top of the scale, in watts." : "Fixed top of the scale (percent)."));
 
                 bool alertOn = alerts[i] > 0;
                 _gAlertOn[i] = GraphToggle(344, "At", alertOn, "Turn the graph red from this value upwards.");
@@ -768,6 +775,64 @@ namespace LoadView
                 };
                 _y += 34;
             }
+            Hint("What POWER counts and what it costs is on the Power page.");
+
+            // The CPU graph's header: what it shows besides the usage.
+            GroupHeader("CPU graph");
+            _cpuClock = AddCheck("Clock speed", _working.CpuClock,
+                "The speed the processor actually runs at, turbo included, as Windows measures it while "
+                + "the processor works - not the base clock printed on the box.");
+            _cpuLimitBadge = AddCheck("Badge when held back", _working.CpuLimitBadge,
+                "An orange \"limited\" badge while the processor is held below its full performance.");
+            Hint("Orange when Windows or the firmware caps a busy processor below 90 % of its full performance "
+                + "for a few seconds - for heat, a power limit, a power plan - or when its fastest cores run "
+                + "under their base clock for half a minute at full load on mains. Grey when the cap is your "
+                + "own choice: energy saver, or running on battery.", 3);
+            Hint("A processor that slows itself down at its own power limit while staying above its base "
+                + "clock shows no badge; the POWER graph lying flat at its limit shows that.", 2);
+        }
+
+        // POWER: what counts towards the total, and the running cost. The graph's colour, scale and alert
+        // are on the Graphs page with the others.
+        private void BuildPower()
+        {
+            GroupHeader("What counts");
+            Hint("Watts as the hardware measures them, with no driver or administrator rights. The section "
+                + "stays hidden when this PC has none of them.", 2);
+            _powerCpu = AddCheck("Processor", _working.PowerCpu,
+                "The processor package from its own energy meter, its integrated graphics included (shown "
+                + "as GPU). Intel processors have it; AMD and ARM ones mostly do not show it to Windows.");
+            _powerGpu = AddCheck("Graphics card", _working.PowerGpu,
+                "What an NVIDIA or AMD graphics card reports through its driver: the whole card.");
+            _powerBattery = AddCheck("Whole PC on battery", _working.PowerBattery,
+                "While a laptop runs on battery, the battery's drain is the whole computer's draw - screen "
+                + "included - and the total shows that instead.");
+
+            // The estimate sits beside the price: it decides whether the cost is the whole PC's or only the
+            // chips', and that is where the question comes up.
+            GroupHeader("Running cost");
+            bool on = _working.PowerCostOn;
+            _priceOn = AddCheck("Show the running cost", on,
+                "A line under the graph with what the power costs per hour, today and this month.");
+            _price = AddDecimal("Price per kWh", _working.PowerPrice, 3, (double)Settings.MaxPowerPrice,
+                "What a kilowatt-hour costs you, in the currency below.");
+            _price.Enabled = on;
+            _priceOn.CheckedChanged += delegate { _price.Enabled = _priceOn.Checked; };
+            _powerRest = AddNum("Rest of the PC (W)", 0, Settings.MaxPowerRestW, _working.PowerRestW,
+                "Your estimate for what no meter sees: board, memory, drives, fans, power supply losses, the "
+                + "monitor. Added to the graph's total too, which then shows as approximate.");
+            Hint("Typically 40-70\u00A0W for a desktop with its monitor, 5-10\u00A0W for a laptop. Without it "
+                + "the graph and the cost are only what is measured, and say so: CPU 13 + GPU 8 = 21\u00A0W.", 2);
+            string region = PowerText.RegionCurrency();
+            _currency = AddText("Currency", string.IsNullOrEmpty(_working.PowerCurrency) ? region : _working.PowerCurrency,
+                Settings.MaxCurrencyChars, "Shown with the amounts. Starts as the currency of your Windows region.");
+            _costHour = AddCheck("Per hour", _working.PowerCostHour, "What an hour costs at the present draw.");
+            _costDay = AddCheck("Today", _working.PowerCostDay, "Since midnight.");
+            _costMonth = AddCheck("This month", _working.PowerCostMonth, "Since the 1st.");
+            Hint("Counted only while LoadView runs with the cost switched on. With an estimate it is the whole "
+                + "PC - measured on battery, estimated on mains; without one the processor and graphics, on "
+                + "battery too. Charging is not counted. Kept in energy.ini next to the settings, so a restart "
+                + "does not lose it.", 3);
         }
 
         private Button GraphColor(int x, Color c)
@@ -1842,6 +1907,24 @@ namespace LoadView
             _working.MemColor = _gColor[2].BackColor; _working.MemMax = GMax(2); _working.MemAlert = GAlert(2);
             _working.DiskColor = _gColor[3].BackColor; _working.DiskMax = GMax(3); _working.DiskAlert = GAlert(3);
             _working.NetMax = GMax(4); _working.NetAlert = GAlert(4);
+            _working.PowerColor = _gColor[5].BackColor; _working.PowerMax = GMax(5); _working.PowerAlert = GAlert(5);
+            _working.CpuClock = _cpuClock.Checked;
+            _working.CpuLimitBadge = _cpuLimitBadge.Checked;
+
+            _working.PowerCpu = _powerCpu.Checked;
+            _working.PowerGpu = _powerGpu.Checked;
+            _working.PowerBattery = _powerBattery.Checked;
+            _working.PowerRestW = (int)_powerRest.Value;
+            // The switch and the price are kept apart, so both are remembered whatever the other is.
+            _working.PowerCostOn = _priceOn.Checked;
+            _working.PowerPrice = (double)_price.Value;
+            // The region's own symbol is stored as "follow the region", so a PC moved to another region
+            // follows it.
+            string cur = _currency.Text.Trim();
+            _working.PowerCurrency = cur == PowerText.RegionCurrency() ? "" : cur;
+            _working.PowerCostHour = _costHour.Checked;
+            _working.PowerCostDay = _costDay.Checked;
+            _working.PowerCostMonth = _costMonth.Checked;
 
             _working.NetUnitBytes = (_netUnit.SelectedIndex == 0);
             _working.NetDownColor = _netDownColor.BackColor;
@@ -2029,6 +2112,39 @@ namespace LoadView
             n.ValueChanged += delegate { OnChanged(); };
             _panel.Controls.Add(n);
             return n;
+        }
+
+        // A number with decimals (a price): AddNum's box with decimal places and a step to match.
+        private NumericUpDown AddDecimal(string label, double val, int decimals, double max, string tip)
+        {
+            RowLabel(label);
+            NumericUpDown n = new NumericUpDown();
+            n.DecimalPlaces = decimals;
+            n.Minimum = 0; n.Maximum = (decimal)max;
+            n.Increment = 0.1m;
+            n.Value = (decimal)Math.Max(0, Math.Min(max, val));
+            n.BackColor = FieldBg; n.ForeColor = Ink; n.BorderStyle = BorderStyle.FixedSingle;
+            n.SetBounds(CtrlX, _y, 90, 24);
+            n.ValueChanged += delegate { OnChanged(); };
+            if (tip != null) Tip(n, tip);
+            _panel.Controls.Add(n);
+            _y += 30;
+            return n;
+        }
+
+        private TextBox AddText(string label, string val, int maxLength, string tip)
+        {
+            RowLabel(label);
+            TextBox t = new TextBox();
+            t.MaxLength = maxLength;
+            t.Text = val ?? "";
+            t.BackColor = FieldBg; t.ForeColor = Ink; t.BorderStyle = BorderStyle.FixedSingle;
+            t.SetBounds(CtrlX, _y, 90, 24);
+            t.TextChanged += delegate { OnChanged(); };
+            if (tip != null) Tip(t, tip);
+            _panel.Controls.Add(t);
+            _y += 30;
+            return t;
         }
 
         private Button AddColor(string label, Color c)

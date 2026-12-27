@@ -17,6 +17,22 @@ namespace LoadView
         public double CommitUsedBytes; public double CommitLimitBytes;
         // Temperatures deliberately absent: they are sensors, not metrics, and they reach the overlay
         // through TempProvider.Sensors() for the tile section.
+
+        // Read only while something shows them (see MetricsSampler.Want):
+        //   the CPU's real clock, in MHz;
+        //   the share of its nominal performance Windows guarantees it right now (100 = no cap), and the
+        //   Performance Limit Flags that say why not all of it; the lowest ACPI thermal zone's passive
+        //   cooling limit (100 = none, or no zone); and how fast the fastest cores run against nominal
+        //   (see CpuThrottleTracker);
+        //   the processor package's draw from its energy meter, and the integrated graphics' share of it;
+        //   the graphics cards' own figure from their driver (NVIDIA, AMD), which the package does not include.
+        public bool ClockValid;   public double ClockMhz;
+        public bool LimitValid;   public double LimitPct; public int LimitFlags;
+        public double PassivePct;
+        public bool PerfValid;    public double PerfPct;
+        public bool PackageValid; public double PackageWatts;
+        public bool IgpuValid;    public double IgpuWatts;
+        public bool CardValid;    public double CardWatts;
     }
 
     // Samples system utilization once per call. Everything is read through PDH
@@ -53,6 +69,23 @@ namespace LoadView
         private readonly IntPtr _pagesIn;
         private int _pdhTempTick;
         private readonly TempProvider _temps;
+
+        // Optional counters: in the query only while something shows what they give (see Want).
+        private readonly OptionalCounter _actual =
+            new OptionalCounter(@"\Processor Information(_Total)\Actual Frequency");
+        private readonly OptionalCounter _perf =
+            new OptionalCounter(@"\Processor Information(_Total)\% Processor Performance");
+        private readonly OptionalCounter _limit =
+            new OptionalCounter(@"\Processor Information(_Total)\% Performance Limit");
+        private readonly OptionalCounter _limitFlags =
+            new OptionalCounter(@"\Processor Information(_Total)\Performance Limit Flags");
+        private readonly OptionalCounter _energy = new OptionalCounter(@"\Energy Meter(*)\Power");
+        private readonly OptionalCounter _passive =
+            new OptionalCounter(@"\Thermal Zone Information(*)\% Passive Limit");
+        private double _nominalMhz = -1;   // looked up when it is first needed; 0 = not known
+        // The fastest cores' own % Processor Performance on a hybrid processor (see CpuTopology), looked
+        // up when the limit is first wanted; empty on a processor whose cores are all alike.
+        private List<OptionalCounter> _fast;
 
         // Refresh interval (set by the form) — used to size the sleep/resume gap threshold.
         public int IntervalMs = 1000;
@@ -124,6 +157,39 @@ namespace LoadView
             set { if (_temps != null) _temps.ReadSleepingGpu = value; }
         }
 
+        // What the overlay shows decides what is read: the clock for the CPU graph's header and the meter,
+        // the performance limit for the "limited" badge, the energy meter and the graphics cards' figure
+        // for the POWER section. A counter joins the query when it is first wanted and leaves it when
+        // nothing wants it any more, so a reading that is switched off costs nothing per tick.
+        //
+        // Called when the settings change, not every tick. A counter this machine does not have is asked
+        // for once and then left alone (see OptionalCounter).
+        public void Want(bool clock, bool limit, bool energy, bool cards)
+        {
+            // The clock from Windows' own Actual Frequency where there is one (Windows 11), else worked
+            // out from % Processor Performance (see CpuClock). That counter is also what the badge judges
+            // "under base clock" on, for a processor whose cores are all alike.
+            _actual.Want(_q, clock);
+            if (limit && _fast == null)
+            {
+                _fast = new List<OptionalCounter>();
+                List<string> lps = CpuTopology.FastestCores();
+                if (lps != null)
+                    foreach (string lp in lps)
+                        _fast.Add(new OptionalCounter(@"\Processor Information(" + lp + @")\% Processor Performance"));
+            }
+            bool hybrid = _fast != null && _fast.Count > 0;
+            bool perf = (clock && _actual.Handle == IntPtr.Zero) || (limit && !hybrid);
+            if (perf && _nominalMhz < 0) _nominalMhz = CpuClock.NominalMhz();
+            _perf.Want(_q, perf);
+            if (_fast != null) foreach (OptionalCounter c in _fast) c.Want(_q, limit);
+            _limit.Want(_q, limit);
+            _limitFlags.Want(_q, limit);
+            _passive.Want(_q, limit);
+            _energy.Want(_q, energy);
+            if (_temps != null) _temps.WantCardPower = cards;
+        }
+
         // Chipset / fan readings handed over by the elevated helper.
         public void ClearExtraSensors()
         {
@@ -168,6 +234,8 @@ namespace LoadView
             }
             if (_pagesIn != IntPtr.Zero) { s.PagesInValid = true; s.PagesInPerSec = Math.Max(0, _q.ReadDouble(_pagesIn)); }
 
+            ReadExtras(ref s);
+
             MEMORYSTATUSEX m = new MEMORYSTATUSEX();
             m.dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX));
             if (GlobalMemoryStatusEx(ref m) && m.ullTotalPhys > 0)
@@ -206,6 +274,14 @@ namespace LoadView
                 s.NetValid = _last.NetValid; s.NetDownBps = _last.NetDownBps; s.NetUpBps = _last.NetUpBps;
                 // The paging that follows a resume is the resume itself, not a shortage: not counted.
                 s.PagesInValid = false; s.PagesInPerSec = 0;
+                // The clock is a rate counter like the rest; the energy meter averages over its own
+                // interval, which has just swallowed the sleep. The graphics card's figure comes from the
+                // driver at the time and stays live.
+                s.ClockValid = _last.ClockValid; s.ClockMhz = _last.ClockMhz;
+                s.LimitValid = _last.LimitValid; s.LimitPct = _last.LimitPct; s.LimitFlags = _last.LimitFlags;
+                s.PassivePct = _last.PassivePct; s.PerfValid = _last.PerfValid; s.PerfPct = _last.PerfPct;
+                s.PackageValid = _last.PackageValid; s.PackageWatts = _last.PackageWatts;
+                s.IgpuValid = _last.IgpuValid; s.IgpuWatts = _last.IgpuWatts;
             }
             else
             {
@@ -213,6 +289,58 @@ namespace LoadView
             }
 
             return s;
+        }
+
+        private void ReadExtras(ref MetricsSnapshot s)
+        {
+            double v;
+            // % Processor Performance is the CPU's average speed while it ran, against nominal; see
+            // CpuClock for why nominal times this is the real clock. Over 1000 % is not a reading.
+            bool perfOk = _q.TryReadDouble(_perf.Handle, out v) && v > 0 && v < 1000;
+            double perf = v;
+            if (_q.TryReadDouble(_actual.Handle, out v) && v > 0 && v < 20000)
+            {
+                s.ClockValid = true;
+                s.ClockMhz = v;
+            }
+            else if (perfOk && _nominalMhz > 0 && _actual.Handle == IntPtr.Zero)
+            {
+                s.ClockValid = true;
+                s.ClockMhz = _nominalMhz * perf / 100.0;
+            }
+            // How fast the fastest cores run: their own average on a hybrid chip, else the _Total.
+            if (_fast != null && _fast.Count > 0)
+            {
+                double sum = 0; int n = 0;
+                foreach (OptionalCounter c in _fast)
+                    if (_q.TryReadDouble(c.Handle, out v) && v > 0 && v < 1000) { sum += v; n++; }
+                if (n > 0) { s.PerfValid = true; s.PerfPct = sum / n; }
+            }
+            else if (perfOk && _limit.Handle != IntPtr.Zero) { s.PerfValid = true; s.PerfPct = perf; }
+
+            s.PassivePct = 100;
+            if (_passive.Handle != IntPtr.Zero)
+            {
+                List<NamedValue> zones = _q.ReadArray(_passive.Handle);
+                for (int i = 0; i < zones.Count; i++)
+                    if (zones[i].Value > 0 && zones[i].Value < s.PassivePct) s.PassivePct = zones[i].Value;
+            }
+            if (_q.TryReadDouble(_limit.Handle, out v) && v > 0 && v <= 1000)
+            {
+                s.LimitValid = true;
+                s.LimitPct = Math.Min(v, 100);
+                double f;
+                if (_q.TryReadDouble(_limitFlags.Handle, out f) && f >= 0 && f < int.MaxValue) s.LimitFlags = (int)f;
+            }
+            if (_energy.Handle != IntPtr.Zero)
+            {
+                double package, igpu;
+                bool havePackage, haveIgpu;
+                EnergyMeter.Sum(_q.ReadArray(_energy.Handle), out package, out havePackage, out igpu, out haveIgpu);
+                if (havePackage) { s.PackageValid = true; s.PackageWatts = package; }
+                if (haveIgpu) { s.IgpuValid = true; s.IgpuWatts = igpu; }
+            }
+            if (_temps != null && _temps.TryGetCardPower(out v)) { s.CardValid = true; s.CardWatts = v; }
         }
 
         private static bool TryMaxKelvinToC(List<NamedValue> items, out double celsius)
@@ -379,6 +507,32 @@ namespace LoadView
                 int h = k.Len;
                 for (int i = 0; i < k.Len; i++) h = (h * 31) + k.Name[k.Start + i];
                 return h;
+            }
+        }
+
+        // A counter that joins the query only while it is wanted. One the machine does not have is
+        // asked for once and then not again: PdhAddEnglishCounter has to look the name up each time, and
+        // Want is called on every change in the Settings dialog.
+        private sealed class OptionalCounter
+        {
+            private readonly string _path;
+            private bool _missing;
+            public IntPtr Handle;
+
+            public OptionalCounter(string path) { _path = path; }
+
+            public void Want(PdhQuery q, bool want)
+            {
+                if (want && Handle == IntPtr.Zero && !_missing)
+                {
+                    Handle = q.AddCounter(_path);
+                    if (Handle == IntPtr.Zero) _missing = true;
+                }
+                else if (!want && Handle != IntPtr.Zero)
+                {
+                    q.RemoveCounter(Handle);
+                    Handle = IntPtr.Zero;
+                }
             }
         }
 

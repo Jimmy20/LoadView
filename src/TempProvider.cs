@@ -13,6 +13,9 @@ namespace LoadView
     //   GPU -> user-mode vendor libraries: NVIDIA NVML, AMD ADL, Intel IGCL (max across them),
     //          each GPU only while it is awake (see GpuDevices: asking a sleeping laptop dGPU
     //          for its temperature wakes it and keeps it awake).
+    //          The graphics cards' power draw for the POWER section comes from the same libraries in
+    //          the same pass, while it is wanted, and only from the GPUs that pass may ask: a card
+    //          asleep has no figure (not 0 W).
     // Every reader is lazy-inited, wrapped in try/catch and tolerant of a missing DLL, so a
     // machine that doesn't expose a sensor simply reports "no value".
     internal sealed class TempProvider : IDisposable
@@ -36,6 +39,9 @@ namespace LoadView
         private const int NVML_ERROR_UNINITIALIZED = 1, NVML_ERROR_INVALID_ARGUMENT = 2, NVML_ERROR_GPU_IS_LOST = 15;
         // The one lookup answer that is final: NVML has no GPU at that PCI location.
         private const int NVML_ERROR_NOT_FOUND = 6;
+        // The whole board's draw in milliwatts (GPU, memory and the rest of the card).
+        [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetPowerUsage")]
+        private static extern int NvmlGetPower(IntPtr device, out uint milliwatts);
 
         // ================= state =================
         private readonly object _lock = new object();
@@ -67,6 +73,13 @@ namespace LoadView
         // Nothing could be read from any GPU this pass because the one(s) that could be are asleep.
         // Under _lock, set together with _gpuValid.
         private bool _gpuAsleep;
+
+        // The graphics cards' draw (NVIDIA and AMD summed), for the POWER section, read only while wanted.
+        private volatile bool _wantCardPower;
+        private bool _nvmlPowerMissing;
+        private double _nvmlWatts; private bool _nvmlWattsOk;   // the last pass, on the loop thread only
+        private bool _cardValid; private double _cardW;
+        private DateTime _cardUtc = DateTime.MinValue;
         private readonly AmdGpuTemp _amd = new AmdGpuTemp();
         private readonly IntelGpuTemp _intel = new IntelGpuTemp();
         private readonly DiskTemp _disk = new DiskTemp();
@@ -186,6 +199,23 @@ namespace LoadView
 
         public bool TryGetGpu(out double celsius) { lock (_lock) { celsius = _gpuC; return _gpuValid; } }
 
+        // Whether the next passes read the cards' power as well; and the last pass's figure in watts,
+        // if any card gave one (a card asleep gives none - see GpuDevices.PassWatts).
+        public bool WantCardPower
+        {
+            get { return _wantCardPower; }
+            set { _wantCardPower = value; _amd.WantPower = value; }
+        }
+
+        public bool TryGetCardPower(out double watts)
+        {
+            lock (_lock)
+            {
+                watts = _cardW;
+                return _cardValid && _wantCardPower && (DateTime.UtcNow - _cardUtc).TotalSeconds < 10;
+            }
+        }
+
         // Called by the overlay with the latest CPU package temperature from the driver helper.
         public void SetExternalCpu(double celsius)
         {
@@ -213,6 +243,8 @@ namespace LoadView
                 double cpu; bool cpuOk = TryReadAcpiCpu(out cpu);
                 double gpu; bool asleep;
                 bool gpuOk = GpuPass(out gpu, out asleep);
+                double cardW;
+                bool cardOk = CardWatts(out cardW);
 
                 // Disks move slowly and each reading is a handle open plus an IOCTL, so once every
                 // ~12 s is plenty; the drive list itself is re-enumerated every ~5 minutes so a
@@ -230,6 +262,7 @@ namespace LoadView
                     _cpuValid = cpuOk; _cpuC = cpu;
                     _gpuValid = gpuOk; _gpuC = gpu;
                     _gpuAsleep = asleep;
+                    StoreCard(cardOk, cardW);
                     if (disks != null) _diskHold.Merge(disks);
                 }
                 pass++;
@@ -325,6 +358,10 @@ namespace LoadView
         {
             try { _gpus.Refresh(_readSleeping); }
             catch (Exception ex) { Log.Write("GPU power state", ex); }
+            // The cards' draw is filled in by the readers, card by card, next to each one's temperature.
+            // Cleared first, so a pass that may not ask a card leaves no figure behind.
+            _nvmlWatts = 0; _nvmlWattsOk = false;
+            _amd.Watts = 0; _amd.WattsOk = false;
             bool ok = TryReadGpu(out celsius);
             asleep = !ok && AnyReadableAsleep();
             return ok;
@@ -334,8 +371,30 @@ namespace LoadView
         {
             bool asleep;
             bool ok = GpuPass(out celsius, out asleep);
-            lock (_lock) { _gpuValid = ok; _gpuC = celsius; _gpuAsleep = asleep; }
+            double cardW;
+            bool cardOk = CardWatts(out cardW);
+            lock (_lock) { _gpuValid = ok; _gpuC = celsius; _gpuAsleep = asleep; StoreCard(cardOk, cardW); }
             return ok;
+        }
+
+        // This pass's draw of the graphics cards, NVIDIA's and AMD's added up; false when no card gave
+        // one - all of them asleep, say - and then there is no figure, rather than 0 W.
+        private bool CardWatts(out double watts)
+        {
+            watts = 0;
+            if (!_wantCardPower) return false;
+            bool ok = false;
+            if (_nvmlWattsOk) { ok = true; watts += _nvmlWatts; }
+            if (_amd.WattsOk) { ok = true; watts += _amd.Watts; }
+            return ok;
+        }
+
+        // Under _lock. Every pass decides afresh: a card that has gone to sleep takes its figure with it
+        // at once, not after it has gone stale.
+        private void StoreCard(bool ok, double watts)
+        {
+            _cardValid = ok;
+            if (ok) { _cardW = watts; _cardUtc = DateTime.UtcNow; }
         }
 
         // A GPU asleep whose temperature LoadView could read if it were awake: one it has read before,
@@ -380,7 +439,7 @@ namespace LoadView
         private bool TryReadNvmlGpu(out double celsius)
         {
             celsius = 0;
-            if (!_gpus.Known || !_gpus.Listed(GpuDevices.Nvidia)) return TryReadNvmlEvery(out celsius);
+            if (!_gpus.Known || !_gpus.Listed(GpuDevices.Nvidia)) return TryReadNvmlEvery(out celsius, true, null);
             if (_nvmlHandlesGen != _gpus.Generation) { _nvmlHandles.Clear(); _nvmlHandlesGen = _gpus.Generation; }
 
             double best = _gpus.RestingBest(GpuDevices.Nvidia);
@@ -403,6 +462,8 @@ namespace LoadView
                     }
                     else if (rc == NVML_ERROR_UNINITIALIZED || rc == NVML_ERROR_INVALID_ARGUMENT || rc == NVML_ERROR_GPU_IS_LOST)
                         _nvmlHandles.Remove(d.InstanceId);
+                    double w;
+                    if (_wantCardPower && NvmlPower(dev, out w)) _gpus.GotWatts(d, w);
                 }
                 catch (Exception ex) { Log.Write("NVML temp", ex); }
             }
@@ -411,11 +472,23 @@ namespace LoadView
             // the old way round, but only while no NVIDIA GPU is being left alone - it might be the
             // one asleep. With a single NVIDIA GPU the answer can only be that one's, and it is kept
             // for its Rest passes like any other.
+            //
+            // Its draw counts only when it is that single GPU's: the index loop asks every NVIDIA GPU,
+            // and the ones matched above have already been counted.
             double t;
-            if (unmatched && _gpus.AllRead(GpuDevices.Nvidia) && TryReadNvmlEvery(out t))
+            GpuDevice only = _gpus.Only(GpuDevices.Nvidia);
+            if (unmatched && _gpus.AllRead(GpuDevices.Nvidia) && TryReadNvmlEvery(out t, only != null, only))
             {
-                _gpus.Got(_gpus.Only(GpuDevices.Nvidia), t);
+                _gpus.Got(only, t);
                 if (t > best) best = t;
+            }
+
+            // The cards read just now and the resting ones' last draw; a card asleep adds nothing.
+            if (_wantCardPower)
+            {
+                bool any;
+                double w = _gpus.PassWatts(GpuDevices.Nvidia, out any);
+                if (any) { _nvmlWatts += w; _nvmlWattsOk = true; }
             }
             if (best > 0) { celsius = best; return true; }
             return false;
@@ -446,7 +519,9 @@ namespace LoadView
 
         // Every NVIDIA GPU by index, as it always was: only when there is no device list to check
         // them against, or for one the list could not be matched to while every NVIDIA GPU is awake.
-        private bool TryReadNvmlEvery(out double celsius)
+        // watts: also add up their draw while POWER wants it - for owner when there is one (kept for
+        // its Rest passes), else straight into this pass's figure.
+        private bool TryReadNvmlEvery(out double celsius, bool watts, GpuDevice owner)
         {
             celsius = 0;
             if (!EnsureNvml()) return false;
@@ -454,18 +529,46 @@ namespace LoadView
             {
                 uint count;
                 if (NvmlGetCount(out count) != 0 || count == 0) return false;
-                double best = double.MinValue;
+                double best = double.MinValue, sum = 0;
+                bool got = false;
                 for (uint i = 0; i < count; i++)
                 {
                     IntPtr dev;
                     if (NvmlGetHandle(i, out dev) != 0) continue;
+                    double w;
+                    if (watts && _wantCardPower && NvmlPower(dev, out w)) { sum += w; got = true; }
                     uint tc;
                     if (NvmlGetTemp(dev, NVML_TEMPERATURE_GPU, out tc) != 0) continue;
                     if (tc > 0 && tc < 150 && tc > best) best = tc;
                 }
+                if (got)
+                {
+                    if (owner != null) _gpus.GotWatts(owner, sum);
+                    else { _nvmlWatts += sum; _nvmlWattsOk = true; }
+                }
                 if (best > 0) { celsius = best; return true; }
             }
             catch (Exception ex) { Log.Write("NVML temp", ex); }
+            return false;
+        }
+
+        // One card's draw in watts. Cards that cannot report it (some older GeForce models say
+        // NOT_SUPPORTED) simply have none; a driver without the call is not asked again.
+        private bool NvmlPower(IntPtr dev, out double watts)
+        {
+            watts = 0;
+            if (_nvmlPowerMissing) return false;
+            try
+            {
+                uint mw;
+                if (NvmlGetPower(dev, out mw) == 0 && mw > 0 && mw < 2000000)
+                {
+                    watts = mw / 1000.0;
+                    return true;
+                }
+            }
+            catch (EntryPointNotFoundException) { _nvmlPowerMissing = true; }
+            catch (Exception ex) { _nvmlPowerMissing = true; Log.Write("NVML power", ex); }
             return false;
         }
 

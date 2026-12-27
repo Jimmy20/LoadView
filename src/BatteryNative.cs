@@ -176,6 +176,19 @@ namespace LoadView
 
         internal struct Cell { public uint Caps, Design, Full, Capacity, State; public int Rate; }
 
+        // Mains or battery, and whether energy saver (battery saver on Windows 10) is on: one cheap call
+        // with no device behind it, so the CPU's "limited" badge asks it every tick it is read.
+        // ACLineStatus 0 is battery (1 mains, 255 unknown - a desktop); SystemStatusFlag 1 is the saver.
+        public static bool PowerStatus(out bool onBattery, out bool saver)
+        {
+            onBattery = false; saver = false;
+            SYSTEM_POWER_STATUS s;
+            if (!GetSystemPowerStatus(out s)) return false;
+            onBattery = s.ACLineStatus == 0;
+            saver = s.SystemStatusFlag == 1;
+            return true;
+        }
+
         public static bool Read(out BatteryReading reading, out SystemPower power)
         {
             reading = new BatteryReading();

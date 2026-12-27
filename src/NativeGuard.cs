@@ -39,9 +39,10 @@ namespace LoadView
 
         // The battery readers' libraries are on the list for the same reason: hid.dll, the Bluetooth
         // API and XInput are not KnownDLLs either, and SetupAPI is imported by bare name like the rest.
+        // So is powrprof.dll, which tells the CPU's nominal clock (see CpuClock).
         private static readonly string[] Guarded =
             { "pdh.dll", "nvml.dll", "atiadlxx.dll", "ControlLib.dll",
-              "setupapi.dll", "hid.dll", "BluetoothApis.dll", "xinput1_4.dll" };
+              "setupapi.dll", "hid.dll", "BluetoothApis.dll", "xinput1_4.dll", "powrprof.dll" };
 
         private static readonly HashSet<string> _blocked =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);

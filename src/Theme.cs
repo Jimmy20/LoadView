@@ -45,8 +45,16 @@ namespace LoadView
 
         // Alert red works on both, but needs to be darker on white to keep its weight.
         public static Color Alert { get { return IsDark ? C(0xE0, 0x4F, 0x4F) : C(0xC0, 0x28, 0x28); } }
-        // A heads-up rather than an alarm (TOP RAM's "tight"): amber, the charging bolt's colour.
-        public static Color Warn { get { return IsDark ? C(0xF5, 0xC5, 0x18) : C(0xC0, 0x84, 0x00); } }
+        // "Worth knowing, not an alarm": TOP RAM's "tight" (as text) and the CPU's "limited" badge (as a
+        // fill, with OnWarn's dark text on it - white on orange is too faint to read at this size). Orange
+        // rather than amber, which is the charging bolt and the POWER graph and means nothing is wrong.
+        // On the light surfaces it is a shade darker than the badge alone would need, so that as text it
+        // keeps 3:1 against the panel (dark text on it: 5:1).
+        public static Color Warn { get { return IsDark ? C(0xFF, 0x9F, 0x40) : C(0xD8, 0x6E, 0x00); } }
+        public static Color OnWarn { get { return C(24, 24, 28); } }
+        // The same badge, grey, for a limit that is the user's own choice (energy saver), with the same
+        // dark text: 4.5:1 on the dark grey, 8:1 on the light.
+        public static Color Muted { get { return IsDark ? C(128, 128, 136) : C(176, 176, 184); } }
 
         private static Color C(int r, int g, int b) { return Color.FromArgb(r, g, b); }
 

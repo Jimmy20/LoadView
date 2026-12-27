@@ -6,8 +6,9 @@ using System.Windows.Forms;
 namespace LoadView
 {
     // A single Task-Manager-style metric row: a title, a live numeric readout and a
-    // scrolling graph. Supports one series (CPU/GPU/RAM/Disk) or two (network down/up),
-    // and either a fixed 0..100 scale or an auto-scaled rate scale.
+    // scrolling graph. Supports one series (CPU/GPU/RAM/Disk/power) or two (network down/up),
+    // and either a fixed 0..100 scale or an auto-scaled rate scale. Optionally a badge after the
+    // title (the CPU's "limited") and a dim second line under the header (the running cost of power).
     internal sealed class GraphPanel : Control
     {
         private const int Capacity = 60; // ~1 minute of history at 1s
@@ -79,6 +80,29 @@ namespace LoadView
         public double FixedMax = 0;          // 0 = auto (or 100 for percent graphs)
         public double AlertThreshold = 0;    // 0 = off; when latest sample >= this, the graph turns red
 
+        // The readout in shorter forms, longest first ("23% · 2.47 GHz", "23%"): the longest that fits
+        // beside the title is drawn. Null = ValueText alone. However narrow the panel, the readout never
+        // runs into the title: the shortest form is cut short with "…" first.
+        public string[] ValueForms;
+        // The badge after the title, longest form first: drawn in the longest form that fits between the
+        // title and the readout - which drops to a shorter form itself to make room for it - and not at
+        // all if even the shortest does not. Null or empty = no badge. Muted: grey, not orange (a limit
+        // that is the user's own choice).
+        public string[] Badge;
+        public bool BadgeMuted;
+        // A dim line under the header, in the longest of its forms that fits (longest first); the last is
+        // cut short with "…" if even it does not. Left out when it would leave the graph less than a line
+        // of text in height, and while folded. Null or empty = none, and the graph has the room.
+        public string[] SubText;
+
+        // Where the last paint put each part of the header (empty when not drawn), so the checks can see
+        // that nothing overlaps at any width, in any language.
+        internal Rectangle LastTitle { get; private set; }
+        internal Rectangle LastValue { get; private set; }
+        internal Rectangle LastBadge { get; private set; }
+        internal Rectangle LastPicture { get; private set; }
+        internal Rectangle LastSub { get; private set; }
+
         // Folding (see Fold): the graph shrinks to its title row - title, a small pie of the current
         // value (a mini line for the network, which has no percentage), and the value. Folded, the
         // history keeps being recorded, so unfolding shows the last minute as usual. Not offered in a
@@ -114,6 +138,24 @@ namespace LoadView
         {
             base.OnFontChanged(e);
             if (_titleFont != null) { _titleFont.Dispose(); _titleFont = null; }
+            _titleWFor = null;
+        }
+
+        // The title's width, measured again only when the title, the font or the DPI changes: the title
+        // of every graph is painted every second and is almost always the same.
+        private string _titleWFor;
+        private float _titleWDpi;
+        private int _titleW;
+
+        private int TitleWidth(Graphics g)
+        {
+            if (_titleWFor != Title || _titleWDpi != g.DpiX)
+            {
+                _titleW = TextRenderer.MeasureText(g, Title, TitleFont(), Size.Empty, TextFormatFlags.NoPadding).Width;
+                _titleWFor = Title;
+                _titleWDpi = g.DpiX;
+            }
+            return _titleW;
         }
 
         private Font TitleFont()
@@ -167,25 +209,75 @@ namespace LoadView
             Color seriesB = alert ? AlertColor : Accent2;
 
             // Under the mouse the title makes room for the chevron: ▾ to fold, ▸ to unfold.
-            int tx = pad + Fold.DrawChevron(g, pad, pad, TitleFont().Height, DimColor);
+            int th = TitleFont().Height;
+            int tx = pad + Fold.DrawChevron(g, pad, pad, th, DimColor);
             TextRenderer.DrawText(g, Title, TitleFont(), new Point(tx, pad),
                 Available ? seriesA : DimColor, TextFormatFlags.NoPadding);
+            int titleEnd = tx + TitleWidth(g);
+            LastTitle = new Rectangle(tx, pad, titleEnd - tx, th);
+            LastValue = Rectangle.Empty; LastBadge = Rectangle.Empty; LastPicture = Rectangle.Empty; LastSub = Rectangle.Empty;
 
-            // Value readout, right-aligned. Temperatures used to be appended here as a suffix; they
-            // have their own tile section now, so showing them twice was just noise.
+            // Value readout, right-aligned, in the longest form that fits beside the title (and the badge,
+            // if one is up). Temperatures used to be appended here as a suffix; they have their own tile
+            // section now, so showing them twice was just noise.
             int right = r.Right - pad;
-            Size vsz = TextRenderer.MeasureText(g, ValueText, Font);
-            TextRenderer.DrawText(g, ValueText, Font, new Point(right - vsz.Width, pad),
-                ValueColor, TextFormatFlags.NoPadding);
+            int gap = Math.Max(4, th / 3);
+            int padX = Math.Max(3, th / 4);
+            string[] values = ValueForms != null && ValueForms.Length > 0 ? ValueForms : new string[] { ValueText };
+            int[] vw = new int[values.Length];
+            for (int i = 0; i < values.Length; i++)
+                vw[i] = string.IsNullOrEmpty(values[i]) ? 0 : TextRenderer.MeasureText(g, values[i], Font).Width;
+            int[] bw = new int[Badge == null ? 0 : Badge.Length];
+            for (int i = 0; i < bw.Length; i++)
+                bw[i] = string.IsNullOrEmpty(Badge[i]) ? int.MaxValue
+                    : TextRenderer.MeasureText(g, Badge[i], Font, Size.Empty, TextFormatFlags.NoPadding).Width + 2 * padX;
+            bool folded = Collapsed && Collapsible;
+            int picW = folded ? FoldedWidth() : 0;
+            int vi, bi;
+            bool pic;
+            FitHeader(right - titleEnd, vw, bw, picW, gap, out vi, out bi, out pic);
 
-            if (Collapsed && Collapsible)
+            string value = values[vi];
+            if (!string.IsNullOrEmpty(value))
             {
-                int titleEnd = tx + TextRenderer.MeasureText(g, Title, TitleFont(), Size.Empty, TextFormatFlags.NoPadding).Width;
-                DrawFolded(g, titleEnd, pad, seriesA, seriesB);
-                return;
+                if (vw[vi] + gap <= right - titleEnd)
+                {
+                    LastValue = new Rectangle(right - vw[vi], pad, vw[vi], Font.Height);
+                    TextRenderer.DrawText(g, value, Font, new Point(LastValue.X, pad), ValueColor, TextFormatFlags.NoPadding);
+                }
+                else if (right - titleEnd - gap > 0)
+                {
+                    LastValue = new Rectangle(titleEnd + gap, pad, right - titleEnd - gap, Font.Height);
+                    TextRenderer.DrawText(g, value, Font, LastValue, ValueColor,
+                        TextFormatFlags.NoPadding | TextFormatFlags.Right | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                }
             }
 
-            Rectangle gr = new Rectangle(pad, pad + headerH, r.Width - 2 * pad, r.Height - headerH - 2 * pad);
+            int x = titleEnd;
+            if (pic)
+            {
+                LastPicture = DrawFolded(g, x + gap, pad, seriesA, seriesB);
+                x = LastPicture.Right;
+            }
+            if (bi >= 0) LastBadge = DrawBadge(g, Badge[bi], new Rectangle(x + gap, pad, bw[bi], th));
+            if (folded) return;
+
+            int subH = 0;
+            if (SubText != null && SubText.Length > 0
+                && r.Height - headerH - (Font.Height + 1) - 2 * pad >= Font.Height + 4)
+            {
+                subH = Font.Height + 1;
+                int room = r.Width - 2 * pad;
+                string sub = SubText[SubText.Length - 1];
+                for (int i = 0; i < SubText.Length - 1; i++)
+                    if (TextRenderer.MeasureText(g, SubText[i], Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width <= room)
+                    { sub = SubText[i]; break; }
+                LastSub = new Rectangle(pad, pad + headerH, room, Font.Height);
+                TextRenderer.DrawText(g, sub, Font, LastSub,
+                    DimColor, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            }
+
+            Rectangle gr = new Rectangle(pad, pad + headerH + subH, r.Width - 2 * pad, r.Height - headerH - subH - 2 * pad);
             if (gr.Width < 4 || gr.Height < 4) return;
 
             for (int i = 1; i < 4; i++)
@@ -210,30 +302,58 @@ namespace LoadView
             // Nothing is drawn inside the plot area itself — the title/value live in the header above.
         }
 
-        // The picture a folded graph keeps, right after its title ("MEM ◔"): a pie of the current share
-        // of the scale for a percentage graph, or the last minute as a small line for the network
-        // graph, whose figures have no 100 % to be a share of.
-        private void DrawFolded(Graphics g, int titleEnd, int top, Color seriesA, Color seriesB)
+        // Which forms of the readout and the badge to draw in a title line with this much room after the
+        // title, and whether a folded graph's little picture fits as well. The readout comes first, the
+        // badge second - taking a shorter readout if that makes room for it - and the picture last, only
+        // if everything else still fits. vi is the readout's form (the shortest, to be cut short, when
+        // none fits); bi the badge's, -1 for none. Pure, so it is tested.
+        internal static void FitHeader(int room, int[] vw, int[] bw, int picW, int gap,
+            out int vi, out int bi, out bool pic)
         {
-            if (!Available || _count < 1) return;
+            vi = -1; bi = -1; pic = false;
+            if (bw.Length > 0)
+                for (int i = 0; i < vw.Length && bi < 0; i++)
+                    for (int j = 0; j < bw.Length; j++)
+                        if (bw[j] != int.MaxValue && vw[i] + bw[j] + 2 * gap <= room) { vi = i; bi = j; break; }
+            if (vi < 0)
+                for (int i = 0; i < vw.Length; i++)
+                    if (vw[i] + gap <= room) { vi = i; break; }
+            if (vi < 0) { vi = vw.Length - 1; return; }
+            int used = vw[vi] + gap + (bi >= 0 ? bw[bi] + gap : 0);
+            pic = picW > 0 && used + picW + gap <= room;
+        }
+
+        // The width of a folded graph's picture: a pie, or a short line three pies wide; 0 with nothing
+        // to draw yet.
+        private int FoldedWidth()
+        {
+            if (!Available || _count < 1) return 0;
+            int d = Math.Max(8, TitleFont().Height - 3);
+            return !_two && Percent ? d : d * 3;
+        }
+
+        // The picture a folded graph keeps, right after its title ("MEM ◔"): a pie of the current share
+        // of the scale for a percentage graph, or the last minute as a small line for the network and
+        // power graphs, whose figures have no 100 % to be a share of. Returns where it went.
+        private Rectangle DrawFolded(Graphics g, int left, int top, Color seriesA, Color seriesB)
+        {
             int th = TitleFont().Height;
             int d = Math.Max(8, th - 3);
-            int gap = Math.Max(4, th / 3);
-            if (!_two)
+            if (!_two && Percent)
             {
                 double max = FixedMax > 0 ? FixedMax : 100.0;
-                Rectangle pie = new Rectangle(titleEnd + gap, top + (th - d) / 2, d, d);
+                Rectangle pie = new Rectangle(left, top + (th - d) / 2, d, d);
                 Fold.DrawPie(g, pie, _a[Capacity - 1] / max, seriesA, Theme.BarTrack);
-                return;
+                return pie;
             }
             int w = d * 3;
-            Rectangle box = new Rectangle(titleEnd + gap, top + (th - d) / 2, w, d);
+            Rectangle box = new Rectangle(left, top + (th - d) / 2, w, d);
             double top2 = FixedMax > 0 ? FixedMax : NiceMax(VisibleMax());
             int start = Capacity - _count;
             float denom = (_count > 1) ? (_count - 1) : 1f;
             SmoothingMode was = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            for (int series = 1; series >= 0; series--)
+            for (int series = _two ? 1 : 0; series >= 0; series--)
             {
                 double[] data = series == 0 ? _a : _b;
                 PointF[] pts = new PointF[_count];
@@ -248,6 +368,34 @@ namespace LoadView
                     using (Pen pen = new Pen(series == 0 ? seriesA : seriesB, 1.2f)) g.DrawLines(pen, pts);
             }
             g.SmoothingMode = was;
+            return box;
+        }
+
+        // A pill in the warning orange - or grey, muted - with the text on it. Never cut in half: the
+        // header layout only hands it a form that fits whole (FitHeader).
+        private Rectangle DrawBadge(Graphics g, string text, Rectangle pill)
+        {
+            SmoothingMode was = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath path = Pill(pill))
+            using (SolidBrush b = new SolidBrush(BadgeMuted ? Theme.Muted : Theme.Warn)) g.FillPath(b, path);
+            g.SmoothingMode = was;
+            TextRenderer.DrawText(g, text, Font, pill, Theme.OnWarn,
+                TextFormatFlags.NoPadding | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter
+                | TextFormatFlags.NoPrefix);
+            return pill;
+        }
+
+        private static GraphicsPath Pill(Rectangle r)
+        {
+            GraphicsPath p = new GraphicsPath();
+            int d = Math.Min(r.Height, Math.Max(4, r.Height * 2 / 3));
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
         }
 
         // The most recent sample (max of both series for the two-series network graph).

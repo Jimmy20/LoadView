@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Security;
@@ -34,6 +35,11 @@ namespace LoadView
         // PMLog sensor ids (values in whole degrees C).
         public const int ADL_PMLOG_TEMPERATURE_EDGE = 8;
         public const int ADL_PMLOG_TEMPERATURE_HOTSPOT = 27;
+        // The graphics chip's draw in whole watts (what LibreHardwareMonitor shows as "GPU Package").
+        public const int ADL_PMLOG_ASIC_POWER = 23;
+
+        // ADL_Adapter_ASICFamilyType_Get: a card of its own, or graphics built into the processor.
+        public const int ADL_ASIC_DISCRETE = 1 << 0;
 
         // The ADL memory-allocation callback is __stdcall (default marshalling is correct).
         public delegate IntPtr ADL_Main_Memory_AllocDelegate(int size);
@@ -54,6 +60,9 @@ namespace LoadView
 
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern int ADL2_Adapter_AdapterInfo_Get(IntPtr context, IntPtr adapterInfo, int size);
+
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int ADL2_Adapter_ASICFamilyType_Get(IntPtr context, int adapterIndex, out int asicTypes, out int valids);
 
         // ADLTemperature.iTemperature is in millidegrees C. thermalControllerIndex = 0.
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
@@ -138,6 +147,19 @@ namespace LoadView
         private AtiAdl.ADLAdapterInfo[] _adapters;
         private int _listedGen = -1;
 
+        // The POWER section: while wanted, each pass also sums what the AMD graphics cards draw, from the
+        // PMLog read it does for the temperature anyway. Only cards of their own count. Graphics built
+        // into a Ryzen processor are part of the processor's own figure, and ADL's number for them may
+        // well be the whole chip's.
+        //
+        // Written to match AMD's ADL SDK and LibreHardwareMonitor's use of it; not tried on AMD hardware.
+        public volatile bool WantPower;
+        // This pass's sum; cleared by TempProvider before each pass, written and read on its thread.
+        public double Watts;
+        public bool WattsOk;
+        private bool _familyMissing;
+        private readonly Dictionary<int, bool> _discrete = new Dictionary<int, bool>();
+
         // The library is missing or would not start.
         public bool Failed { get { return _tried && _ctx == IntPtr.Zero; } }
 
@@ -175,6 +197,9 @@ namespace LoadView
                         _listedGen = gated ? gpus.Generation : -1;
                     }
                     AtiAdl.ADLAdapterInfo[] adapters = _adapters ?? new AtiAdl.ADLAdapterInfo[0];
+                    // A card is listed once per display output it drives: with no device to file its draw
+                    // under, it is counted once per PCI bus.
+                    Dictionary<int, double> byBus = null;
                     for (int i = 0; i < adapters.Length; i++)
                     {
                         if (adapters[i].VendorID != AtiAdl.ATI_VENDOR_ID) continue;
@@ -184,16 +209,37 @@ namespace LoadView
                             d = gpus.ByLocation(GpuDevices.Amd, adapters[i].BusNumber, adapters[i].DeviceNumber, adapters[i].FunctionNumber);
                             if (!gpus.MayRead(GpuDevices.Amd, d)) continue;
                         }
+                        // ---- this GPU may be asked: its temperature, and its draw while POWER wants it ----
                         int idx = adapters[i].AdapterIndex;
-                        double t;
-                        if (TryPmLog(idx, out t) || TryOd5(idx, out t))
+                        double t, w;
+                        bool counted = WantPower && IsDiscrete(idx);
+                        if (TryPmLog(idx, out t, counted, out w) || TryOd5(idx, out t))
                         {
                             if (gated) gpus.Got(d, t);
                             if (t > best) best = t;
                         }
+                        if (counted && w > 0)
+                        {
+                            if (d != null) gpus.GotWatts(d, w);
+                            else
+                            {
+                                if (byBus == null) byBus = new Dictionary<int, double>();
+                                byBus[adapters[i].BusNumber] = w;
+                            }
+                        }
                     }
+                    if (byBus != null)
+                        foreach (double w in byBus.Values) { Watts += w; WattsOk = true; }
                 }
                 catch (Exception ex) { Log.Write("ADL temp", ex); }
+            }
+            // The cards read just now that have a device of their own, and the resting ones' last draw
+            // (see GpuDevices.PassWatts); a card asleep adds nothing.
+            if (gated && WantPower)
+            {
+                bool any;
+                double rest = gpus.PassWatts(GpuDevices.Amd, out any);
+                if (any) { Watts += rest; WattsOk = true; }
             }
             if (best > -50 && best < 150) { celsius = best; return true; }
             return false;
@@ -208,15 +254,44 @@ namespace LoadView
             return adapters;
         }
 
-        private bool TryPmLog(int idx, out double celsius)
+
+        // A card of its own? Asked once per adapter. If the driver cannot say, nothing is counted: better
+        // no figure than an integrated GPU's (or the whole APU's) draw added on top of the processor's.
+        private bool IsDiscrete(int idx)
+        {
+            bool d;
+            if (_discrete.TryGetValue(idx, out d)) return d;
+            d = false;
+            if (!_familyMissing)
+            {
+                try
+                {
+                    int types, valids;
+                    if (AtiAdl.ADL2_Adapter_ASICFamilyType_Get(_ctx, idx, out types, out valids) == AtiAdl.ADL_OK)
+                        d = (types & valids & AtiAdl.ADL_ASIC_DISCRETE) != 0;
+                }
+                catch (EntryPointNotFoundException) { _familyMissing = true; }
+                catch { }
+            }
+            _discrete[idx] = d;
+            return d;
+        }
+
+        private bool TryPmLog(int idx, out double celsius, bool wantWatts, out double watts)
         {
             celsius = 0;
+            watts = 0;
             if (_pmLogMissing) return false;
             try
             {
                 AtiAdl.ADLPMLogDataOutput log = new AtiAdl.ADLPMLogDataOutput();
                 if (AtiAdl.ADL2_New_QueryPMLogData_Get(_ctx, idx, ref log) != AtiAdl.ADL_OK) return false;
                 if (log.sensors == null) return false;
+                if (wantWatts)
+                {
+                    AtiAdl.ADLSingleSensorData p = log.sensors[AtiAdl.ADL_PMLOG_ASIC_POWER];
+                    if (p.supported != 0 && p.value > 0 && p.value < 2000) watts = p.value;
+                }
                 AtiAdl.ADLSingleSensorData edge = log.sensors[AtiAdl.ADL_PMLOG_TEMPERATURE_EDGE];
                 if (edge.supported != 0 && edge.value > 0 && edge.value < 150) { celsius = edge.value; return true; }
                 AtiAdl.ADLSingleSensorData hot = log.sensors[AtiAdl.ADL_PMLOG_TEMPERATURE_HOTSPOT];

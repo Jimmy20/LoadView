@@ -20,6 +20,7 @@ namespace LoadView
         private const uint PDH_FMT_DOUBLE = 0x00000200;
         private const uint PDH_MORE_DATA = 0x800007D2;
         private const uint ERROR_SUCCESS = 0;
+        private const uint PDH_CSTATUS_VALID_DATA = 0, PDH_CSTATUS_NEW_DATA = 1;
 
         [StructLayout(LayoutKind.Explicit)]
         private struct PDH_FMT_COUNTERVALUE
@@ -46,6 +47,9 @@ namespace LoadView
 
         [DllImport("pdh.dll")]
         private static extern uint PdhCloseQuery(IntPtr hQuery);
+
+        [DllImport("pdh.dll")]
+        private static extern uint PdhRemoveCounter(IntPtr hCounter);
 
         [DllImport("pdh.dll")]
         private static extern uint PdhGetFormattedCounterValue(IntPtr hCounter, uint dwFormat, IntPtr lpdwType, out PDH_FMT_COUNTERVALUE pValue);
@@ -83,6 +87,13 @@ namespace LoadView
             return h;
         }
 
+        // Takes a counter out of the query, so a reading nothing shows stops costing a Collect.
+        public void RemoveCounter(IntPtr counter)
+        {
+            if (_query == IntPtr.Zero || counter == IntPtr.Zero) return;
+            PdhRemoveCounter(counter);
+        }
+
         public bool Collect()
         {
             if (_query == IntPtr.Zero) return false;
@@ -104,6 +115,22 @@ namespace LoadView
         // was nothing to report or PDH failed, and some callers have to tell "nothing is busy" from
         // "no idea" (see MetricsSampler and the GPU engine counters).
         public bool LastArrayOk { get; private set; }
+
+        // Like ReadDouble, but says when there is no value instead of calling it 0: a rate counter just
+        // added has none until its second Collect, and for a clock speed 0 is not a reading.
+        public bool TryReadDouble(IntPtr counter, out double value)
+        {
+            value = 0;
+            if (counter == IntPtr.Zero) return false;
+            PDH_FMT_COUNTERVALUE val;
+            if (PdhGetFormattedCounterValue(counter, PDH_FMT_DOUBLE, IntPtr.Zero, out val) != ERROR_SUCCESS)
+                return false;
+            if (val.CStatus != PDH_CSTATUS_VALID_DATA && val.CStatus != PDH_CSTATUS_NEW_DATA) return false;
+            double d = val.doubleValue;
+            if (double.IsNaN(d) || double.IsInfinity(d)) return false;
+            value = d;
+            return true;
+        }
 
         // NOTE: returns a reused list backed by a reused buffer to keep GC pressure low.
         // The caller must consume the result before the next ReadArray call (the metrics

@@ -53,7 +53,7 @@ namespace LoadView
         private Settings _settings;
 
         private ClockPanel _clock;
-        private GraphPanel _cpu, _gpu, _ram, _disk, _net;
+        private GraphPanel _cpu, _gpu, _ram, _disk, _net, _power;
         private NetTotalsPanel _netTotals;
         private ListPanel _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet;
         private VramKind _vramShown = VramKind.Unknown;   // what TOP VRAM was last laid out for (see VramVisible)
@@ -141,6 +141,28 @@ namespace LoadView
         private bool _lastNetUnitBytes;
         private double _totalDownBytes, _totalUpBytes;
 
+        // POWER (see PowerMath): the latest figures, whether the section has anything to show (it is laid
+        // out again when that changes), and the energy counted for the running cost - created when a price
+        // is first set, so without one there is no energy.ini at all.
+        private PowerFigures _powerNow;
+        private DateTime _powerSeenUtc = DateTime.MinValue;
+        private bool _powerShown;
+        // Once POWER has had a figure in this session it stays on screen, greyed, when the figure goes:
+        // a laptop whose only figure is its battery would otherwise lose and regain a whole graph at
+        // every plug-in. Forgotten when nothing wants the section any more.
+        private bool _powerEverShown;
+        private PowerTotal _powerKind = PowerTotal.None;
+        private PowerLedger _ledger;
+        private const double PowerHoldSec = 10;
+
+        // The CPU's throttling state behind the "limited" badge (see CpuThrottleTracker).
+        private readonly CpuThrottleTracker _throttle = new CpuThrottleTracker();
+
+        // For anything that wants to react to the CPU being held back, not just draw a badge (a
+        // notification rule, say). Only kept up to date while WantLimit() says it is read: such a rule
+        // has to be added there.
+        internal CpuThrottle Throttle { get { return _throttle == null ? new CpuThrottle() : _throttle.State; } }
+
         public OverlayForm()
         {
             _settings = Settings.Load();
@@ -220,6 +242,9 @@ namespace LoadView
             _disk = NewGraph("DISK", false);
             _net  = NewGraph("NET",  true);
             _net.Percent = false;
+            _power = NewGraph("POWER", false);
+            _power.Percent = false;
+            _power.MinScale = 10;   // watts: an idle laptop's 3 W should not fill the graph
 
             _netTotals = new NetTotalsPanel();
             _topCpu = new ListPanel(); _topCpu.Header = "TOP CPU"; _topCpu.Kind = ListValue.Percent;
@@ -246,7 +271,7 @@ namespace LoadView
 
             Control[] all = new Control[]
             {
-                _clock, _tempTiles, _fanTiles, _battery, _cpu, _gpu, _ram, _disk, _net,
+                _clock, _tempTiles, _fanTiles, _battery, _cpu, _gpu, _ram, _disk, _net, _power,
                 _netTotals, _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet, _drives, _ip, _footer
             };
             foreach (Control c in all)
@@ -274,6 +299,7 @@ namespace LoadView
                 case Settings.SecMem: return _ram;
                 case Settings.SecDisk: return _disk;
                 case Settings.SecNet: return _net;
+                case Settings.SecPower: return _power;
                 case Settings.SecNetTotals: return _netTotals;
                 case Settings.SecTopCpu: return _topCpu;
                 case Settings.SecTopRam: return _topRam;
@@ -827,6 +853,7 @@ namespace LoadView
             _ram.Title = Lang.T("MEM");
             _disk.Title = Lang.T("DISK");
             _net.Title = Lang.T("NET");
+            _power.Title = Lang.T("POWER");
 
             ApplyTheme();
             ApplyMeter();   // after the theme: the strip takes its colours from it
@@ -868,6 +895,7 @@ namespace LoadView
             _disk.Accent = _settings.DiskColor; _disk.FixedMax = _settings.DiskMax; _disk.AlertThreshold = _settings.DiskAlert;
             _net.Accent = _settings.NetDownColor; _net.Accent2 = _settings.NetUpColor;
             _net.FixedMax = _settings.NetMax;  _net.AlertThreshold = _settings.NetAlert;
+            _power.Accent = _settings.PowerColor; _power.FixedMax = _settings.PowerMax; _power.AlertThreshold = _settings.PowerAlert;
             // The process lists' headings in their graphs' colours.
             _topCpu.HeaderInk = _settings.CpuColor;
             _topRam.HeaderInk = _settings.MemColor;
@@ -902,7 +930,9 @@ namespace LoadView
             _battery.ValueSize = _settings.TileValueSize;
             _battery.LowPct = _settings.BatteryLowPct;
             _batteries.SetWanted(WantBatteries(), _settings.BatteryLogitech, _settings.BatteryVendors);
-            _batteries.SetSystemWanted(Notifier.WantsSystemBattery(_settings));
+            _batteries.SetSystemWanted(WantSystemBattery());
+            bool power = WantPower();
+            _sampler.Want(WantClock(), WantLimit(), power && _settings.PowerCpu, power && _settings.PowerGpu);
             _batterySig = "";   // names are translated and sizes may have changed: lay out again
             _lastBatteryUtc = DateTime.MinValue;
 
@@ -1632,6 +1662,8 @@ namespace LoadView
                     case Settings.SecMem:
                     case Settings.SecDisk:
                     case Settings.SecNet: graph = true; break;
+                    // Nothing to read: like a tile section without tiles, no column at all.
+                    case Settings.SecPower: graph = true; if (!_powerShown) cw = 0; break;
                     case Settings.SecTemps: cw = _tempTiles.BandWidth(h); break;
                     case Settings.SecFans: cw = _fanTiles.BandWidth(h); break;
                     case Settings.SecBattery: cw = _battery.BandWidth(h); break;
@@ -1708,6 +1740,10 @@ namespace LoadView
                 case Settings.SecNet:
                     GraphPanel gp = (GraphPanel)PanelFor(key);
                     return gp.Collapsed ? gp.CollapsedHeight(w) : graphH;
+                // 0 while nothing can be read (no energy meter, no card, not on battery): no empty graph.
+                case Settings.SecPower:
+                    if (!_powerShown) return 0;
+                    return _power.Collapsed ? _power.CollapsedHeight(w) : graphH;
                 case Settings.SecNetTotals: return _netTotals.PreferredHeight();
                 case Settings.SecTopCpu:
                 case Settings.SecTopRam:
@@ -1909,6 +1945,11 @@ namespace LoadView
                 ApplyDock();
                 _meter.Tick();
             }
+            else if (m.Msg == WM_POWERBROADCAST && m.WParam.ToInt64() == PBT_APMSUSPEND)
+            {
+                // Going to sleep, which may end in a flat battery: the day's energy so far goes to disk.
+                if (_ledger != null) _ledger.Save(DateTime.UtcNow);
+            }
             else if (m.Msg == WM_SETTINGCHANGE)
             {
                 // The work area moved (the taskbar resized, an appbar came or went - the meter's strip
@@ -1947,6 +1988,7 @@ namespace LoadView
             _timer.Stop();
             _beatTimer.Stop();
             SaveSettings();
+            if (_ledger != null) _ledger.Save(DateTime.UtcNow);
             ReleaseScreen();
             if (_helperEngaged) TempIpc.ClearHeartbeat(); // let the elevated helper exit (and its trace stop)
             if (_tray != null) _tray.Visible = false;
@@ -2026,6 +2068,8 @@ namespace LoadView
         // Windows broadcasts this when the user switches between the light and dark app theme, which
         // is the whole point of "follow system" — without it the overlay would only notice on restart.
         private const int WM_SETTINGCHANGE = 0x001A;
+        private const int WM_POWERBROADCAST = 0x0218;
+        private const long PBT_APMSUSPEND = 0x0004;
         private const long SPI_SETWORKAREA = 0x002F;
 
         private void OnSystemThemeMaybeChanged()
@@ -2110,6 +2154,14 @@ namespace LoadView
         {
             return _settings.GetShow(Settings.SecBattery)
                 || (_settings.MeterOn && _settings.MeterItems.Contains(TaskbarMeter.Battery));
+        }
+
+        // The computer's own battery alone, with no battery shown, for whichever wants it: a laptop
+        // notification rule (it reads the charge from Readings()), or POWER taking a laptop's drain on
+        // battery as the whole PC's draw (from Power()). One switch, so neither takes it from the other.
+        private bool WantSystemBattery()
+        {
+            return Notifier.WantsSystemBattery(_settings) || (WantPower() && _settings.PowerBattery);
         }
 
         // The user's choice and order, as for the temperature tiles: an empty list means every
@@ -2206,7 +2258,11 @@ namespace LoadView
             _clock.Invalidate();
 
             _cpu.Available = s.CpuValid;
-            _cpu.ValueText = s.CpuValid ? Pct(s.CpuPercent) : "n/a";
+            _cpu.ValueForms = s.CpuValid ? CpuValue(s) : null;
+            _cpu.ValueText = s.CpuValid ? _cpu.ValueForms[0] : "n/a";
+            UpdateThrottle(s);
+            _cpu.Badge = _settings.CpuLimitBadge ? CpuThrottleTracker.Badge(_throttle.State) : null;
+            _cpu.BadgeMuted = _throttle.State.Expected;
             if (s.CpuValid) _cpu.Add(s.CpuPercent); else _cpu.Invalidate();
 
             _gpu.Available = s.GpuValid;
@@ -2240,6 +2296,8 @@ namespace LoadView
                 _net.Add(down, up);
             }
             else { _net.ValueText = "n/a"; _net.Invalidate(); }
+
+            UpdatePower(s);
 
             // session totals (data volume, always in bytes-based units)
             double interval = _timer.Interval / 1000.0;
@@ -2400,6 +2458,115 @@ namespace LoadView
             return c.ClientRectangle.Contains(c.PointToClient(Cursor.Position));
         }
 
+        // ---------- CPU clock, limits and power ----------
+
+        // "23% · 2.47 GHz": the real clock beside the usage while it is wanted and readable; just the usage
+        // when the panel is too narrow for both.
+        private string[] CpuValue(MetricsSnapshot s)
+        {
+            string v = Pct(s.CpuPercent);
+            if (_settings.CpuClock && s.ClockValid) return new string[] { v + " · " + CpuClock.Text(s.ClockMhz), v };
+            return new string[] { v };
+        }
+
+        // Read for the CPU header, or for the meter's clock reading.
+        private bool WantClock()
+        {
+            return (_settings.ShowCpu && _settings.CpuClock)
+                || (_settings.MeterOn && _settings.MeterItems.Contains(TaskbarMeter.CpuClock));
+        }
+
+        // Read while the badge can show. Anything else that watches the CPU's limit has to be added here.
+        private bool WantLimit() { return _settings.ShowCpu && _settings.CpuLimitBadge; }
+
+        // Read while the section or the meter's reading shows it.
+        private bool WantPower()
+        {
+            return _settings.ShowPower || (_settings.MeterOn && _settings.MeterItems.Contains(TaskbarMeter.Power));
+        }
+
+        private void UpdateThrottle(MetricsSnapshot s)
+        {
+            CpuLimitInput x = new CpuLimitInput();
+            x.Enabled = WantLimit() && s.CpuValid;
+            if (x.Enabled)
+            {
+                x.LimitValid = s.LimitValid; x.LimitPct = s.LimitPct; x.LimitFlags = s.LimitFlags;
+                x.PassivePct = s.PassivePct;
+                x.CpuValid = s.CpuValid; x.CpuPct = s.CpuPercent;
+                x.PerfValid = s.PerfValid; x.PerfPct = s.PerfPct;
+                PowerSource.Read(out x.OnBattery, out x.Saver);
+                // Asked only when it could matter: the "under base clock" rule needs a full CPU on mains.
+                if (!x.OnBattery && !x.Saver && s.CpuPercent >= CpuThrottleTracker.StayBusyPct)
+                    x.BestEfficiency = PowerSource.BestEfficiencyOnMains();
+            }
+            _throttle.Update(DateTime.UtcNow, x);
+        }
+
+        private void UpdatePower(MetricsSnapshot s)
+        {
+            bool want = WantPower();
+            SystemPower battery = _batteries.Power();
+            PowerFigures f = want ? PowerMath.Combine(s, battery, _settings) : new PowerFigures();
+            // A figure that drops out for a moment (a battery that reports no rate for one read, say, on a
+            // laptop where that is the only figure) keeps the last one for a few seconds - the rule the
+            // temperature tiles follow too.
+            DateTime now = DateTime.UtcNow;
+            double since = (now - _powerSeenUtc).TotalSeconds;
+            if (f.Valid) _powerSeenUtc = now;
+            else if (want && _powerNow.Valid && since >= 0 && since < PowerHoldSec) f = _powerNow;
+            _powerNow = f;
+
+            bool valid = _powerNow.Valid;
+            if (!want) _powerEverShown = false;
+            else if (valid) _powerEverShown = true;
+            bool shown = valid || _powerEverShown;
+
+            // Unplugged or plugged in, the total becomes another thing (the battery's measured drain, or
+            // the chips): a graph that ran on from one into the other would draw a cliff that is not there.
+            if (valid && _powerNow.Kind != _powerKind && _powerKind != PowerTotal.None) _power.ClearHistory();
+            if (valid) _powerKind = _powerNow.Kind;
+
+            _power.Available = valid;
+            if (valid)
+            {
+                _power.ValueForms = new string[] { PowerText.Header(_powerNow), PowerText.Short(_powerNow) };
+                _power.ValueText = _power.ValueForms[0];
+                _power.Add(_powerNow.TotalW);
+            }
+            else
+            {
+                // Kept on screen with nothing to read: on a laptop plugged in, say why.
+                _power.ValueForms = null;
+                _power.ValueText = battery.Present && battery.Online && _settings.PowerBattery
+                    ? Lang.T("plugged in") : "";
+            }
+
+            // The running cost: counted while it is switched on with a price and there is a figure, of the
+            // kind the line says (see PowerText.CostIsWholePc and PowerLedger).
+            string[] cost = null;
+            if (valid && PowerText.CostShown(_settings))
+            {
+                if (_ledger == null) _ledger = new PowerLedger(PowerLedger.DefaultPath());
+                DateTime utc = DateTime.UtcNow;
+                _ledger.Add(_powerNow.ChipsValid ? _powerNow.ChipsW : 0, _powerNow.PcValid ? _powerNow.PcW : 0,
+                    utc, DateTime.Now, Math.Max(15.0, _timer.Interval / 1000.0 * 5.0));
+                _ledger.SaveIfDue(utc);
+                PowerLedger.Count c = PowerText.CostIsWholePc(_settings) ? _ledger.Pc : _ledger.Chips;
+                cost = PowerText.CostForms(_powerNow, c.TodayWh, c.MonthWh, _ledger.Day, _settings,
+                    CultureInfo.CurrentCulture, Lang.DayCulture(DayLanguage.App));
+            }
+            else if (_ledger != null) _ledger.Pause();
+            _power.SubText = cost;
+            _power.Invalidate();
+
+            if (shown != _powerShown)
+            {
+                _powerShown = shown;
+                if (_settings.ShowPower) DoLayout();
+            }
+        }
+
         // ---------- taskbar meter ----------
 
         private void UpdateMeter(MetricsSnapshot s)
@@ -2466,6 +2633,15 @@ namespace LoadView
                             b.State == ChargeState.Charging ? BatteryPanel.Bolt : Color.Empty,
                             MeterShape.Pie, b.Percent / 100.0, BatteryPanel.Charge);
                     }
+                    break;
+                // Text in both styles: a clock and a wattage have no 100 % to make a pie of.
+                case TaskbarMeter.CpuClock:
+                    if (s.ClockValid) Cell(Lang.T("CLK"), CpuClock.Text(s.ClockMhz), "9.99 GHz", false, Color.Empty);
+                    break;
+                case TaskbarMeter.Power:
+                    if (_powerNow.Valid)
+                        Cell(Lang.T("PWR"), PowerText.Watts(_powerNow.TotalW), "999 W",
+                            Over(_powerNow.TotalW, _settings.PowerAlert), Color.Empty);
                     break;
                 // Every drive of the DRIVES section, red from 90 % as there.
                 case TaskbarMeter.Drives:

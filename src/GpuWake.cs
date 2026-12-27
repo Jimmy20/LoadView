@@ -65,6 +65,11 @@ namespace LoadView
         public double LastRead = GpuDevices.Never;    // when LastC was read
         public double LastAsked = GpuDevices.Never;   // when a reader last talked to it, answer or not
         internal int LastPass;             // the pass LastC was taken in (one GPU can answer twice)
+        // Its draw in watts for the POWER section, kept for the Rest passes the same way.
+        public bool HasLastW;
+        public double LastW;
+        public double LastWRead = GpuDevices.Never;
+        internal int LastWPass;
         internal DevEnum.SP_DEVINFO_DATA Info;
 
         public bool IsAsleep { get { return Power >= GpuDevices.D1; } }
@@ -337,6 +342,38 @@ namespace LoadView
             d.LastRead = Now();
         }
 
+        // A card's draw read this pass, likewise: several answers for one GPU in a pass (ADL's display
+        // outputs) are the one card, and the largest stands.
+        public void GotWatts(GpuDevice d, double watts)
+        {
+            if (d == null || !(watts > 0)) return;
+            if (!d.HasLastW || d.LastWPass != _pass || watts > d.LastW) d.LastW = watts;
+            d.HasLastW = true;
+            d.LastWPass = _pass;
+            d.LastWRead = Now();
+        }
+
+        // What that maker's cards draw this pass, added up - each is a card of its own: those read in
+        // this pass, and those resting with a reading no older than RestingBest allows a temperature.
+        // A GPU asleep, or one that did not answer, adds nothing, not 0: with no card in it, any is
+        // false and there is no figure at all.
+        public double PassWatts(int vendor, out bool any)
+        {
+            any = false;
+            double sum = 0, now = Now();
+            for (int i = 0; i < _list.Count; i++)
+            {
+                GpuDevice d = _list[i];
+                if (d.Vendor != vendor || !d.HasLastW) continue;
+                bool fresh = d.Decision == GpuRead.Read && d.LastWPass == _pass;
+                bool resting = d.Decision == GpuRead.Rest && now - d.LastWRead <= 2 * IdleReadSec + 5;
+                if (!fresh && !resting) continue;
+                sum += d.LastW;
+                any = true;
+            }
+            return sum;
+        }
+
         // Pushed in from MetricsSampler with every sample whose engine counters it could read: the
         // adapters something ran on, and how far apart its samples are. An empty list still counts -
         // it says the counters are there and nothing is busy.
@@ -433,6 +470,10 @@ namespace LoadView
                 next[i].LastRead = old.LastRead;
                 next[i].LastAsked = old.LastAsked;
                 next[i].LastPass = old.LastPass;
+                next[i].HasLastW = old.HasLastW;
+                next[i].LastW = old.LastW;
+                next[i].LastWRead = old.LastWRead;
+                next[i].LastWPass = old.LastWPass;
                 next[i].Decision = old.Decision;
                 next[i].Power = old.Power;
             }
