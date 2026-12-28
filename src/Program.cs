@@ -8,9 +8,12 @@ namespace LoadView
     internal static class Program
     {
         [DllImport("user32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
 
         [DllImport("kernel32.dll", SetLastError = true)]
+
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool SetDefaultDllDirectories(uint directoryFlags);
 
         private const uint LoadLibrarySearchUserDirs = 0x00000400;

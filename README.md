@@ -278,9 +278,10 @@ a setup like this as an attack. What the setup does:
   permissions set in the same step; `schtasks.exe` is never run. Nothing is set up while a DLL, a
   `.config` or a `.local` sits next to `LoadView.exe` (Windows could load it into the elevated setup):
   keep `LoadView.exe` in a folder of its own.
-- LoadView never starts the helper over and over: **at most two starts that do not work out**, then it
-  stops and says so (a helper that ran for five minutes and stopped later — Modern Standby can end it —
-  may be started again). Once the antivirus has refused it, **no more starts at all** for that version,
+- LoadView never starts the helper over and over: **at most two starts by itself**, then it stops and says
+  so. The one exception is Modern Standby: Windows freezes LoadView but not the helper, which then ends; if
+  it had been running for at least five minutes, it is started again after the freeze (at most 48 times a
+  session). Once the antivirus has refused it, **no more starts at all** for that version,
   until you click *Try again* — in Settings or the menu — or LoadView is updated. Sleep and hibernation
   do not count as the overlay being gone: the helper measures only the time the computer is awake, and
   the overlay's heartbeat keeps its own 3-second pace whatever the refresh interval. (Up to 4.1.2 a

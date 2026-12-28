@@ -55,17 +55,24 @@ namespace LoadView
         internal delegate void EventRecordCallback(IntPtr record);
 
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, EntryPoint = "StartTraceW")]
+
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int StartTrace(out ulong session, string name, IntPtr properties);
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, EntryPoint = "ControlTraceW")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int ControlTrace(ulong session, string name, IntPtr properties, uint code);
         [DllImport("advapi32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int EnableTraceEx2(ulong session, ref Guid provider, uint controlCode,
             byte level, ulong matchAny, ulong matchAll, uint timeout, IntPtr parameters);
         [DllImport("advapi32.dll", EntryPoint = "OpenTraceW", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern ulong OpenTrace(IntPtr logfile);
         [DllImport("advapi32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern int ProcessTrace(ulong[] handles, uint count, IntPtr start, IntPtr end);
         [DllImport("advapi32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern int CloseTrace(ulong trace);
 
         private readonly object _lock = new object();

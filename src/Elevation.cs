@@ -109,8 +109,11 @@ namespace LoadView
         }
 
         // First thing in an elevated mode:
-        //  * native DLLs by bare name from System32 only - not from the exe's folder, which for the
-        //    setup is wherever the user keeps LoadView (Downloads as likely as not);
+        //  * native DLLs loaded by bare name from System32 (and folders added explicitly) - not from the
+        //    exe's folder, which for the setup is wherever the user keeps LoadView (Downloads as likely
+        //    as not). The CLR's own P/Invoke probing looks next to the exe first unless a DllImport says
+        //    otherwise, so those the elevated modes use carry DefaultDllImportSearchPaths(System32);
+        //    and nothing elevated starts while a DLL sits there at all (PlantedFile);
         //  * never the per-user debug log: it lives in a folder the user can write, where an elevated
         //    append could be redirected. (Off unless the overlay's settings turn it on, and these
         //    modes never load the settings - stated here so it stays that way.)

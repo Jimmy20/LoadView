@@ -36,14 +36,15 @@ namespace LoadView
     // 27 Dec 2026, when a helper that would not start was asked for again every 15 s, and every one of
     // those starts was a fresh Defender detection.
     //
-    // The rule: at most MaxAttempts automatic starts that do not work out, SpacingSec of awake time
-    // apart, and none at all once the antivirus has refused one (which the overlay also remembers in
-    // settings.ini for this version, so later sessions do not try either). A start works out when the
-    // helper it started has been seen running for GoodRunSec: only then may a helper that stops later
-    // - Modern Standby can end it while it freezes the overlay - be started again by itself. Otherwise
-    // only the user gives the budget back: Try again, switching a job on, a setting that needs a new
-    // helper, a completed setup. Every time here is awake time (AwakeClock), so neither sleep nor
-    // hibernation counts.
+    // The rule: at most MaxAttempts automatic starts, SpacingSec of awake time apart, and none at all
+    // once the antivirus has refused one (which the overlay also remembers in settings.ini for this
+    // version, so later sessions do not try either). The user gives the budget back: Try again,
+    // switching a job on, a setting that needs a new helper, a completed setup. The one other thing
+    // that does is Modern Standby: Windows freezes the overlay, the helper - not frozen - sees no
+    // heartbeat and ends. So after a freeze the budget is whole again, if the helper had been seen
+    // running for GoodRunSec since its last start, and at most MaxRefills times a session. A helper
+    // that security software ends after a while (no freeze) is not started again more than twice.
+    // Every time here is awake time (AwakeClock), so neither sleep nor hibernation counts.
     //
     // No clock, no I/O and no Task Scheduler of its own: the overlay feeds it what it sees and does what
     // it allows, so every path can be tested without starting anything.
@@ -58,8 +59,10 @@ namespace LoadView
         // The overlay looks once a tick (a second, ten at the slowest refresh): a gap much longer than
         // that means it was frozen itself (Modern Standby), and so was the helper - nobody was quiet.
         public const double FrozenSec = 15;
-        // Seen running this long after a start: that start worked, and the budget is whole again.
+        // Seen running this long after a start: that start worked, and a freeze after it gives the
+        // budget back - at most MaxRefills times a session.
         public const double GoodRunSec = 300;
+        public const int MaxRefills = 48;
 
         // What Task Scheduler records as the task's last result when the antivirus stops the start.
         public const int VirusInfected = unchecked((int)0x800700E1);   // ERROR_VIRUS_INFECTED
@@ -78,6 +81,7 @@ namespace LoadView
         private double _lastTick = -1;
         private double _nextProbe;
         private double _runSince = -1;  // first sign of life since the last start (-1: none yet)
+        private int _refills;
         private TaskStartResult _last = TaskStartResult.Pending;
 
         public int Attempts { get { return _attempts; } }
@@ -85,10 +89,23 @@ namespace LoadView
         public bool CheckPending { get { return _checkPending; } }
         public TaskStartResult LastResult { get { return _last; } }
 
+        public int Refills { get { return _refills; } }
+
         // Once a tick, before anything else.
         public void Tick(double now)
         {
-            if (_lastTick >= 0 && now - _lastTick > FrozenSec && _alive) _life = now;
+            if (_lastTick >= 0 && now - _lastTick > FrozenSec)
+            {
+                // The overlay was frozen (Modern Standby), and the helper, which was not, may have ended
+                // for want of a heartbeat. If it had been running well, the starts are whole again.
+                if (_attempts > 0 && _runSince >= 0 && _life - _runSince >= GoodRunSec && _refills < MaxRefills)
+                {
+                    _attempts = 0;
+                    _refills++;
+                    _nextProbe = Math.Min(_nextProbe, now);
+                }
+                if (_alive) _life = now;   // nobody was quiet: frozen together
+            }
             _lastTick = now;
         }
 
@@ -139,9 +156,7 @@ namespace LoadView
         {
             _alive = true;
             _life = now;
-            if (_attempts == 0) return;
-            if (_runSince < 0) _runSince = now;
-            else if (now - _runSince >= GoodRunSec) _attempts = 0;   // it worked: the budget is whole again
+            if (_attempts > 0 && _runSince < 0) _runSince = now;
         }
 
         // No sign of life for QuietSec (or none yet this session).
