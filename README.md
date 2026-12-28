@@ -21,7 +21,7 @@ fan speeds, <strong>batteries</strong> (the laptop's, and your wireless mouse, k
 <li><strong>Temperature tiles</strong> — CPU, GPU and <strong>every disk that reports one</strong>, as labelled squares. <strong>Disk temperatures need no driver and no administrator</strong> (SATA drives included, read from SMART). Each kind of component has its own "too hot" threshold, because 70&nbsp;°C is an ordinary CPU and a worrying disk.</li>
 <li><strong>Fan speeds (RPM)</strong> — their own section on boards that expose them, next to a <strong>chipset temperature</strong>.</li>
 <li><strong>Batteries</strong> — the laptop's own with its <strong>charge rate, time left and wear</strong>, Bluetooth headphones, mice and keyboards, Xbox controllers, <strong>Logitech devices on their receivers</strong> and, experimentally, <strong>Razer, ASUS ROG, HyperX, Pulsar, VGN, Lamzu, Keychron and hundreds of other models</strong>, PlayStation and Switch controllers, earbuds (each bud and the case) and an Android phone. <strong>No G HUB, Synapse or iCUE needed</strong>, no administrator rights.</li>
-<li><strong>Accurate CPU temperature</strong> (optional) — one administrator prompt once, then it starts silently on every launch, <strong>works with Windows Memory Integrity on</strong>, and keeps working <strong>even when your Windows account is not an administrator</strong>.</li>
+<li><strong>Accurate CPU temperature</strong> (optional) — one administrator prompt (and one after each update), otherwise it starts silently on every launch, <strong>works with Windows Memory Integrity on</strong>, and keeps working <strong>even when your Windows account is not an administrator</strong>.</li>
 <li><strong>Drives &amp; IP</strong> — per-drive usage bars with free space, <strong>including mapped network drives</strong>, plus your <strong>LAN and public (WAN) IP</strong> with an optional country and flag.</li>
 <li><strong>Dark, light or follow-system theme</strong>; vendor-neutral and DPI-agnostic — the same counters Task Manager uses, crisp at any scaling, and it remembers its position per screen resolution.</li>
 <li><strong>Fully configurable</strong> — resize, reorder or hide any section; per-graph colours, max &amp; red alerts; MB/s or Mbps; °C/°F; opacity; always-on-top or coverable; lock.</li>
@@ -134,6 +134,11 @@ reputation), and the *optional* accurate-CPU-temp feature downloads and installs
 an elevated helper — benign and **off by default**, but a pattern ML models are trained on. None of
 this is malware; the binary is built by GitHub Actions from the public source in this repo.
 
+When Defender refuses the helper (Task Scheduler then reports *"the file contains a virus"*), LoadView
+4.1.3 and later say so under the temperatures, in TOP NET and in Settings, and **do not try again by
+themselves** for that version — one detection, not a series of them. On a work or managed computer,
+ask your IT department before switching the accurate CPU temperature or TOP NET on.
+
 **Verify integrity:** compare your download's hash with the release asset —
 `Get-FileHash LoadView.exe -Algorithm SHA256` — or upload it to
 [VirusTotal](https://www.virustotal.com/): only a couple of engines flagging it with generic/`!ml`
@@ -223,6 +228,11 @@ declares its own warning around 83 °C.
   which LoadView keeps as an **opt-in** feature (off by default) so the default stays a portable,
   no-install, no-admin single exe.
 
+**Gaming laptops.** A laptop with two graphics chips (NVIDIA Optimus, AMD, Intel Arc) switches the faster
+one off when nothing needs it. LoadView does not wake it to read its temperature — doing that every few
+seconds would keep it on and drain the battery several times faster. While it sleeps, the GPU tile shows the
+other graphics chip, or a moon. *Settings → Temperatures → Sleeping graphics card* can wake it anyway.
+
 If a temperature isn't available it is simply omitted and everything else keeps working.
 
 #### Accurate CPU temperature (optional driver)
@@ -232,15 +242,18 @@ The true per-core CPU temperature lives in the CPU's MSR registers, which can on
 default download stays a portable, no-install, no-admin single exe.
 
 Enable **Settings → Temperatures → "Accurate CPU temp (driver)"** to turn it on. LoadView then offers
-to set it up; you get **one administrator prompt**, and after that the temperature appears silently on
-every launch — **including when your own Windows account is not an administrator**, which is the normal
-case on a managed work PC. What the setup does:
+to set it up; you get **one administrator prompt** (and one again after each LoadView update, because the
+copy in `Program Files` has to be refreshed), and otherwise the temperature appears silently on every
+launch — **including when your own Windows account is not an administrator**, which is the normal case on a
+managed work PC. On a work or managed computer, ask your IT department first: security software may treat
+a setup like this as an attack. What the setup does:
 
 - Installs **[PawnIO](https://pawnio.eu/)** — a free, open-source, **digitally-signed** sensor driver
   that is **HVCI-compatible**, so this works **even with Windows Memory Integrity turned on** (unlike
   the old WinRing0 driver, which HVCI blocks). A pinned version is downloaded from its official source
   and its **SHA-256**, its signature and its publisher's **exact certificate** are all verified before it
-  is run; nothing is bundled in `LoadView.exe`.
+  is run — the signature by Windows itself (WinVerifyTrust), with no PowerShell involved; nothing is
+  bundled in `LoadView.exe`.
 - Copies the reader (LoadView itself) and **LibreHardwareMonitor** (verified by SHA-256) into
   `C:\Program Files\LoadView\`, and registers a **Task Scheduler** task named
   *LoadView Helper* (up to 3.4.0: *LoadView CPU Temp Helper*) that runs it as the **SYSTEM** account
@@ -253,10 +266,22 @@ case on a managed work PC. What the setup does:
   write its heartbeat and its requests — temperature, chipset and fans, TOP NET — into
   `C:\ProgramData\LoadView\in`, as empty files whose presence is the whole message). That combination is deliberate — a SYSTEM task
   that could run or load a file a normal user can overwrite would be a privilege-escalation hole.
-- Setup also **empties** those folders before using them, and never writes into a file that already
-  exists. Correcting a folder's permissions is not enough on its own: files put there beforehand stay
-  owned by whoever created them, and one of them could be a *hard link* — the reader's write would then
-  land on the linked file instead, with SYSTEM's rights.
+- Setup makes each of those folders **with its final permissions from the start**. One that already
+  exists and is not LoadView's own (a standard user can create folders under `C:\ProgramData`) is never
+  taken over, emptied or re-permissioned: the setup stops and says which folder to delete as an
+  administrator. Users may only **add files** to `in`, never folders, each file its maker's alone; the
+  helper looks at them by their metadata only, through handles that do not follow links. Since 4.1.3 an
+  `in` made by an older version is moved aside and deleted by handles that never follow a link — up to
+  4.1.2 the setup deleted it by path, which a junction planted at the right moment could have redirected.
+- The task is created, started, stopped and removed through Task Scheduler's own interface, with its
+  permissions set in the same step; `schtasks.exe` is never run. Nothing is set up while a DLL, a
+  `.config` or a `.local` sits next to `LoadView.exe` (Windows could load it into the elevated setup):
+  keep `LoadView.exe` in a folder of its own.
+- LoadView starts the helper through the task **at most twice a session**, and never again by itself once
+  the antivirus has refused it (until you click *Try again* — in Settings or the menu — or LoadView is
+  updated). Sleep and hibernation do not count as the overlay being gone: the helper measures only the
+  time the computer is awake. (Up to 4.1.2 a resume from a long hibernation made the helper quit and
+  LoadView start it again every 15 s, which Defender took for an attack.)
 - The reader hands the CPU package temperature to the overlay through **shared memory** that only it
   (SYSTEM) can write and signed-in users can only read; a standard user cannot even create a block of that
   name, so nobody can put one there first. Up to 3.4.0 this went through small files in

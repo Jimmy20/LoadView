@@ -4,11 +4,39 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "4.1.2";
+        public const string Version = "4.1.3";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "4.1.3",
+            "  - Fix: after a long sleep or hibernation the helper behind the accurate CPU temperature",
+            "    and TOP NET quit, and LoadView started it again every 15 s, which Microsoft Defender",
+            "    took for an attack (Trojan:Script/Wacatac.H!ml). Only awake time counts now (Modern",
+            "    Standby too), so the helper simply carries on",
+            "  - LoadView starts the helper at most twice a session. When the antivirus refuses it,",
+            "    LoadView says so in Settings, under the temperatures and in TOP NET, and does not try",
+            "    again by itself until you click Try again (also in the menu) or LoadView is updated",
+            "  - No schtasks.exe and no PowerShell any more: the helper's task is handled through Task",
+            "    Scheduler's own interface, and PawnIO's signature is checked by Windows directly",
+            "  - Security: LoadView's folders in ProgramData are made locked down from the start and",
+            "    never taken over; users may only add files to in\\, never folders; an older in\\ is",
+            "    moved aside and deleted without following links (up to 4.1.2 a planted junction",
+            "    could redirect that delete). No setup while a DLL or a .config sits next to",
+            "    LoadView.exe",
+            "  - The setup's question says that security software on a work computer may take it for",
+            "    an attack, and that Windows asks again after each LoadView update",
+            "  - Gaming laptops: LoadView no longer keeps a sleeping graphics card awake. Laptops",
+            "    with two graphics chips switch the faster one off while nothing needs it, and asking",
+            "    it for its temperature every 3 seconds switched it straight back on, which can cost",
+            "    hours of battery. LoadView now checks Windows' own record of whether it is asleep",
+            "    first and leaves it alone, and reads an idle one only every 30 s so it can fall",
+            "    asleep. Its tile shows a moon meanwhile",
+            "  - Settings -> Temperatures -> Sleeping graphics card -> Wake it to read it brings the",
+            "    old behaviour back (off by default; shown on PCs with two graphics chips)",
+            "  - GPU %: on laptops with two graphics chips the two no longer add up; each engine",
+            "    counts on its own, as in Task Manager",
+            "",
             "4.1.2",
             "  - Taskbar meter, graphical style: a battery on charge has its label in yellow, as the",
             "    text style always showed it (the pies drew every label grey)",
