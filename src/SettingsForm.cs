@@ -61,8 +61,8 @@ namespace LoadView
         private CheckBox _topNet;
         private CheckBox _byApp, _windowsAsOne, _ramVerdict;
         private ComboBox _diskHealth;
-        // Sections with a switch of their own on their page as well (TOP NET, CONNECTION): the switch and
-        // the section's row under Sections follow each other.
+        // Sections with a switch of their own on their page as well (TOP NET, CONNECTION, Microphone &
+        // camera): the switch and the section's row under Sections follow each other.
         private readonly Dictionary<string, CheckBox> _sectionSwitches = new Dictionary<string, CheckBox>();
         private bool _syncingSections;
         // Connection (see BuildConnection). The target is taken when the box is left, not at each key:
@@ -107,7 +107,6 @@ namespace LoadView
         // The microphone and camera page, and their two rules on the Notifications page.
         private CheckBox _micShow, _micCamera, _micAlways, _micClick, _micIgnoreAlways, _ruleMic, _ruleCam;
         private TextBox _micIgnore;
-        private bool _syncingMic;   // the page's switch and the section's tick under Sections follow each other
         private int _ruleNumX;   // where every rule's number starts, so they stand in one column
 
         // Set by the overlay: shows a sample notification from its tray icon and says how it went (see
@@ -1494,11 +1493,10 @@ namespace LoadView
             Hint("LoadView can show which app is using the microphone or the camera, and whether the microphone is "
                 + "muted: MIC in red while it can be heard, CAM in red while the camera is on. The line is there only "
                 + "while one of them is in use.", 3);
-            _micShow = WideCheck("Show who is using the microphone and the camera", _working.ShowMic,
+            // The same switch as the section's tick under Sections: they follow each other (see SectionSwitch).
+            _micShow = SectionSwitch(Settings.SecMic, WideCheck("Show who is using the microphone and the camera", _working.ShowMic,
                 "The section right under the clock. Off, LoadView does not look at either of them, unless the taskbar "
-                + "meter or a notification asks it to. The same switch as Microphone & camera under Sections.");
-            _micShow.CheckedChanged += delegate { MicToSections(); };
-            if (_order != null) _order.ItemCheck += delegate { BeginInvoke(new MethodInvoker(MicFromSections)); };
+                + "meter or a notification asks it to. The same switch as Microphone & camera under Sections."));
             _micCamera = WideCheck("The camera too", _working.MicCamera,
                 "Also show the apps using the camera, not only the microphone.");
             _micAlways = WideCheck("Always show whether the microphone is muted", _working.MicAlways,
@@ -1552,35 +1550,6 @@ namespace LoadView
             _panel.Controls.Add(c);
             _y += 28;
             return c;
-        }
-
-        private void MicToSections()
-        {
-            if (_syncingMic || _order == null || _micShow == null) return;
-            _syncingMic = true;
-            try
-            {
-                for (int i = 0; i < _order.Items.Count; i++)
-                    if (((SecItem)_order.Items[i]).Key == Settings.SecMic && _order.GetItemChecked(i) != _micShow.Checked)
-                        _order.SetItemChecked(i, _micShow.Checked);
-            }
-            finally { _syncingMic = false; }
-        }
-
-        // Runs after the list has applied the click (ItemCheck fires before it does).
-        private void MicFromSections()
-        {
-            if (_syncingMic || _order == null || _micShow == null || _micShow.IsDisposed) return;
-            for (int i = 0; i < _order.Items.Count; i++)
-            {
-                if (((SecItem)_order.Items[i]).Key != Settings.SecMic) continue;
-                bool on = _order.GetItemChecked(i);
-                if (_micShow.Checked == on) return;
-                _syncingMic = true;
-                try { _micShow.Checked = on; }
-                finally { _syncingMic = false; }
-                return;
-            }
         }
 
         // Like the temperature list, from the batteries found right now plus any saved but absent.
