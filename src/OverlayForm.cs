@@ -47,6 +47,9 @@ namespace LoadView
         private readonly SystemInfoProvider _sysinfo;
         private readonly BatteryProvider _batteries;
         private readonly Timer _timer;
+        // The helper's heartbeat on a clock of its own: the main tick follows the refresh setting,
+        // which may be as slow as 10 s - longer than the helper waits for a heartbeat (8 s).
+        private readonly Timer _beatTimer;
         private Settings _settings;
 
         private ClockPanel _clock;
@@ -160,6 +163,9 @@ namespace LoadView
             _timer = new Timer();
             _timer.Interval = 1000;
             _timer.Tick += OnTick;
+            _beatTimer = new Timer();
+            _beatTimer.Interval = 1000;
+            _beatTimer.Tick += OnBeat;
 
             // A click on the meter shows or hides the full overlay; a right-click gets the tray menu,
             // which is the one with Show / Hide in it.
@@ -1272,8 +1278,33 @@ namespace LoadView
                 _setupTroubleDetail = "";
                 _readyChecks = 0;     // check again soon: it takes seconds, not minutes
             }
-            catch (Exception ex) { Log.Write("helper setup launch (UAC declined?)", ex); }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                // 225 / 226: the antivirus would not let the setup start - the same as refusing the helper.
+                if (ex.NativeErrorCode == 225 || ex.NativeErrorCode == 226)
+                {
+                    Log.Write("helper setup launch blocked by the antivirus", ex);
+                    _starts.RememberBlocked();
+                    RememberBlocked();
+                }
+                else Log.Write("helper setup launch (UAC declined?)", ex);
+            }
+            catch (Exception ex) { Log.Write("helper setup launch", ex); }
             PublishTrouble();
+        }
+
+        // Every 3 s while a job is on and no restart is pending (see _beatTimer).
+        private void OnBeat(object sender, EventArgs e)
+        {
+            if (_helperEngaged && double.IsNaN(_helperRestartAt)) Beat(AwakeClock.Now());
+        }
+
+        private void Beat(double now)
+        {
+            if (now - _lastHeartbeat < 3) return;
+            _lastHeartbeat = now;
+            SyncHelperFlags();
+            TempIpc.WriteHeartbeat();
         }
 
         // Once a tick while a job is on. Everything here is throttled below the tick rate: the
@@ -1297,12 +1328,7 @@ namespace LoadView
                 _starts.Reset(false);
                 StartHelper(now);
             }
-            if (!restarting && now - _lastHeartbeat >= 3)
-            {
-                _lastHeartbeat = now;
-                SyncHelperFlags();
-                TempIpc.WriteHeartbeat();
-            }
+            if (!restarting) Beat(now);
 
             // Back off while waiting for the one-time setup: Ready() ends in a late-bound COM
             // round-trip to Task Scheduler, and if the user declines the UAC prompt this would
@@ -1702,6 +1728,7 @@ namespace LoadView
             _sampler.Warmup();
             OnTick(null, null);
             _timer.Start();
+            _beatTimer.Start();
             if (_settings.AlwaysOnTop) AssertTopmost();
             if (asked) SaveSettings();   // the answer; before the opacity trick below, which would be saved too
 
@@ -1830,6 +1857,7 @@ namespace LoadView
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             _timer.Stop();
+            _beatTimer.Stop();
             SaveSettings();
             ReleaseScreen();
             if (_helperEngaged) TempIpc.ClearHeartbeat(); // let the elevated helper exit (and its trace stop)
@@ -1842,6 +1870,7 @@ namespace LoadView
             if (disposing)
             {
                 if (_timer != null) _timer.Dispose();
+                if (_beatTimer != null) _beatTimer.Dispose();
                 if (_tray != null) _tray.Dispose();
                 _appBar.Dispose();
                 _meter.Dispose();

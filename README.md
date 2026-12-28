@@ -136,7 +136,8 @@ this is malware; the binary is built by GitHub Actions from the public source in
 
 When Defender refuses the helper (Task Scheduler then reports *"the file contains a virus"*), LoadView
 4.1.3 and later say so under the temperatures, in TOP NET and in Settings, and **do not try again by
-themselves** for that version — one detection, not a series of them. On a work or managed computer,
+themselves** for that version — one detection, not a series of them. If security software instead stops
+the helper after it has started, LoadView gives up after two tries. On a work or managed computer,
 ask your IT department before switching the accurate CPU temperature or TOP NET on.
 
 **Verify integrity:** compare your download's hash with the release asset —
@@ -277,11 +278,14 @@ a setup like this as an attack. What the setup does:
   permissions set in the same step; `schtasks.exe` is never run. Nothing is set up while a DLL, a
   `.config` or a `.local` sits next to `LoadView.exe` (Windows could load it into the elevated setup):
   keep `LoadView.exe` in a folder of its own.
-- LoadView starts the helper through the task **at most twice a session**, and never again by itself once
-  the antivirus has refused it (until you click *Try again* — in Settings or the menu — or LoadView is
-  updated). Sleep and hibernation do not count as the overlay being gone: the helper measures only the
-  time the computer is awake. (Up to 4.1.2 a resume from a long hibernation made the helper quit and
-  LoadView start it again every 15 s, which Defender took for an attack.)
+- LoadView never starts the helper over and over: **at most two starts that do not work out**, then it
+  stops and says so (a helper that ran for five minutes and stopped later — Modern Standby can end it —
+  may be started again). Once the antivirus has refused it, **no more starts at all** for that version,
+  until you click *Try again* — in Settings or the menu — or LoadView is updated. Sleep and hibernation
+  do not count as the overlay being gone: the helper measures only the time the computer is awake, and
+  the overlay's heartbeat keeps its own 3-second pace whatever the refresh interval. (Up to 4.1.2 a
+  resume from a long hibernation made the helper quit and LoadView start it again every 15 s, which
+  Defender took for an attack.)
 - The reader hands the CPU package temperature to the overlay through **shared memory** that only it
   (SYSTEM) can write and signed-in users can only read; a standard user cannot even create a block of that
   name, so nobody can put one there first. Up to 3.4.0 this went through small files in

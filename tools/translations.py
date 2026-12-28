@@ -880,12 +880,12 @@ T = {
   "Der Helfer konnte nicht starten – vermutlich blockiert ihn Ihr Virenschutz.",
   "L'assistant n'a pas pu démarrer – probablement bloqué par votre antivirus.",
   "L'assistente non è riuscito ad avviarsi: probabilmente lo blocca l'antivirus."),
-"The helper could not start.": (
-  "Pomocník se nespustil.",
-  "El asistente no pudo iniciarse.",
-  "Der Helfer konnte nicht starten.",
-  "L'assistant n'a pas pu démarrer.",
-  "L'assistente non è riuscito ad avviarsi."),
+"The helper is not running.": (
+  "Pomocník neběží.",
+  "El asistente no se está ejecutando.",
+  "Der Helfer läuft nicht.",
+  "L'assistant ne fonctionne pas.",
+  "L'assistente non è in esecuzione."),
 "The setup stopped: {0} already exists, and LoadView did not make it. Delete that folder as an administrator, then try again.": (
   "Nastavení se zastavilo: {0} už existuje a nevytvořil ji LoadView. Smažte tuto složku jako správce a zkuste to znovu.",
   "La configuración se detuvo: {0} ya existe y no la creó LoadView. Elimina esa carpeta como administrador y vuelve a intentarlo.",

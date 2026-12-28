@@ -191,8 +191,7 @@ namespace LoadView
         // folder is known to be safe to write.
         public static bool IsAdminOnly(string path, StringBuilder notes)
         {
-            if (IsReparsePointQuiet(path, notes)) { Say(notes, "acl: " + path + " is a reparse point"); return false; }
-            RawSecurityDescriptor sd = Read(path, notes);
+            RawSecurityDescriptor sd = ReadFolder(path, notes);
             return sd != null && CheckAdminOnly(sd, path, notes);
         }
 
@@ -227,8 +226,7 @@ namespace LoadView
         // subfolders. The in\ LoadView 4.1.2 and older made (Users: Modify on everything) fails this.
         public static bool IsInFolder(string path, StringBuilder notes)
         {
-            if (IsReparsePointQuiet(path, notes)) { Say(notes, "acl: " + path + " is a reparse point"); return false; }
-            RawSecurityDescriptor sd = Read(path, notes);
+            RawSecurityDescriptor sd = ReadFolder(path, notes);
             return sd != null && CheckInFolder(sd, path, notes);
         }
 
@@ -288,13 +286,43 @@ namespace LoadView
             return ace.AceType.ToString();
         }
 
-        // The raw security descriptor (owner and DACL) as Windows keeps it; null on any failure.
-        private static RawSecurityDescriptor Read(string path, StringBuilder notes)
+        // A folder's owner and DACL, read through one handle opened on the name itself - a junction or
+        // symbolic link is opened as itself, and refused - so what is judged is the object the name
+        // stood for at that moment. (Looking at its attributes and then at its permissions by path,
+        // two lookups, let a folder be swapped for a junction in between: C:\ProgramData\LoadView sits
+        // where every user may make and rename entries of their own.) A folder that passes is owned by
+        // administrators and no user may delete or rename it, so its name keeps leading to it. Null for
+        // anything that is not a plain folder, and on any failure.
+        private static RawSecurityDescriptor ReadFolder(string path, StringBuilder notes)
         {
             try
             {
-                byte[] sd = FileSecurity(path);
-                return new RawSecurityDescriptor(sd, 0);
+                using (SafeFileHandle h = CreateFile(path, ReadControl | FileReadAttributes, ShareAll, IntPtr.Zero,
+                    OpenExisting, FlagOpenReparsePoint | FlagBackupSemantics, IntPtr.Zero))
+                {
+                    if (h.IsInvalid)
+                    {
+                        int e = Marshal.GetLastWin32Error();
+                        if (e != 2 && e != 3) Say(notes, "acl check " + path + ": cannot open it (error " + e + ")");
+                        return null;
+                    }
+                    ByHandleInfo info;
+                    if (!GetFileInformationByHandle(h, out info))
+                    { Say(notes, "acl check " + path + ": unreadable (error " + Marshal.GetLastWin32Error() + ")"); return null; }
+                    if ((info.Attributes & AttrReparsePoint) != 0) { Say(notes, "acl: " + path + " is a reparse point"); return null; }
+                    if ((info.Attributes & AttrDirectory) == 0) { Say(notes, "acl: " + path + " is not a folder"); return null; }
+                    IntPtr owner, dacl, sd;
+                    int rc = GetSecurityInfo(h, SeFileObject, OwnerSecurityInformation | DaclSecurityInformation,
+                        out owner, IntPtr.Zero, out dacl, IntPtr.Zero, out sd);
+                    if (rc != 0) { Say(notes, "acl check " + path + " failed (error " + rc + ")"); return null; }
+                    try
+                    {
+                        byte[] buf = new byte[GetSecurityDescriptorLength(sd)];
+                        Marshal.Copy(sd, buf, 0, buf.Length);
+                        return new RawSecurityDescriptor(buf, 0);
+                    }
+                    finally { LocalFree(sd); }
+                }
             }
             catch (Exception ex)
             {
@@ -303,21 +331,19 @@ namespace LoadView
             }
         }
 
-        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "GetFileSecurityW")]
-        private static extern bool GetFileSecurity(string path, int what, byte[] sd, int length, out int needed);
+        [DllImport("advapi32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int GetSecurityInfo(SafeFileHandle handle, int objectType, int securityInfo,
+            out IntPtr owner, IntPtr group, out IntPtr dacl, IntPtr sacl, out IntPtr securityDescriptor);
+        [DllImport("advapi32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int GetSecurityDescriptorLength(IntPtr securityDescriptor);
+        [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr LocalFree(IntPtr p);
 
-        private const int OwnerSecurityInformation = 1, DaclSecurityInformation = 4;
-
-        private static byte[] FileSecurity(string path)
-        {
-            int needed;
-            GetFileSecurity(path, OwnerSecurityInformation | DaclSecurityInformation, null, 0, out needed);
-            if (needed <= 0) throw new Win32Exception(Marshal.GetLastWin32Error());
-            byte[] buf = new byte[needed];
-            if (!GetFileSecurity(path, OwnerSecurityInformation | DaclSecurityInformation, buf, buf.Length, out needed))
-                throw new Win32Exception(Marshal.GetLastWin32Error());
-            return buf;
-        }
+        private const int OwnerSecurityInformation = 1, DaclSecurityInformation = 4, SeFileObject = 1;
+        private const uint ReadControl = 0x00020000;
 
         private static bool OwnerTrusted(RawSecurityDescriptor sd, string path, StringBuilder notes)
         {
@@ -342,15 +368,21 @@ namespace LoadView
         // ---- by handle: never following a link ----
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "CreateFileW")]
+
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern SafeFileHandle CreateFile(string path, uint access, uint share, IntPtr sa,
             uint disposition, uint flags, IntPtr template);
         [DllImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool GetFileInformationByHandle(SafeFileHandle h, out ByHandleInfo info);
         [DllImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool GetFileInformationByHandleEx(SafeFileHandle h, int infoClass, IntPtr buffer, int size);
         [DllImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool SetFileInformationByHandle(SafeFileHandle h, int infoClass, IntPtr buffer, int size);
         [DllImport("ntdll.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int NtCreateFile(out SafeFileHandle handle, uint access, ref ObjectAttributes attributes,
             out IoStatusBlock status, IntPtr allocationSize, uint fileAttributes, uint share, uint disposition,
             uint options, IntPtr eaBuffer, uint eaLength);
@@ -526,10 +558,14 @@ namespace LoadView
             {
                 if (depth >= MaxDepth) { Say(notes, shown + ": nested too deep, left"); return false; }
                 bool all = true;
-                foreach (string name in ListNames(h, shown, ref budget, notes))
+                foreach (KeyValuePair<string, uint> entry in ListNames(h, shown, ref budget, notes))
                 {
+                    string name = entry.Key;
+                    // Only a real folder is opened to be listed: on a file the same right is "read its
+                    // content", which its maker may deny administrators - delete needs no such thing.
+                    bool listIt = (entry.Value & AttrDirectory) != 0 && (entry.Value & AttrReparsePoint) == 0;
                     int status;
-                    using (SafeFileHandle child = OpenChild(h, name, out status))
+                    using (SafeFileHandle child = OpenChild(h, name, listIt, out status))
                     {
                         if (child == null)
                         {
@@ -548,10 +584,11 @@ namespace LoadView
             return false;
         }
 
-        // The names in a folder, by its handle (FILE_FULL_DIR_INFO entries), at most `budget` of them.
-        private static List<string> ListNames(SafeFileHandle dir, string shown, ref int budget, StringBuilder notes)
+        // The names in a folder and their attributes, by its handle (FILE_FULL_DIR_INFO entries), at
+        // most `budget` of them.
+        private static List<KeyValuePair<string, uint>> ListNames(SafeFileHandle dir, string shown, ref int budget, StringBuilder notes)
         {
-            List<string> names = new List<string>();
+            List<KeyValuePair<string, uint>> names = new List<KeyValuePair<string, uint>>();
             const int size = 64 * 1024;
             IntPtr buf = Marshal.AllocHGlobal(size);
             try
@@ -569,12 +606,13 @@ namespace LoadView
                     {
                         IntPtr entry = IntPtr.Add(buf, offset);
                         int next = Marshal.ReadInt32(entry, 0);
+                        uint attributes = (uint)Marshal.ReadInt32(entry, 56);
                         int nameBytes = Marshal.ReadInt32(entry, 60);
                         string name = Marshal.PtrToStringUni(IntPtr.Add(entry, 68), nameBytes / 2);
                         if (name != "." && name != "..")
                         {
                             if (--budget < 0) { Say(notes, shown + ": too many entries, the rest left"); return names; }
-                            names.Add(name);
+                            names.Add(new KeyValuePair<string, uint>(name, attributes));
                         }
                         if (next <= 0) break;
                         offset += next;
@@ -589,7 +627,7 @@ namespace LoadView
         // An entry of a folder, opened relative to the folder's handle, as itself (a link is not
         // followed), for deleting it and - if it is a folder - listing it. Null with the NTSTATUS on
         // failure.
-        private static SafeFileHandle OpenChild(SafeFileHandle parent, string name, out int status)
+        private static SafeFileHandle OpenChild(SafeFileHandle parent, string name, bool list, out int status)
         {
             status = 0;
             IntPtr text = Marshal.StringToHGlobalUni(name);
@@ -612,7 +650,7 @@ namespace LoadView
 
                 SafeFileHandle h;
                 IoStatusBlock io;
-                status = NtCreateFile(out h, Delete | FileReadAttributes | FileListDirectory | Synchronize, ref oa, out io,
+                status = NtCreateFile(out h, Delete | FileReadAttributes | Synchronize | (list ? FileListDirectory : 0), ref oa, out io,
                     IntPtr.Zero, 0, ShareAll, FileOpen, OptOpenReparsePoint | OptSynchronousIoNonAlert | OptOpenForBackupIntent,
                     IntPtr.Zero, 0);
                 if (status < 0 || h == null || h.IsInvalid)

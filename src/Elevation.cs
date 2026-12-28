@@ -16,6 +16,7 @@ namespace LoadView
     internal static class AwakeClock
     {
         [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool QueryUnbiasedInterruptTime(out ulong unbiasedTime);
 
         // Seconds of awake time since Windows started (the API counts 100 ns units).
@@ -92,8 +93,10 @@ namespace LoadView
     internal static class Elevation
     {
         [DllImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool SetDefaultDllDirectories(uint directoryFlags);
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool SetDllDirectory(string lpPathName);
 
         private const uint LoadLibrarySearchUserDirs = 0x00000400;

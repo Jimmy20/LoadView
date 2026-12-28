@@ -295,8 +295,8 @@ namespace LoadView
             d["The graph goes red at or above this value."] = "Le graphique passe au rouge à partir de cette valeur.";
             d["The graphics card is asleep. LoadView does not wake it just to read its temperature."] = "La carte graphique est en veille. LoadView ne la réveille pas juste pour relever sa température.";
             d["The helper could not start - probably blocked by your antivirus."] = "L'assistant n'a pas pu démarrer – probablement bloqué par votre antivirus.";
-            d["The helper could not start."] = "L'assistant n'a pas pu démarrer.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "L'assistant compte seulement les octets que chaque programme envoie et reçoit : ni adresses, ni contenu. Le désactiver l'arrête.";
+            d["The helper is not running."] = "L'assistant ne fonctionne pas.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "L'assistant compte seulement les octets que chaque programme envoie et reçoit : ni adresses, ni contenu, et rien n'est envoyé nulle part.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Langue du nom du jour. La date elle-même s'affiche toujours au format dd.MM.yyyy.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "Les deux couleurs du graphique réseau sont sur la page Graphiques, avec son échelle.";

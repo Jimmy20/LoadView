@@ -52,6 +52,10 @@ namespace LoadView
             // System32 alone for native DLLs loaded by name, before any assembly is loaded (Program.Main
             // did the same; this keeps it so whatever ran in between).
             Elevation.HardenDllSearch();
+            // Not a line - not even this one - into a log whose folders are not LoadView's own: a SYSTEM
+            // append there could be redirected (a removal that could not delete the task leaves it
+            // runnable while C:\ProgramData\LoadView may be made again by anybody). Nothing to do then.
+            if (!TempIpc.LogFoldersSafe()) return;
             TempIpc.HelperLog("helper start (running as " + CurrentIdentity() + ")");
 
             // Fail closed rather than trust that setup got the ACLs right: if a non-admin can write

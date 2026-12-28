@@ -26,7 +26,7 @@ namespace LoadView
     {
         None,
         Blocked,        // the antivirus would not let it start (remembered for this version)
-        Failed,         // the starts this session are used up and it is not running
+        Failed,         // the automatic starts are used up and it is not running (it did not start, or stopped)
         SetupRefused,   // the setup stopped: one of its folders exists and is not LoadView's own
         SetupFailed,    // the setup ran and did not finish (offline, say: see helper.log)
         Planted         // a DLL (or .config / .local) next to LoadView.exe: no elevated setup from there
@@ -36,11 +36,14 @@ namespace LoadView
     // 27 Dec 2026, when a helper that would not start was asked for again every 15 s, and every one of
     // those starts was a fresh Defender detection.
     //
-    // The rule: at most MaxAttempts automatic starts per overlay session, SpacingSec of awake time
+    // The rule: at most MaxAttempts automatic starts that do not work out, SpacingSec of awake time
     // apart, and none at all once the antivirus has refused one (which the overlay also remembers in
-    // settings.ini for this version, so later sessions do not try either). Only the user gives the
-    // budget back: Try again, switching a job on, a setting that needs a new helper, a completed setup.
-    // Every time here is awake time (AwakeClock), so neither sleep nor hibernation counts.
+    // settings.ini for this version, so later sessions do not try either). A start works out when the
+    // helper it started has been seen running for GoodRunSec: only then may a helper that stops later
+    // - Modern Standby can end it while it freezes the overlay - be started again by itself. Otherwise
+    // only the user gives the budget back: Try again, switching a job on, a setting that needs a new
+    // helper, a completed setup. Every time here is awake time (AwakeClock), so neither sleep nor
+    // hibernation counts.
     //
     // No clock, no I/O and no Task Scheduler of its own: the overlay feeds it what it sees and does what
     // it allows, so every path can be tested without starting anything.
@@ -55,6 +58,8 @@ namespace LoadView
         // The overlay looks once a tick (a second, ten at the slowest refresh): a gap much longer than
         // that means it was frozen itself (Modern Standby), and so was the helper - nobody was quiet.
         public const double FrozenSec = 15;
+        // Seen running this long after a start: that start worked, and the budget is whole again.
+        public const double GoodRunSec = 300;
 
         // What Task Scheduler records as the task's last result when the antivirus stops the start.
         public const int VirusInfected = unchecked((int)0x800700E1);   // ERROR_VIRUS_INFECTED
@@ -72,6 +77,7 @@ namespace LoadView
         private double _life;           // awake time of the last one
         private double _lastTick = -1;
         private double _nextProbe;
+        private double _runSince = -1;  // first sign of life since the last start (-1: none yet)
         private TaskStartResult _last = TaskStartResult.Pending;
 
         public int Attempts { get { return _attempts; } }
@@ -97,6 +103,7 @@ namespace LoadView
         public void Started(double now, bool accepted)
         {
             _attempts++;
+            _runSince = -1;
             _lastAttempt = now;
             _checks = 0;
             _checkPending = accepted;
@@ -132,6 +139,9 @@ namespace LoadView
         {
             _alive = true;
             _life = now;
+            if (_attempts == 0) return;
+            if (_runSince < 0) _runSince = now;
+            else if (now - _runSince >= GoodRunSec) _attempts = 0;   // it worked: the budget is whole again
         }
 
         // No sign of life for QuietSec (or none yet this session).
@@ -160,14 +170,14 @@ namespace LoadView
         }
 
         // The user's doing: a fresh budget for this session. An antivirus refusal stays unless
-        // clearBlock - Try again, or a setup the user has just run.
+        // clearBlock - Try again, or a setup the user has just run. A start still being checked keeps
+        // being checked: its verdict - a refusal included - still counts, and no new start goes out
+        // before it.
         public void Reset(bool clearBlock)
         {
             _attempts = 0;
-            _checkPending = false;
-            _checks = 0;
             _nextProbe = 0;
-            _last = TaskStartResult.Pending;
+            if (!_checkPending) _last = TaskStartResult.Pending;
             if (clearBlock) _blocked = false;
         }
 
@@ -190,7 +200,7 @@ namespace LoadView
             // still the task's last result until its next run is recorded.
             bool news = after.LastRun != before.LastRun || after.LastResult != before.LastResult;
             if (news && (after.LastResult == VirusInfected || after.LastResult == VirusDeleted)) return TaskStartResult.Blocked;
-            if (after.LastResult == TaskRunning) return TaskStartResult.Running;
+            if (news && after.LastResult == TaskRunning) return TaskStartResult.Running;
             if (after.State == StateQueued) return TaskStartResult.Pending;
             // Nothing recorded since the request: it has not got as far as a run yet.
             if (!news) return TaskStartResult.Pending;
@@ -238,7 +248,7 @@ namespace LoadView
                 case HelperTrouble.Blocked:
                     return Lang.T("The helper could not start - probably blocked by your antivirus.");
                 case HelperTrouble.Failed:
-                    return Lang.T("The helper could not start.");
+                    return Lang.T("The helper is not running.");
                 case HelperTrouble.SetupRefused:
                     return Lang.F("The setup stopped: {0} already exists, and LoadView did not make it. "
                         + "Delete that folder as an administrator, then try again.", Short(detail));

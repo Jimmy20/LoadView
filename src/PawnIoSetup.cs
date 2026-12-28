@@ -409,9 +409,15 @@ namespace LoadView
             bool clean = true;
             try
             {
-                if (SecureDir.IsAdminOnly(TempIpc.OutDir(), new StringBuilder())) TempIpc.HelperLog("remove: start");
+                if (TempIpc.LogFoldersSafe()) TempIpc.HelperLog("remove: start");
                 StopHelper(notes);
-                clean &= DeleteTask(notes);
+                // The task first, and nothing else unless it is gone: a SYSTEM task left behind must never
+                // run from a C:\ProgramData\LoadView that anybody could make again once it is deleted.
+                if (!DeleteTask(notes))
+                {
+                    if (TempIpc.LogFoldersSafe()) TempIpc.HelperLog("remove: the scheduled task could not be deleted -> folders left");
+                    return SetupFailed;
+                }
                 if (NetTrace.StopLeftover()) notes.Append("stopped the network trace session\n");
                 clean &= RemoveOurs(TempIpc.ProgDir(), notes);
                 clean &= RemoveOurs(TempIpc.SharedDir(), notes);
@@ -439,9 +445,10 @@ namespace LoadView
 
         // ---- setup steps ----
 
-        // Copy ourselves into the admin-only folder and let the task run *that* copy. The source is
-        // this process's own loaded image, which cannot be swapped while it is running, and never a
-        // path handed to us.
+        // Copy ourselves into the admin-only folder and let the task run *that* copy. The source is the
+        // file this process was started from, never a path handed to us. (A running exe can still be
+        // renamed and a new one put in its place by whoever may write its folder - which could equally
+        // have replaced it before the UAC prompt: keep LoadView.exe in a folder of your own.)
         private static bool StageBinary()
         {
             try
@@ -577,6 +584,7 @@ namespace LoadView
                           WtdDisableMd2Md4 = 0x2000;
         private const int CryptENoRevocationCheck = unchecked((int)0x80092012);
         private const int CryptERevocationOffline = unchecked((int)0x80092013);
+        private const int CertERevocationFailure = unchecked((int)0x800B010E);
 
         // Windows must call the signature valid AND the signer must be PawnIO's author.
         private static bool SignatureTrusted(string file)
@@ -585,7 +593,7 @@ namespace LoadView
             {
                 string subject, thumb;
                 int status = VerifySignature(file, true, out subject, out thumb);
-                if (status == CryptERevocationOffline || status == CryptENoRevocationCheck)
+                if (status == CryptERevocationOffline || status == CryptENoRevocationCheck || status == CertERevocationFailure)
                 {
                     // Behind a proxy that lets the download through but not the certificate checks.
                     // The exact bytes are pinned by the SHA-256 above already, which is what makes

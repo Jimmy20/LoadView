@@ -295,8 +295,8 @@ namespace LoadView
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
             d["The graphics card is asleep. LoadView does not wake it just to read its temperature."] = "Grafická karta spí. LoadView ji jen kvůli změření teploty nebudí.";
             d["The helper could not start - probably blocked by your antivirus."] = "Pomocník se nespustil – nejspíš ho blokuje antivirus.";
-            d["The helper could not start."] = "Pomocník se nespustil.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Pomocník počítá jen bajty, které který program odešle a přijme: žádné adresy, žádný obsah. Vypnutím se zastaví.";
+            d["The helper is not running."] = "Pomocník neběží.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Pomocník jen počítá bajty, které který program odešle a přijme: žádné adresy, žádný obsah a nic se nikam neodesílá.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Jazyk názvu dne v týdnu. Samotné datum se vždy zobrazuje jako dd.MM.yyyy.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "Dvě barvy grafu sítě jsou na stránce Grafy, spolu s jeho stupnicí.";

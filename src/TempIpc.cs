@@ -570,6 +570,8 @@ namespace LoadView
         // ---- heartbeat (the overlay writes to in\ while enabled; SYSTEM only looks at its metadata) ----
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "MoveFileExW")]
+
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool MoveFileEx(string from, string to, int flags);
         private const int MoveFileReplaceExisting = 1;
 
@@ -720,6 +722,15 @@ namespace LoadView
         // folders (SecureDir.Create), which keeps "the feature off touches nothing under
         // C:\ProgramData" a property of the code rather than of which log lines happen to be
         // reachable today.
+        // helper.log may be written with administrator or system rights: the ProgramData root and out\
+        // are LoadView's own (admin-owned, no user may write, rename or delete them - see
+        // SecureDir.IsAdminOnly, which judges each through one handle).
+        public static bool LogFoldersSafe()
+        {
+            StringBuilder quiet = new StringBuilder();
+            return SecureDir.IsAdminOnly(SharedDir(), quiet) && SecureDir.IsAdminOnly(OutDir(), quiet);
+        }
+
         public static void HelperLog(string msg)
         {
             string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
