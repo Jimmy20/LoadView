@@ -50,6 +50,10 @@ namespace LoadView
         private CheckBox _batteryLogi, _batteryVendors;
         private readonly Func<BatteryReading[]> _batteryReadings;
         private Label _fansEmptyHint, _fansNeedDriver;
+        // Rows that take room only while they say something (see Reflow), and where everything on
+        // their pages was put at build time.
+        private readonly List<FlexRow> _flexRows = new List<FlexRow>();
+        private readonly Dictionary<Control, int> _builtTop = new Dictionary<Control, int>();
         private CheckBox _checkUpdates, _tilesFill, _topNet;
         private bool _syncingTopNet;   // the TOP NET checkbox and its row under Sections follow each other
         // A newer release to show on a page of its own, first and selected (null: no such page).
@@ -206,7 +210,10 @@ namespace LoadView
             _host.Controls.Add(p);
             _panel = p;
             _y = 16;
+            int rows = _flexRows.Count;
             build();
+            // A page with a row that can fold away remembers where it put everything.
+            if (_flexRows.Count > rows) foreach (Control c in p.Controls) _builtTop[c] = c.Top;
             _pages.Add(p);
             _nav.Items.Add(Lang.T(name));
         }
@@ -717,6 +724,74 @@ namespace LoadView
             Hint("The helper counts only the bytes each program sends and receives: no addresses, no content. "
                 + "Off stops it.");
             if (_working.ShowTopNet) HelperTroubleRow();
+        }
+
+        // ---------- rows that fold away ----------
+        //
+        // A row that says something only some of the time - a remark that applies to one choice, the
+        // answer to a test - should not leave a gap while it says nothing. Such a row is built at its
+        // full height like any other, and Reflow then gives it the height of what it shows - none while
+        // it shows nothing - moving everything built below it on its page up or down by the
+        // difference. A page is built once per dialog (or language), so rows that change while it is
+        // open cannot be left to the build.
+        private sealed class FlexRow
+        {
+            public Label Label;
+            public Panel Page;
+            public int Top, Room;   // where it was built, and the room it was given there
+            public bool Shown;
+        }
+
+        private void Foldable(Label l, int top)
+        {
+            FlexRow r = new FlexRow();
+            r.Label = l; r.Page = _panel; r.Top = top; r.Room = _y - top;
+            _flexRows.Add(r);
+        }
+
+        private void ShowRow(Label l, bool shown)
+        {
+            foreach (FlexRow r in _flexRows) if (r.Label == l) r.Shown = shown;
+        }
+
+        private void Reflow()
+        {
+            if (_flexRows.Count == 0) return;
+            int line = TextRenderer.MeasureText("Ag", Font).Height;
+            Dictionary<FlexRow, int> change = new Dictionary<FlexRow, int>();
+            List<Panel> pages = new List<Panel>();
+            foreach (FlexRow r in _flexRows)
+            {
+                if (r.Label.IsDisposed || r.Page.IsDisposed) continue;
+                if (!pages.Contains(r.Page)) pages.Add(r.Page);
+                int used = 0;
+                if (r.Shown)
+                {
+                    // As Hint measures it: wrapped at the row's width, a line at least.
+                    int h = Math.Max(line, TextRenderer.MeasureText(r.Label.Text, r.Label.Font,
+                        new Size(r.Label.Width, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height);
+                    r.Label.Height = h + 2;
+                    used = Math.Max(26, h + 8);
+                }
+                r.Label.Visible = r.Shown;
+                change[r] = used - r.Room;
+            }
+            foreach (Panel page in pages)
+            {
+                page.SuspendLayout();
+                // Scrolled down, a control's Top counts from what is in view, not from the page's top.
+                int scroll = page.AutoScrollPosition.Y;
+                foreach (Control c in page.Controls)
+                {
+                    int built;
+                    if (!_builtTop.TryGetValue(c, out built)) continue;
+                    int shift = 0;
+                    foreach (KeyValuePair<FlexRow, int> d in change)
+                        if (d.Key.Page == page && d.Key.Top < built) shift += d.Value;
+                    if (c.Top != built + shift + scroll) c.Top = built + shift + scroll;
+                }
+                page.ResumeLayout(true);
+            }
         }
 
         // Why the helper is not running, and Try again - while it is in trouble as the page is built.
@@ -1378,6 +1453,8 @@ namespace LoadView
             foreach (Panel p in old) p.Dispose();
             _pages.Clear();
             _nav.Items.Clear();
+            _flexRows.Clear();
+            _builtTop.Clear();
             BuildAllPages();
             _suspend = false;
             _nav.SelectedIndex = (sel >= 0 && sel < _nav.Items.Count) ? sel : 0;
