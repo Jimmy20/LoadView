@@ -159,6 +159,32 @@ namespace LoadView
         private NumericUpDown _powerRest, _price;
         private TextBox _currency;
 
+        // The History page.
+        private CheckBox _historyOn, _historyClick;
+        private ComboBox _historyDays;
+        private CheckedListBox _historyItems;
+        private Label _historyFile, _historyStatus;
+        private Button _historyDelete;
+        private int _historyDaysBefore;   // as the dialog opened: fewer on OK is asked about first
+
+        // Set by the overlay: deletes the history, the part not written yet included (see
+        // HistoryRecorder.Delete), and says whether it could. Null in tests that do not set it.
+        internal Func<bool> HistoryDelete { get; set; }
+        // Set by the overlay: what is wrong with the history right now, or null (HistoryRecorder.Status). Set
+        // after the pages are built, so when there is something to say the pages are built again with it.
+        internal Func<string> HistoryStatus
+        {
+            get { return _historyStatusSource; }
+            set
+            {
+                _historyStatusSource = value;
+                if (value != null && value() != null && _pages.Count > 0) RebuildPages();
+            }
+        }
+        private Func<string> _historyStatusSource;
+        // Asks a yes/no question; a message box unless the checks put their own answer in.
+        internal Func<string, bool> Ask { get; set; }
+
         public Settings Result { get { return _working; } }
 
         public SettingsForm(Settings working, Action<Settings> preview)
@@ -185,6 +211,7 @@ namespace LoadView
             _meterNotesSource = meterNotes;
             _batteryReadings = batteries;
             _working = working;
+            _historyDaysBefore = working.HistoryDays;
             _preview = preview;
             _sensors = sensors;
             _meterStatus = meterStatus;
@@ -253,6 +280,7 @@ namespace LoadView
             AddPage("Sections", BuildSections);
             AddPage("Graphs", BuildGraphs);
             AddPage("Power", BuildPower);
+            AddPage("History", BuildHistory);   // the past of what the two pages before it set up
             AddPage("Clock & date", BuildClockDate);
             AddPage("Microphone & camera", BuildMicrophone, true);   // its section sits under the clock
             AddPage("Drives & processes", BuildDrivesProcesses);
@@ -876,6 +904,136 @@ namespace LoadView
                 + "PC - measured on battery, estimated on mains; without one the processor and graphics, on "
                 + "battery too. Charging is not counted. Kept in energy.ini next to the settings, so a restart "
                 + "does not lose it.", 3);
+        }
+
+        // What the history keeps, how long, and where it is - with the one way to get rid of it.
+        private void BuildHistory()
+        {
+            GroupHeader("History");
+            Hint("LoadView keeps a log of what the graphs show - each minute's average and peak, and which apps were "
+                + "busiest - so you can look back at what happened while you were not watching. Click a graph, or "
+                + "choose History... in the right-click menu.", 3);
+            _historyOn = AddCheck("Record history", _working.HistoryOn,
+                "Keep a history of the readings while LoadView runs. Unticked, nothing more is added; what is "
+                + "kept stays until you delete it.");
+            string[] days = new string[Settings.HistoryDayChoices.Length];
+            int sel = 0;
+            for (int i = 0; i < days.Length; i++)
+            {
+                days[i] = Lang.F("{0} days", Settings.HistoryDayChoices[i]);
+                if (Settings.HistoryDayChoices[i] == _working.HistoryDays) sel = i;
+            }
+            _historyDays = AddRawChoice("Keep", days, sel,
+                "How far back the history reaches. The last week is kept minute by minute, the rest in quarter "
+                + "hours. Shortening it deletes what is older, once you click OK.");
+            _historyClick = AddCheck("Open with a click", _working.HistoryClick,
+                "A click on a graph opens its history - also while the overlay is locked or docked, which only "
+                + "keeps it from moving. History... in the right-click menu always does.");
+            _historyOn.CheckedChanged += delegate { HistoryRowsEnabled(); };
+
+            GroupHeader("What is recorded");
+            _historyItems = new CheckedListBox();
+            _historyItems.BackColor = FieldBg;
+            _historyItems.ForeColor = Ink;
+            _historyItems.BorderStyle = BorderStyle.FixedSingle;
+            _historyItems.IntegralHeight = false;
+            _historyItems.CheckOnClick = true;
+            _panel.Controls.Add(_historyItems);   // first, so ItemHeight is measured in the page's font
+            foreach (string k in HistoryCh.AllItems)
+            {
+                int idx = _historyItems.Items.Add(new HistoryItem(k));
+                _historyItems.SetItemChecked(idx, _working.HistoryItems.Contains(k));
+            }
+            _historyItems.ItemCheck += delegate { BeginInvoke(new MethodInvoker(OnChanged)); };
+            _historyItems.SetBounds(LabelX, _y, 300, _historyItems.Items.Count * _historyItems.ItemHeight + 6);
+            Tip(_historyItems, "Only what is ticked is recorded from now on; what is already kept stays.");
+            _y += _historyItems.Height + 8;
+            Hint("Busiest apps: the name of the app that used the most CPU, memory and disk in each minute, kept as "
+                + "long as the rest of the history. Stored only on this PC, in your Windows profile; administrators "
+                + "of this PC can read it. Untick to keep only the numbers.", 3);
+            Hint("POWER is recorded while it is shown, on the overlay or the taskbar meter: otherwise it is not read "
+                + "at all.", 2);
+
+            GroupHeader("Stored");
+            _historyFile = RawHint(HistoryFileText(), 2);
+            _historyFile.ForeColor = Ink;
+            // Only when something is wrong: batches that keep failing, a clock set back.
+            string status = HistoryStatus != null ? HistoryStatus() : null;
+            if (status != null)
+            {
+                _historyStatus = RawHint(status, LinesFor(status));
+                _historyStatus.ForeColor = Theme.Alert;
+            }
+            Hint("Only on this PC; nothing is sent anywhere. Written every minute and when LoadView closes. While "
+                + "LoadView is closed or the PC is asleep there is nothing to record: the graph shows a gap.", 2);
+            _historyDelete = new Button();
+            _historyDelete.Text = Lang.T("Delete history");
+            _historyDelete.SetBounds(LabelX, _y, Math.Max(160, TextRenderer.MeasureText(_historyDelete.Text, Font).Width + 24), 30);
+            StyleButton(_historyDelete);
+            Tip(_historyDelete, "Deletes everything recorded so far, at once (Cancel does not bring it back).");
+            _historyDelete.Click += delegate { DeleteHistory(); };
+            _panel.Controls.Add(_historyDelete);
+            _y += 40;
+            HistoryRowsEnabled();
+        }
+
+        private void HistoryRowsEnabled()
+        {
+            if (_historyOn == null) return;
+            bool on = _historyOn.Checked;
+            _historyDays.Enabled = on;
+            _historyClick.Enabled = on;
+            _historyItems.Enabled = on;
+        }
+
+        // Where the history is and how much room it takes, said without the user's name in it.
+        private static string HistoryFileText()
+        {
+            string where = HistoryStore.DirOverride == null ? @"%LOCALAPPDATA%\LoadView\history.bin" : HistoryStore.DefaultPath();
+            long size = 0;
+            try { size = HistoryDisk.Current.Length(HistoryStore.DefaultPath()); }
+            catch { }
+            return size > 0
+                ? Lang.F("{0} - {1:0.0} MB", where, size / (1024.0 * 1024.0))
+                : Lang.F("{0} - not there yet: the first part is written a minute after LoadView starts.", where);
+        }
+
+        // OK with fewer days kept than before: what is older goes at the next write, so it is asked about
+        // first (with a history there to lose). No stays in the dialog.
+        private bool ShorterHistoryAgreed()
+        {
+            int now = _working.HistoryDays;
+            if (now >= _historyDaysBefore) return true;
+            if (!HistoryDisk.Current.Exists(HistoryStore.DefaultPath())) return true;
+            return AskYesNo(Lang.F("Keeping the history for {0} days instead of {1} deletes what is older than {0} days. Go ahead?",
+                now, _historyDaysBefore));
+        }
+
+        // A yes/no question about losing something, No the default.
+        private bool AskYesNo(string q)
+        {
+            if (Ask != null) return Ask(q);
+            return MessageBox.Show(this, q, "LoadView", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+        }
+
+        private void DeleteHistory()
+        {
+            if (HistoryDelete == null) return;
+            if (!AskYesNo(Lang.T("Delete the whole history? This cannot be undone."))) return;
+            bool ok = HistoryDelete();
+            if (_historyFile != null && !_historyFile.IsDisposed)
+            {
+                _historyFile.Text = ok ? HistoryFileText() : Lang.T("The history could not be deleted: another program has the file open.");
+                _historyFile.ForeColor = ok ? Ink : Theme.Alert;
+            }
+        }
+
+        private sealed class HistoryItem
+        {
+            public readonly string Key;
+            public HistoryItem(string key) { Key = key; }
+            public override string ToString() { return HistoryCh.DisplayName(Key); }
         }
 
         private Button GraphColor(int x, Color c)
@@ -2094,10 +2252,11 @@ namespace LoadView
                 + "The folder is remembered on this PC only, so it can be on a different drive on each.", 3);
             // In the options' own words, as the pages name them (see Settings.PerPcKeys).
             Hint("Stays on each PC, either way: where the window sits and its docks (Use on every display setup); which "
-                + "temperature, fan and battery tiles show; Accurate CPU temperature, Read chipset + fan sensors and Wake it "
-                + "to read it; Ask Logitech devices and Ask these devices; Rest of the PC (W); Period starts on day, Data "
-                + "limit and Count under Data usage; the taskbar meter's Which display and PING; Show public (WAN) IP, Show "
-                + "country, Show flag and Check for new versions; whether CONNECTION is on; and the sync folder itself.", 6);
+                + "temperature, fan and battery tiles show; Accurate CPU temperature, Read chipset + fan sensors and Wake it to "
+                + "read it; Ask Logitech devices and Ask these devices; AirPods and Beats; Rest of the PC (W); Period starts on "
+                + "day, Data limit and Count under Data usage; the taskbar meter's Which display and PING; Show public (WAN) "
+                + "IP, Show country, Show flag and Check for new versions; whether CONNECTION is on; on the History page Record "
+                + "history, Keep and What is recorded - and the history itself; and the sync folder itself.", 7);
         }
 
         private void SetSyncTick(bool on)
@@ -2334,7 +2493,13 @@ namespace LoadView
             ok.Text = Lang.T("OK");
             ok.SetBounds(0, 10, BtnW, BtnH);
             StyleButton(ok);
-            ok.Click += delegate { CommitToWorking(); Startup.SetEnabled(_startup.Checked); DialogResult = DialogResult.OK; };
+            ok.Click += delegate
+            {
+                CommitToWorking();
+                if (!ShorterHistoryAgreed()) return;
+                Startup.SetEnabled(_startup.Checked);
+                DialogResult = DialogResult.OK;
+            };
             bottom.Controls.Add(ok);
             _ok = ok;
 
@@ -2548,6 +2713,14 @@ namespace LoadView
             _working.PowerCostHour = _costHour.Checked;
             _working.PowerCostDay = _costDay.Checked;
             _working.PowerCostMonth = _costMonth.Checked;
+
+            _working.HistoryOn = _historyOn.Checked;
+            _working.HistoryDays = Settings.HistoryDayChoices[Math.Max(0, _historyDays.SelectedIndex)];
+            _working.HistoryClick = _historyClick.Checked;
+            List<string> kept = new List<string>();
+            for (int i = 0; i < _historyItems.Items.Count; i++)
+                if (_historyItems.GetItemChecked(i)) kept.Add(((HistoryItem)_historyItems.Items[i]).Key);
+            _working.HistoryItems = kept;
 
             _working.NetUnitBytes = (_netUnit.SelectedIndex == 0);
             _working.NetDownColor = _netDownColor.BackColor;

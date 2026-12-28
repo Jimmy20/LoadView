@@ -68,6 +68,10 @@ This produces `bin\LoadView.exe`.
   fold it down to one line and ▸ to unfold it. A folded graph keeps its value with a small pie of it
   (the network graph shows a tiny line of the last minute instead); a folded TOP list shows its busiest
   process. Graphs keep recording while folded, and LoadView remembers what is folded.
+- **Click a graph** (or right-click → *History…*) for its **history**: the last hour, day, week or month as a
+  graph — average and peak, which apps were busiest, drag to zoom in, ◀ ▶ for the day before, *Copy* and
+  *Save as CSV…*. Kept on this PC only, in `%LOCALAPPDATA%\LoadView\history.bin` (about a megabyte with 30
+  days); a gap means LoadView was not running or the PC was asleep.
 
 All settings are stored in `%APPDATA%\LoadView\settings.ini` (delete it to reset to defaults).
 
@@ -95,6 +99,9 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
 - **Power** — where the POWER graph's watts come from (processor, graphics card, the battery on a
   laptop), and the optional **running cost**: price per kWh, currency, an estimate for the rest of the PC
   (with typical values), and which figures to show (per hour, today, this month).
+- **History** — record it or not (on by default), keep 7, 30 or 90 days, whether a click on a graph opens
+  it, which readings are recorded (the busiest apps' names can be left out on their own), and **Delete
+  history**.
 - **Clock & date** — show-seconds; size + colour for clock/date/weekday; **bold** toggles for
   date and weekday; the weekday's language.
 - **Microphone & camera** — the section that shows who uses them (off by default), the mute always
@@ -161,6 +168,9 @@ About shows the version and changelog.
 - the internet connections LoadView may make there: *Show public (WAN) IP*, *Show country*, *Show flag*,
   *Check for new versions*, and whether the **Connection** section is on (it pings) — what you allowed at home
   is no answer for a work PC, and another PC's settings never make this one start pinging;
+- on the History page *Record history*, *Keep* and *What is recorded* — and the history itself, which never
+  leaves the PC it was recorded on (whether a PC keeps one, with the busiest apps' names in it, is that PC's
+  own choice, and fewer days kept delete older history only after that PC's own OK);
 - the sync folder itself.
 
 Settings shows the same list under *Keep in sync through a folder*. LoadView itself sends nothing anywhere: it
@@ -648,7 +658,10 @@ internet target you set — 1.1.1.1, Cloudflare's public DNS, unless you change 
 name you enter is looked up with your normal DNS. The microphone and camera section asks Windows' audio
 engine which apps take a microphone's sound and Windows' camera service (Media Foundation) which apps stream
 from a camera, and reads Windows' own record of their users where Windows still keeps it; nothing is
-recorded or sent. Drive health, power and notifications are read and shown on the PC only. The sync folder
+recorded or sent. Drive health, power and notifications are read and shown on the PC only. The history
+(*Settings → History*) is a file in your Windows profile, `%LOCALAPPDATA%\LoadView\history.bin`, that is never
+sent anywhere; with *Busiest apps (names)* ticked it holds the names of the apps that were busiest, which
+administrators of the PC can read, and *Delete history* removes it. The sync folder
 (off by default) is one file that LoadView reads and writes in the folder you choose; moving it between PCs
 is your cloud client's job.
 

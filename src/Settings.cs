@@ -370,6 +370,21 @@ namespace LoadView
         public bool MicIgnoreAlways = true;
         public string MicIgnore = "";
 
+        // History (see HistoryRecorder): what the graphs showed, kept on this PC so a click on a graph can
+        // show what happened while nobody was looking. On by default, because a history switched on only
+        // once something has happened is empty exactly when it is wanted; it reads nothing new, costs a
+        // few microseconds a tick and a small write every minute, and stays in a file of
+        // about a megabyte in %LOCALAPPDATA%. 30 days answer "since when?"; the busiest apps are part of
+        // it ("procs") and can be left out on their own. HistoryItems works like MeterItems: an empty
+        // list is a real choice. HistoryClick: a click on a graph opens it (the menu always can). All but
+        // HistoryClick stay on each PC when settings go to another (see PerPcKeys).
+        public const int DefaultHistoryDays = 30;
+        public static readonly int[] HistoryDayChoices = { 7, 30, 90 };
+        public bool HistoryOn = true;
+        public int HistoryDays = DefaultHistoryDays;
+        public List<string> HistoryItems = new List<string>(HistoryCh.AllItems);
+        public bool HistoryClick = true;
+
         // section visibility
         public bool ShowClock = true;
         public bool ShowCpu = true;
@@ -428,6 +443,7 @@ namespace LoadView
             s.Docks = new Dictionary<string, DockChoice>(Docks);
             s.MeterItems = new List<string>(MeterItems);
             s.Collapsed = new List<string>(Collapsed);
+            s.HistoryItems = new List<string>(HistoryItems);
             return s;
         }
 
@@ -792,6 +808,11 @@ namespace LoadView
             s.MicIgnoreAlways = GetBool(kv, "micignorealways", s.MicIgnoreAlways);
             s.MicIgnore = CleanList(GetString(kv, "micignore", s.MicIgnore));
 
+            s.HistoryOn = GetBool(kv, "history", s.HistoryOn);
+            s.HistoryDays = HistoryDaysFor(GetInt(kv, "historydays", s.HistoryDays));
+            s.HistoryItems = HistoryList(GetString(kv, "historyitems", null));
+            s.HistoryClick = GetBool(kv, "historyclick", s.HistoryClick);
+
             foreach (string key in AllSections)
                 s.SetShow(key, GetBool(kv, "show_" + key, s.GetShow(key)));
             // A file written before POWER existed: the overlay was arranged without it (see ShowPower).
@@ -1132,6 +1153,11 @@ namespace LoadView
             l.Add("micignorealways=" + B(MicIgnoreAlways));
             l.Add("micignore=" + CleanList(MicIgnore));
 
+            l.Add("history=" + B(HistoryOn));
+            l.Add("historydays=" + HistoryDays.ToString(CultureInfo.InvariantCulture));
+            l.Add("historyitems=" + string.Join(",", HistoryItems.ToArray()));
+            l.Add("historyclick=" + B(HistoryClick));
+
             foreach (string key in AllSections)
                 l.Add("show_" + key + "=" + B(GetShow(key)));
 
@@ -1165,13 +1191,18 @@ namespace LoadView
         //  - the data plan this PC's connections are on (see DataUsage): the day its period starts, its
         //    limit and whether only metered connections count. A desktop on a home line and a laptop on a
         //    phone's hotspot are on different plans; the DATA section's look (what it lists, its text) travels.
+        //  - this PC's history (see HistoryRecorder), which never leaves it: whether it is kept, what goes into
+        //    it - the busiest apps' names, readable by this PC's administrators, a work PC's say - and for how
+        //    long. Fewer days delete what is older, which is asked about on OK here, never done by a file
+        //    from elsewhere. A click opening it is a preference like any other and travels.
         internal static readonly string[] PerPcKeys =
         {
             "meterdisplay", "temptiles", "fantiles", "batterytiles", "widesensors", "accuratecputempdriver",
             "readsleepinggpu", "batterylogitech", "batteryvendors", "powerrestw",
             "externalip", "showwancountry", "showwanflag", "checkupdates", "dockeverywhere", "dockall",
             "show_" + SecConn,
-            "datastartday", "datacapgb", "datameteredonly"
+            "datastartday", "datacapgb", "datameteredonly",
+            "history", "historydays", "historyitems"
         };
 
         private static HashSet<string> _portable;
@@ -1410,6 +1441,26 @@ namespace LoadView
                 if (n.Length > 0 && !seen) names.Add(n);
             }
             return string.Join(", ", names.ToArray());
+        }
+
+        // What the history records, like MeterList: known items once each, no key at all = everything.
+        private static List<string> HistoryList(string raw)
+        {
+            if (raw == null) return new List<string>(HistoryCh.AllItems);
+            List<string> list = new List<string>();
+            foreach (string part in raw.Split(','))
+            {
+                string k = part.Trim().ToLowerInvariant();
+                if (Array.IndexOf(HistoryCh.AllItems, k) >= 0 && !list.Contains(k)) list.Add(k);
+            }
+            return list;
+        }
+
+        // The days kept are one of the three Settings offers; a hand-edited number gets the next one up.
+        public static int HistoryDaysFor(int days)
+        {
+            foreach (int d in HistoryDayChoices) if (days <= d) return d;
+            return HistoryDayChoices[HistoryDayChoices.Length - 1];
         }
 
         // Comma-separated ini value -> list, trimmed, empties dropped. Used for the tile selection.

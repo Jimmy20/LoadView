@@ -187,6 +187,21 @@ namespace LoadView
         // The CPU's throttling state behind the "limited" badge (see CpuThrottleTracker).
         private readonly CpuThrottleTracker _throttle = new CpuThrottleTracker();
 
+        // History (see HistoryRecorder): fed every tick from what the tick has read, shown in a window of
+        // its own (see HistoryForm) - one at a time. The temperatures are taken from the sensors every few
+        // seconds, as they move no faster.
+        private readonly HistoryRecorder _history = new HistoryRecorder(HistoryStore.DefaultPath());
+        private readonly double[] _historyValues = new double[HistoryCh.Count];
+        private DateTime _historyTempsUtc = DateTime.MinValue;
+        private double _historyCpuC = double.NaN, _historyGpuC = double.NaN, _historyDiskC = double.NaN;
+        private HistoryForm _historyForm;
+        private string _historyKey = Settings.SecCpu;   // the reading the window last showed
+        private ToolStripMenuItem _historyItem, _trayHistoryItem;
+        // A left press, for telling a click on a graph (its history) from a drag of the overlay.
+        private Control _pressed;
+        private Point _pressAt;
+        private int _pressTick;
+
         // For anything that wants to react to the CPU being held back, not just draw a badge (a
         // notification rule, say). Only kept up to date while WantLimit() says it is read: such a rule
         // has to be added there.
@@ -375,6 +390,9 @@ namespace LoadView
             _helperItem = MenuItem(_menu.Items, "Try starting the helper again", delegate { TryHelperAgain(); });
             _menu.Opening += delegate { _helperItem.Visible = HelperLink.Trouble != HelperTrouble.None; };
             _resetItem = MenuItem(_menu.Items, "Reset position", delegate { ResetPosition(); });
+            // On a graph, its own history; anywhere else the one shown last.
+            _historyItem = MenuItem(_menu.Items, "History...", delegate { OpenHistory(GraphKey(_menu.SourceControl)); });
+            _menu.Opening += delegate { _historyItem.Visible = HistoryOffered(); };
             MenuItem(_menu.Items, "Settings...", delegate { OpenSettings(); });
             MenuItem(_menu.Items, "Contact me", delegate { OpenContact(); });
             MenuItem(_menu.Items, "About", delegate { OpenAbout(); });
@@ -406,6 +424,8 @@ namespace LoadView
             _trayHelperItem = MenuItem(tm.Items, "Try starting the helper again", delegate { TryHelperAgain(); });
             tm.Opening += delegate { _trayHelperItem.Visible = HelperLink.Trouble != HelperTrouble.None; };
             _trayResetItem = MenuItem(tm.Items, "Reset position", delegate { ResetPosition(); });
+            _trayHistoryItem = MenuItem(tm.Items, "History...", delegate { OpenHistory(null); });
+            tm.Opening += delegate { _trayHistoryItem.Visible = HistoryOffered(); };
             MenuItem(tm.Items, "Settings...", delegate { OpenSettings(); });
             MenuItem(tm.Items, "Contact me", delegate { OpenContact(); });
             MenuItem(tm.Items, "About", delegate { OpenAbout(); });
@@ -487,9 +507,13 @@ namespace LoadView
 
         private void DragDown(object sender, MouseEventArgs e)
         {
-            if (_settings.Locked || Docked) return;   // a docked overlay does not move
             Fold fold = FoldOf(sender);
-            if (fold != null && fold.OverChevron(e.Location)) return;   // a click on the fold chevron
+            bool chevron = fold != null && fold.OverChevron(e.Location);   // a click on the fold chevron
+            // Kept for DragUp, which tells a click from a drag - locked or docked as well, where nothing moves.
+            _pressed = e.Button == MouseButtons.Left && !chevron ? sender as Control : null;
+            _pressAt = Control.MousePosition;
+            _pressTick = Environment.TickCount;
+            if (_settings.Locked || Docked || chevron) return;   // a docked overlay does not move
             if (sender == _micPanel && _micPanel.OverMute(e.Location)) return;   // a click that mutes
             if (e.Button == MouseButtons.Left)
             {
@@ -514,6 +538,22 @@ namespace LoadView
                 _dragging = false;
                 SaveSettings();
             }
+            // A short press that came up where it went down was a click: on a graph, its history. Measured on
+            // the screen, as a drag carries the panel along with the mouse.
+            Control pressed = _pressed;
+            _pressed = null;
+            if (e.Button == MouseButtons.Left && pressed != null && pressed == sender
+                && IsClick(_pressAt, Control.MousePosition, unchecked(Environment.TickCount - _pressTick)))
+                GraphClicked(pressed);
+        }
+
+        // Within the system's drag distance either way, and no longer than its double-click time: anything
+        // more is a drag, or a press held while deciding - not a click.
+        internal static bool IsClick(Point down, Point up, int heldMs)
+        {
+            Size d = SystemInformation.DragSize;
+            return heldMs >= 0 && heldMs <= SystemInformation.DoubleClickTime
+                && Math.Abs(up.X - down.X) <= Math.Max(2, d.Width) && Math.Abs(up.Y - down.Y) <= Math.Max(2, d.Height);
         }
 
         // ---------- commands ----------
@@ -539,6 +579,8 @@ namespace LoadView
                     _openSettings = f;
                     f.TestNotification = _notifier.ShowTest;
                     f.ShowOutages = ShowOutageLog;
+                    f.HistoryDelete = _history.Delete;
+                    f.HistoryStatus = _history.Status;
                     if (f.ShowDialog(this) == DialogResult.OK)
                     {
                         PreviewSettings(f.Result);
@@ -557,6 +599,8 @@ namespace LoadView
             // whatever the dialog left in place (an OK has just saved it already).
             if (_helperStateUnsaved) { _helperStateUnsaved = false; SaveSettings(); }
             if (_sync != null) _sync.LookSoon();   // another PC's change that waited for the dialog
+            // The days kept were left as they were while the dialog was open (see ApplyHistory): now they count.
+            ApplyHistory();
             if (staged != null && ApplyUpdate(staged)) return;
             ApplyOverlayVisibility();   // "Hide the overlay window" waits for the dialog to close
             if (_helperEngaged && NeedsSetup()) PromptAndSetup();   // so does asking for a setup
@@ -912,6 +956,7 @@ namespace LoadView
 
             ApplyTheme();
             ApplyMeter();   // after the theme: the strip takes its colours from it
+            ApplyHistory();
             Opacity = ClampOpacity(_settings.Opacity);
             TopMost = _settings.AlwaysOnTop;
             Log.Enabled = _settings.DebugLog;
@@ -2026,8 +2071,10 @@ namespace LoadView
             }
             else if (m.Msg == WM_POWERBROADCAST && m.WParam.ToInt64() == PBT_APMSUSPEND)
             {
-                // Going to sleep, which may end in a flat battery: the day's energy so far goes to disk.
+                // Going to sleep, which may end in a flat battery: the day's energy so far goes to disk, and
+                // the history up to this moment (the sleep itself is a gap).
                 if (_ledger != null) _ledger.Save(DateTime.UtcNow);
+                _history.Flush(DateTime.UtcNow, true);
             }
             else if (m.Msg == WM_SETTINGCHANGE)
             {
@@ -2073,6 +2120,8 @@ namespace LoadView
             // with it running, so nothing goes unseen until its next start (see DataUsage.Activate).
             if (e.CloseReason == CloseReason.WindowsShutDown) _data.SessionEnding();
             else _data.Save();
+            _history.Flush(DateTime.UtcNow, true);   // closing, or Windows shutting down
+            _history.Close();
             ReleaseScreen();
             if (_helperEngaged) TempIpc.ClearHeartbeat(); // let the elevated helper exit (and its trace stop)
             if (_tray != null) _tray.Visible = false;
@@ -2094,6 +2143,7 @@ namespace LoadView
                 if (_setupProc != null) { _setupProc.Dispose(); _setupProc = null; }
                 if (_sampler != null) _sampler.Dispose();
                 if (_procs != null) _procs.Dispose();
+                if (_history != null) _history.Close();
                 _tips.Dispose();
                 if (_sysinfo != null) _sysinfo.Dispose();
                 if (_batteries != null) _batteries.Dispose();
@@ -2680,6 +2730,7 @@ namespace LoadView
             DateTime nowUtc = DateTime.UtcNow;
             FeedThrottle(s, nowUtc);
             _notifier.Tick(_settings, nowUtc, _readNotify);
+            FeedHistory(s, nowUtc);
 
             _footer.DateText = now.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             _footer.DayText = Capitalize(now.ToString("dddd", Lang.DayCulture(_settings.DayLanguage)));
@@ -3054,6 +3105,121 @@ namespace LoadView
                 _powerShown = shown;
                 if (_settings.ShowPower) DoLayout();
             }
+        }
+
+        // ---------- history ----------
+
+        // While the Settings dialog is open, the days kept stay as they were: fewer days make the file
+        // smaller at the next batch, which deletes what is older - and Cancel could not bring that back. They
+        // are applied once the dialog has closed with OK (OpenSettings calls this again then).
+        private void ApplyHistory()
+        {
+            if (_history == null) return;
+            int days = _inSettings ? _history.Days : _settings.HistoryDays;
+            _history.Configure(_settings.HistoryOn, days, _settings.HistoryItems, DateTime.UtcNow);
+            if (!_history.Wants(HistoryCh.ItemTemps)) _historyCpuC = _historyGpuC = _historyDiskC = double.NaN;
+            _historyTempsUtc = DateTime.MinValue;
+            // A hand over the graphs while a click opens their history.
+            Cursor hand = _settings.HistoryOn && _settings.HistoryClick ? Cursors.Hand : Cursors.Default;
+            foreach (string k in Settings.GraphSections)
+            {
+                Control c = PanelFor(k);
+                if (c != null) c.Cursor = hand;
+            }
+            if (_historyForm != null && !_historyForm.IsDisposed) _historyForm.ApplySettings(_settings);
+        }
+
+        // History... in the menus: while recording, and while there is a history to look at.
+        private bool HistoryOffered()
+        {
+            return _settings.HistoryOn || _history.FileSize() > 0;
+        }
+
+        // What this tick has read, for the history: nothing is read for it alone. POWER only while the
+        // section or the meter reads it, and as the graph shows it; the busiest apps from the lists'
+        // sampler, which runs anyway. An open history window follows.
+        private void FeedHistory(MetricsSnapshot s, DateTime utc)
+        {
+            if (_history == null) return;
+            if (_settings.HistoryOn)
+            {
+                double[] v = _historyValues;
+                v[HistoryCh.Cpu] = s.CpuValid ? s.CpuPercent : double.NaN;
+                v[HistoryCh.Gpu] = s.GpuValid ? s.GpuPercent : double.NaN;
+                v[HistoryCh.Mem] = s.RamValid ? s.RamPercent : double.NaN;
+                v[HistoryCh.DiskPct] = s.DiskValid ? s.DiskPercent : double.NaN;
+                v[HistoryCh.DiskRead] = s.DiskValid ? s.DiskReadBps : double.NaN;
+                v[HistoryCh.DiskWrite] = s.DiskValid ? s.DiskWriteBps : double.NaN;
+                v[HistoryCh.NetDown] = s.NetValid ? s.NetDownBps : double.NaN;
+                v[HistoryCh.NetUp] = s.NetValid ? s.NetUpBps : double.NaN;
+                v[HistoryCh.Power] = _powerNow.Valid ? _powerNow.TotalW : double.NaN;
+                if (_history.Wants(HistoryCh.ItemTemps)) HistoryTemps(utc);
+                v[HistoryCh.CpuTemp] = _historyCpuC;
+                v[HistoryCh.GpuTemp] = _historyGpuC;
+                v[HistoryCh.DiskTemp] = _historyDiskC;
+                bool procs = _history.Wants(HistoryCh.ItemProcs);
+                _history.Add(utc, _timer.Interval / 1000.0, v, procs ? _procs.TopCpu() : null,
+                    procs ? _procs.TopRam() : null, procs ? _procs.TopDisk() : null, HistoryCh.PowerKindOf(_powerNow.Kind));
+                _history.FlushIfDue(utc);
+            }
+            if (_historyForm != null && !_historyForm.IsDisposed) _historyForm.LiveTick(utc);
+        }
+
+        // The CPU, the hottest GPU and the hottest disk, from the readings the tiles use - every five
+        // seconds, as they change only every three. A sleeping GPU has no reading, and no history then.
+        private void HistoryTemps(DateTime utc)
+        {
+            double since = (utc - _historyTempsUtc).TotalSeconds;
+            if (since >= 0 && since < 5) return;
+            _historyTempsUtc = utc;
+            _historyCpuC = _historyGpuC = _historyDiskC = double.NaN;
+            foreach (SensorReading r in _sampler.Sensors())
+            {
+                if (r.Kind != SensorKind.Temperature || r.IsAsleep) continue;
+                switch (r.Class)
+                {
+                    case SensorClass.Cpu: _historyCpuC = Hotter(_historyCpuC, r.Value); break;
+                    case SensorClass.Gpu: _historyGpuC = Hotter(_historyGpuC, r.Value); break;
+                    case SensorClass.Disk: _historyDiskC = Hotter(_historyDiskC, r.Value); break;
+                }
+            }
+        }
+
+        private static double Hotter(double was, double c) { return double.IsNaN(was) || c > was ? c : was; }
+
+        // A click on a graph: its history, if history is on and a click is what opens it.
+        private void GraphClicked(Control c)
+        {
+            if (!_settings.HistoryOn || !_settings.HistoryClick) return;
+            string key = GraphKey(c);
+            if (key != null) OpenHistory(key);
+        }
+
+        // The section key of a graph panel; null for anything else.
+        private string GraphKey(Control c)
+        {
+            if (c == null) return null;
+            foreach (string k in Settings.GraphSections) if (PanelFor(k) == c) return k;
+            return null;
+        }
+
+        // The history window for a reading (null: the one shown last), or the open one brought forward.
+        private void OpenHistory(string key)
+        {
+            if (IsDisposed || _closing) return;
+            if (key != null) _historyKey = key;
+            if (_historyForm != null && !_historyForm.IsDisposed)
+            {
+                if (key != null) _historyForm.ShowView(key);
+                _historyForm.Activate();
+                return;
+            }
+            HistoryForm f = new HistoryForm(_history, _settings, null);
+            f.FormClosed += delegate { if (_historyForm == f) _historyForm = null; };
+            f.PlaceNear(Bounds, Visible);
+            f.Start(_historyKey, 1);
+            _historyForm = f;
+            f.Show(this);
         }
 
         // ---------- taskbar meter ----------
