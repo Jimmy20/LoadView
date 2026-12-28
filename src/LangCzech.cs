@@ -13,6 +13,7 @@ namespace LoadView
             d["0 = fit as many as the window width allows. Shared with Fans."] = "0 = tolik, kolik se vejde do šířky okna. Společné se stránkou Ventilátory.";
             d["100 ms and 2 % are where a video call or an online game starts to suffer. The router's ping is never red for being slow: many routers answer pings to themselves last, after everything they pass on."] = "Od 100 ms a 2 % začínají trpět videohovory a online hry. Ping routeru nikdy nezčervená kvůli pomalosti: mnoho routerů odpovídá na ping až nakonec, po všem, co samy přeposílají.";
             d["A battery turns red at this charge or below, unless it is on charge. 0 = never."] = "Baterie zčervená při tomto nabití a nižším, pokud se zrovna nenabíjí. 0 = nikdy.";
+            d["A click on the microphone's line mutes the microphone in Windows; another click unmutes it. Off, a click on the overlay does what it always did."] = "Kliknutí na řádek mikrofonu ztlumí mikrofon ve Windows, další kliknutí ztlumení zruší. Vypnuto: kliknutí na panel dělá to, co vždycky.";
             d["A compact readout on the taskbar, beside the notification icons. Click it to show or hide the overlay; right-click it for the menu."] = "Úsporný přehled na hlavním panelu, vedle ikon oznamovací oblasti. Kliknutím zobrazíte nebo skryjete panel LoadView, pravým tlačítkem otevřete menu.";
             d["A display that is not connected"] = "Nepřipojený monitor";
             d["A drive counts more media or uncorrectable errors than when LoadView last looked: data it could not read back."] = "Disk eviduje víc chyb média nebo neopravitelných chyb než při minulé kontrole: data, která se mu nepodařilo přečíst.";
@@ -30,13 +31,20 @@ namespace LoadView
             d["Accurate CPU temperature"] = "Přesná teplota CPU";
             d["Add a shortcut to your Startup folder."] = "Přidá zástupce do složky Po spuštění.";
             d["Advanced"] = "Pokročilé";
+            d["Also ignore"] = "Nevšímat si ani";
             d["Also show"] = "Zobrazit také";
             d["Also show its country and flag"] = "Zobrazovat i její zemi a vlajku";
+            d["Also show the apps using the camera, not only the microphone."] = "Ukazovat i aplikace, které používají kameru, nejen mikrofon.";
             d["Always"] = "Vždy";
             d["Always on top"] = "Vždy navrchu";
+            d["Always show whether the microphone is muted"] = "Vždy ukazovat, jestli je mikrofon ztlumený";
+            d["An app starts using the camera: which one. Told once it has kept it for a few seconds, and about the same app at most every ten minutes."] = "Nějaká aplikace začne používat kameru: která. Ohlásí se, až ji pár sekund drží, a o téže aplikaci nejvýš jednou za deset minut.";
+            d["An app starts using the microphone: which one. Told once it has kept it for a few seconds, and about the same app at most every ten minutes."] = "Nějaká aplikace začne používat mikrofon: která. Ohlásí se, až ho pár sekund drží, a o téže aplikaci nejvýš jednou za deset minut.";
             d["An IP address or a host name that answers pings. 1.1.1.1 is Cloudflare's public DNS server, made to be reachable from everywhere. The router is found by itself."] = "IP adresa nebo název serveru, který odpovídá na ping. 1.1.1.1 je veřejný DNS server Cloudflare, dostupný odkudkoli. Router se najde sám.";
             d["An orange \"limited\" badge while the processor is held below its full performance."] = "Oranžový štítek „omezeno“, když je procesor držen pod svým plným výkonem.";
             d["and"] = "a";
+            d["Apps that always listen"] = "Aplikace, které poslouchají pořád";
+            d["Apps that take the microphone (and some the camera) for as long as they run, to clean up or mix the sound and pass it on: NVIDIA Broadcast, Krisp, Voicemeeter, SteelSeries Sonar, Elgato Wave Link, Voicemod. The app that listens through them still shows."] = "Aplikace, které mikrofon (a některé i kameru) drží celou dobu, co běží, aby zvuk vyčistily nebo smíchaly a poslaly dál: NVIDIA Broadcast, Krisp, Voicemeeter, SteelSeries Sonar, Elgato Wave Link, Voicemod. Aplikace, která přes ně poslouchá, se ukáže i tak.";
             d["Ask Logitech devices"] = "Ptát se zařízení Logitech";
             d["Ask these devices"] = "Ptát se těchto zařízení";
             d["Asks api.ipify.org every 10 minutes. Off: only your local network address is shown."] = "Ptá se api.ipify.org každých 10 minut. Vypnuto: zobrazí se jen adresa v místní síti.";
@@ -70,6 +78,8 @@ namespace LoadView
             d["Bottom"] = "Dole";
             d["Built-in display"] = "Vestavěný displej";
             d["Bytes is what file managers show; bits is what internet plans are sold in."] = "Bajty ukazují správci souborů, v bitech se prodává internetové připojení.";
+            d["Camera in use"] = "Kamera se používá";
+            d["Camera in use by {0}"] = "Kameru používá: {0}";
             d["Cancel"] = "Zrušit";
             d["Cancelled."] = "Zrušeno.";
             d["case {0}"] = "pouzdro {0}";
@@ -88,6 +98,8 @@ namespace LoadView
             d["Checking the download..."] = "Kontroluji stažený soubor...";
             d["Chipset & others"] = "Čipset a ostatní";
             d["Choose the device..."] = "Vyberte zařízení...";
+            d["Click the microphone's line to mute or unmute it"] = "Kliknutím na řádek mikrofonu ho ztlumit nebo ztlumení zrušit";
+            d["Click to mute or unmute it."] = "Kliknutím mikrofon ztlumíte nebo ztlumení zrušíte.";
             d["CLK"] = "TAKT";
             d["Clock"] = "Hodiny";
             d["Clock & date"] = "Hodiny a datum";
@@ -155,6 +167,7 @@ namespace LoadView
             d["enough"] = "stačí";
             d["Ethernet"] = "Ethernet";
             d["Every display"] = "Všechny monitory";
+            d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Názvy exe oddělené čárkami, jak je ukazuje Správce úloh na kartě Podrobnosti: discord, obs64.";
             d["Exit"] = "Ukončit";
             d["failure predicted"] = "hrozí porucha";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Otáčky ventilátorů jsou na řídicím čipu základní desky, takže potřebují ovladač senzorů a přepínač níže. Mnoho notebooků je nevystavuje ani tak; sekce zůstane skrytá, když není co zobrazit.";
@@ -199,6 +212,7 @@ namespace LoadView
             d["How often the local IP is re-read. Cheap: no network traffic."] = "Jak často se znovu načte místní IP. Levné: žádný síťový provoz.";
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Jak často se zjišťuje veřejná IP. Položka „Obnovit WAN teď“ v menu to udělá na požádání.";
             d["How see-through the overlay is."] = "Jak moc je panel průhledný.";
+            d["Ignore apps that always listen (NVIDIA Broadcast, Krisp, ...)"] = "Nevšímat si aplikací, které poslouchají pořád (NVIDIA Broadcast, Krisp, ...)";
             d["In the taskbar (experimental)"] = "V hlavním panelu (experimentální)";
             d["In the taskbar puts it inside the taskbar itself. The strip reserves a thin band above the taskbar, so maximized windows stop above it."] = "„V hlavním panelu“ ho vloží přímo do hlavního panelu. Pruh si nad hlavním panelem vyhradí tenký pás, takže maximalizovaná okna končí nad ním.";
             d["In TOP RAM and TOP VRAM, add up Windows' own background processes into one line."] = "V TOP RAM a TOP VRAM sečte vlastní procesy Windows na pozadí do jednoho řádku.";
@@ -235,10 +249,12 @@ namespace LoadView
             d["limited"] = "omezeno";
             d["limited {0}"] = "omezeno {0}";
             d["Link details"] = "Podrobnosti připojení";
+            d["live"] = "aktivní";
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Načte vaše uložené výchozí nastavení, nebo vestavěné, pokud jste žádné neuložili.";
             d["LoadView - internet connections"] = "LoadView – připojení k internetu";
             d["LoadView - outage log"] = "LoadView – záznam výpadků";
             d["LoadView asks Windows where the taskbar buttons are (UI Automation, read only, when the taskbar changes) and keeps the meter clear of them. Unticked, the meter sits beside the notification area as it always did, whatever is underneath."] = "LoadView se Windows ptá, kde jsou tlačítka hlavního panelu (UI Automation, jen čtení, když se hlavní panel změní), a drží měřič mimo ně. Nezaškrtnuto: měřič sedí vedle oznamovací oblasti jako dřív, ať je pod ním cokoli.";
+            d["LoadView can show which app is using the microphone or the camera, and whether the microphone is muted: MIC in red while it can be heard, CAM in red while the camera is on. The line is there only while one of them is in use."] = "LoadView umí ukázat, která aplikace používá mikrofon nebo kameru a jestli je mikrofon ztlumený: MIC svítí červeně, dokud je vás slyšet, CAM, dokud je kamera zapnutá. Řádek je vidět jen tehdy, když se jedno z nich používá.";
             d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView může internet použít na věci níže. Vyberte, co chcete; v Nastavení to můžete kdykoli změnit.";
             d["LoadView cannot set this up from where it is: {0} sits next to LoadView.exe, and Windows could load it with administrator rights. Move LoadView.exe to a folder of its own, then try again."] = "LoadView to odsud nemůže nastavit: vedle LoadView.exe leží {0} a Windows by ho mohl načíst s právy správce. Přesuňte LoadView.exe do vlastní složky a zkuste to znovu.";
             d["LoadView cannot write to its own folder ({0}). Use the download page instead."] = "LoadView nemůže zapisovat do své složky ({0}). Použijte raději stránku ke stažení.";
@@ -268,6 +284,11 @@ namespace LoadView
             d["Memory usage"] = "Využití paměti";
             d["metered: every {0} s"] = "měřené: po {0} s";
             d["Metrics refresh (ms)"] = "Obnova měření (ms)";
+            d["Microphone & camera"] = "Mikrofon a kamera";
+            d["Microphone & camera (short)"] = "Mikrofon a kamera";
+            d["Microphone in use"] = "Mikrofon se používá";
+            d["Microphone in use by {0}"] = "Mikrofon používá: {0}";
+            d["Microphone: {0}"] = "Mikrofon: {0}";
             d["Missing or wrong? Report a device shows what LoadView sees of it, for you to check and send to the author by e-mail. Thank you!"] = "Chybí nebo je špatně? Nahlásit zařízení ukáže, co z něj LoadView vidí – zkontrolujete to a pošlete autorovi e-mailem. Děkuji!";
             d["Mobile broadband"] = "Mobilní připojení";
             d["MOUSE"] = "MYŠ";
@@ -277,6 +298,8 @@ namespace LoadView
             d["Move the selected section up"] = "Posunout vybranou sekci nahoru";
             d["Move the selected tile left"] = "Posunout vybranou dlaždici doleva";
             d["Move the selected tile right"] = "Posunout vybranou dlaždici doprava";
+            d["muted"] = "ztlumen";
+            d["Muted means muted in Windows. The mute button in Teams, Zoom and other apps is the app's own: the app keeps taking the sound and only throws it away, so LoadView still shows it listening."] = "Ztlumený znamená ztlumený ve Windows. Tlačítko pro ztlumení v Teams, Zoomu a jiných aplikacích je jejich vlastní: aplikace zvuk dál bere a jen ho zahazuje, takže ji LoadView dál ukazuje jako aplikaci, která poslouchá.";
             d["Needs \"{0}\" on the {1} page."] = "Potřebuje zapnuté „{0}“ na stránce {1}.";
             d["NET"] = "SÍŤ";
             d["NET graph"] = "Graf sítě";
@@ -313,6 +336,7 @@ namespace LoadView
             d["None of the drives with a temperature tile reports its health to LoadView."] = "Žádný z disků s teplotní dlaždicí LoadView svůj stav nehlásí.";
             d["Not connected to a network"] = "Nepřipojeno k žádné síti";
             d["Not in the list: all devices"] = "Není v seznamu: všechna zařízení";
+            d["not muted"] = "neztlumen";
             d["Not read yet: it is read while this or a drive health notification is on."] = "Zatím nenačteno: čte se, když je zapnutá tato volba nebo některé upozornění na stav disku.";
             d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Zatím není nastaveno: v Nastavení TOP SÍŤ vypněte a znovu zapněte.";
             d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "Nic o vás ani o vašem počítači se neposílá a žádná telemetrie není. Volitelná přesná teplota CPU stahuje svůj ovladač, jen když ji zapnete, a nejdřív se zeptá.";
@@ -445,10 +469,13 @@ namespace LoadView
             d["Show seconds"] = "Zobrazit sekundy";
             d["Show the country of your public IP beneath it (one extra online lookup, ipwho.is)."] = "Zobrazí pod veřejnou IP její zemi (jeden dotaz navíc, ipwho.is).";
             d["Show the country's flag next to it (downloads a small image from flagcdn.com once)."] = "Zobrazí vedle ní vlajku země (jednou stáhne malý obrázek z flagcdn.com).";
+            d["Show the microphone's line even while no app uses it: muted or not muted. Off, it is only there while an app listens."] = "Řádek mikrofonu je vidět, i když ho žádná aplikace nepoužívá: ztlumen, nebo neztlumen. Vypnuto: je tam jen tehdy, když nějaká aplikace poslouchá.";
             d["Show the running cost"] = "Ukázat náklady";
             d["Show the section"] = "Zobrazit sekci";
             d["Show the taskbar meter"] = "Zobrazit měřič";
             d["Show TOP NET"] = "Zobrazit TOP SÍŤ";
+            d["Show who is using the microphone and the camera"] = "Ukazovat, kdo používá mikrofon a kameru";
+            d["Show, hide or move the section under Sections. The taskbar meter can show the same (Taskbar page), and the Notifications page can tell when an app starts using it."] = "Sekci zapnete, vypnete nebo přesunete na stránce Sekce. Totéž umí ukázat i měřič na hlavním panelu (stránka Hlavní panel) a stránka Upozornění umí ohlásit, když ho nějaká aplikace začne používat.";
             d["Shown with the amounts. Starts as the currency of your Windows region."] = "Zobrazuje se u částek. Výchozí je měna vaší oblasti ve Windows.";
             d["Shows one now: what they look like, and whether Windows lets them through."] = "Hned jedno ukáže: jak upozornění vypadají a jestli je Windows pustí.";
             d["Side"] = "Strana";
@@ -492,6 +519,7 @@ namespace LoadView
             d["Text size of the top-process lists."] = "Velikost textu seznamů procesů.";
             d["Text size of the weekday line."] = "Velikost textu řádku se dnem v týdnu.";
             d["Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in the graphs' colours, temperatures as tiles, speeds in pairs, all in one row."] = "Text: popisky a hodnoty ve dvou řádcích. Grafický: CPU, RAM, GPU, disk a jednotky jako koláče v barvách grafů, teploty jako dlaždice, rychlosti ve dvojicích, vše v jednom řádku.";
+            d["The camera too"] = "I kameru";
             d["The chosen display is not connected or has no taskbar, so the meter is on the main display."] = "Vybraný monitor není připojený nebo nemá hlavní panel, takže je měřič na hlavním monitoru.";
             d["The clipboard is busy. Try again."] = "Schránku právě používá jiný program. Zkuste to znovu.";
             d["The computer's battery from Windows; Bluetooth headphones and other devices as Windows shows them in Settings; Xbox controllers; and devices that report their battery the standard USB or Bluetooth way. None of it needs administrator rights."] = "Baterie počítače z Windows; Bluetooth sluchátka a další zařízení tak, jak je Windows ukazují v Nastavení; ovladače Xbox; a zařízení, která hlásí baterii standardní cestou USB nebo Bluetooth. Nic z toho nepotřebuje práva správce.";
@@ -521,6 +549,8 @@ namespace LoadView
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Jazyk názvu dne v týdnu. Samotné datum se vždy zobrazuje jako dd.MM.yyyy.";
             d["The latest ping, ± how much it varies (jitter), and the share of the last 60 pings that got no reply."] = "Poslední ping, ± jak moc kolísá (jitter) a podíl z posledních 60 pingů bez odpovědi.";
             d["The link to the router: the Wi-Fi standard, band, signal and speed, or the Ethernet speed. Asked of Windows every 10 s."] = "Spojení s routerem: standard Wi-Fi, pásmo, signál a rychlost, nebo rychlost Ethernetu. Zjišťuje se od Windows každých 10 s.";
+            d["The microphone is muted in Windows."] = "Mikrofon je ve Windows ztlumený.";
+            d["The microphone is not muted."] = "Mikrofon není ztlumený.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "Dvě barvy grafu sítě jsou na stránce Grafy, spolu s jeho stupnicí.";
             d["The new version did not start - Windows or security software may have blocked it. Nothing was changed."] = "Nová verze se nespustila - možná ji zablokovaly Windows nebo bezpečnostní software. Nic se nezměnilo.";
             d["The outages of the last 90 days, with Copy to clipboard - for a message to your provider."] = "Výpadky za posledních 90 dní s tlačítkem Kopírovat do schránky – pro zprávu poskytovateli.";
@@ -532,10 +562,12 @@ namespace LoadView
             d["The router does not answer pings, so it is asked once a minute."] = "Router na ping neodpovídá, takže ho dostane jen jednou za minutu.";
             d["The same switch as Connection under Sections. Off, nothing is pinged - unless the taskbar meter shows the ping."] = "Stejný přepínač jako Připojení na stránce Sekce. Vypnuto: nic se nepinguje – pokud ping neukazuje měřič na hlavním panelu.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Stejný přepínač jako „Měřič na hlavním panelu“ v menu pravého tlačítka.";
+            d["The section right under the clock. Off, LoadView does not look at either of them, unless the taskbar meter or a notification asks it to. The same switch as Microphone & camera under Sections."] = "Sekce hned pod hodinami. Vypnuto: LoadView se na ně vůbec nedívá, pokud o to nepožádá měřič na hlavním panelu nebo upozornění. Totéž jako Mikrofon a kamera na stránce Sekce.";
             d["The setup did not finish. What happened is in C:\\ProgramData\\LoadView\\out\\helper.log."] = "Nastavení se nedokončilo. Co se stalo, najdete v C:\\ProgramData\\LoadView\\out\\helper.log.";
             d["The setup stopped: {0} already exists, and LoadView did not make it. Delete that folder as an administrator, then try again."] = "Nastavení se zastavilo: {0} už existuje a nevytvořil ji LoadView. Smažte tuto složku jako správce a zkuste to znovu.";
             d["The share of the last 60 pings that got no reply."] = "Podíl z posledních 60 pingů, na které nepřišla odpověď.";
             d["The speed the processor actually runs at, turbo included, as Windows measures it while the processor works - not the base clock printed on the box."] = "Takt, kterým procesor skutečně běží, včetně turba, jak ho Windows měří při práci – ne základní takt uvedený na krabici.";
+            d["Their use of the microphone and the camera is neither shown nor told."] = "Jejich používání mikrofonu a kamery se neukazuje ani neohlašuje.";
             d["Theme"] = "Motiv";
             d["This month"] = "Tento měsíc";
             d["This network reaches the internet over IPv6 only, so an IPv4 address cannot be pinged. A host name or an IPv6 address as the target can."] = "Tato síť se do internetu dostane jen přes IPv6, takže na adresu IPv4 ping nedojde. Na cíl zadaný názvem nebo adresou IPv6 ano.";
@@ -612,6 +644,7 @@ namespace LoadView
             d["What's new"] = "Co je nového";
             d["Where"] = "Umístění";
             d["Where fan speeds come from"] = "Odkud se berou otáčky";
+            d["Where it comes from"] = "Odkud to LoadView ví";
             d["Where the readings come from"] = "Odkud údaje pocházejí";
             d["Which display"] = "Který monitor";
             d["Which display's taskbar the meter goes on. Other displays have a taskbar of their own only with \"Show my taskbar on all displays\" on, in the taskbar settings of Windows."] = "Na hlavním panelu kterého monitoru bude měřič. Ostatní monitory mají vlastní hlavní panel, jen když je v nastavení hlavního panelu Windows zapnuté „Zobrazit hlavní panel na všech displejích“.";
@@ -624,6 +657,7 @@ namespace LoadView
             d["Windows did not allow the network trace (error {0})."] = "Windows nepovolil sledování sítě (chyba {0}).";
             d["Windows did not say where the taskbar buttons are, so the meter may cover some of them."] = "Windows neprozradil, kde jsou tlačítka hlavního panelu, takže je měřič může zčásti zakrývat.";
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows už nemá oficiální způsob, jak se dostat do hlavního panelu. LoadView používá postup, který na současných Windows 10 a 11 funguje, ale aktualizace ho může rozbít; když Windows měřič dovnitř nepustí, položí se přes hlavní panel. Pruh je zdokumentovaný způsob.";
+            d["Windows records which app uses the microphone or the camera - the same record its own microphone icon by the clock comes from - and LoadView only reads it, checking that the app is still running. Which microphone is in use and whether it is muted, it asks Windows' audio engine. Nothing is recorded, and nothing goes online."] = "Windows si zapisuje, která aplikace používá mikrofon nebo kameru – z téhož záznamu bere i svou ikonu mikrofonu u hodin – a LoadView ho jen čte a ověřuje, že aplikace pořád běží. Na to, který mikrofon se používá a jestli je ztlumený, se ptá zvukového systému Windows. Nic se neukládá a nic neodchází na internet.";
             d["Windows regional format"] = "Formát oblasti Windows";
             d["Windows says the internet works, so pings to {0} are probably blocked on this network. Another target can be set on the Connection page in Settings."] = "Podle Windows internet funguje, takže ping na {0} je v této síti nejspíš blokovaný. Jiný cíl lze nastavit v Nastavení na stránce Připojení.";
             d["Windows tells the Wi-Fi standard and band only to apps allowed to use the location (Settings › Privacy & security › Location). LoadView shows what it can read without it, and never the network's name."] = "Standard a pásmo Wi-Fi Windows sdělí jen aplikacím, které smějí používat polohu (Nastavení › Ochrana osobních údajů a zabezpečení › Poloha). LoadView ukazuje, co přečte i bez ní, a název sítě nikdy.";
@@ -651,6 +685,8 @@ namespace LoadView
             d["{0} h"] = "{0} h";
             d["{0} h {1} min"] = "{0} h {1} min";
             d["{0} has {1} free ({2})"] = "Na {0} zbývá {1} volného místa ({2})";
+            d["{0} is using the camera."] = "{0} používá kameru.";
+            d["{0} is using the microphone."] = "{0} používá mikrofon.";
             d["{0} left"] = "zbývá {0}";
             d["{0} min"] = "{0} min";
             d["{0} min {1} s"] = "{0} min {1} s";

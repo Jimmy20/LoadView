@@ -202,6 +202,13 @@ namespace LoadView
             _queue.Clear();
         }
 
+        // Everything known about a subject goes, as if it had never been seen: a rule switched off and on
+        // again starts afresh. A notice of it still waiting is dropped with it (see Stale).
+        public void Forget(string key)
+        {
+            _states.Remove(key);
+        }
+
         // Whether this condition's notice still waits to be shown.
         public bool IsWaiting(string key)
         {
@@ -319,6 +326,8 @@ namespace LoadView
         public string WanIp = "";                                   // "" = lookups off, "—" = the last one failed
         public DiskHealthReading[] Disks = new DiskHealthReading[0];   // each drive's health, at its last reading
         public ConnReading Conn;                                    // null = the connection is not being watched
+        // The apps using the microphone and the camera now (see MicWatch); null while not watched.
+        public MicUser[] Mic, Cam;
     }
 
     // LoadView's notifications: rules over the readings the overlay already has - nothing is read for
@@ -381,6 +390,15 @@ namespace LoadView
         private const double PingReArmSec = 120, PingCooldownSec = 1800;
         // Clearly below the line: under 80 % of it.
         private const double PingClearShare = 0.8;
+        // An app using the microphone or the camera: told after it has kept it for a few seconds (a
+        // program that only peeks at the device - a settings page, a test - is not news), again only after
+        // it has let go for a minute, and about the same app at most every ten minutes, however many
+        // calls start and end meanwhile.
+        private static readonly AlertTiming CaptureTiming = new AlertTiming(5, 60, 600);
+        // An app that started within that cooldown is not told when the cooldown runs out half way through
+        // the call: by then it is not news. (From the end of the start-up grace, for one already on when
+        // LoadView started.)
+        private const double CaptureLateSec = 30;
 
         // The hysteresis bands: told below/above the line, clearly over only this far past it.
         private const int DeviceMarginPct = 10;   // a device bounces around a coarse reading
@@ -428,6 +446,13 @@ namespace LoadView
         // (-1: not watching), so that a new end is noticed once.
         private DateTime _connTold = DateTime.MinValue;
         private int _connPeriods = -1;
+        // The apps seen using the microphone or the camera, and when they last were. One that has let go is
+        // looked at as clearly over, so that it re-arms and its next start is news again; once even its
+        // cooldown is long past, it is forgotten altogether (here and by the engine) - which also covers a
+        // sleep that hid both its stop and its re-arming.
+        private readonly Dictionary<string, DateTime> _captureSeen = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        // When each app's current use began, as far as the rules could see it.
+        private readonly Dictionary<string, DateTime> _captureSince = new Dictionary<string, DateTime>(StringComparer.Ordinal);
 
         public Notifier(NotifyIcon tray) { _tray = tray; }
 
@@ -486,6 +511,8 @@ namespace LoadView
                 _engine.Clear();
                 _onShown.Clear();  // nothing waiting was told
                 _toldWan = null;   // switched on again later, the IP then is the one to compare with
+                ForgetCapture("mic:");
+                ForgetCapture("cam:");
                 return;
             }
             if (_lastEval == DateTime.MinValue || now < _lastEval || (now - _lastEval).TotalSeconds >= EvaluateEverySec)
@@ -522,6 +549,10 @@ namespace LoadView
             if (s.NotifyDriveFull && n.Drives != null) Drives(s, n.Drives, now);
             if (s.NotifyDiskHealth && n.Disks != null) DiskProblems(n.Disks, now);
             if (s.NotifyDiskErrors && n.Disks != null) DiskErrors(n.Disks, now);
+            if (s.NotifyMic && n.Mic != null) Capture("mic:", n.Mic, "Microphone in use", "{0} is using the microphone.", now);
+            else ForgetCapture("mic:");
+            if (s.NotifyCam && n.Cam != null) Capture("cam:", n.Cam, "Camera in use", "{0} is using the camera.", now);
+            else ForgetCapture("cam:");
             WanIp(s, n.WanIp, now);
             Connection(s, n.Conn, now);
             _engine.EndPass(now);
@@ -630,6 +661,60 @@ namespace LoadView
                 ? Lang.F("CPU throttled for {0} s", s.NotifyThrottleSec)
                 : Lang.F("CPU throttled for {0} s: {1}", s.NotifyThrottleSec, _throttleDetail);
             Tell(say, "throttle", "CPU throttled", text, true, now);
+        }
+
+        // An app that has started using the microphone or the camera, once it has kept it for a few
+        // seconds. Each app is a condition of its own (in use, or not): told once per use, again only once
+        // it has let go for a while (see CaptureTiming).
+        private void Capture(string prefix, MicUser[] users, string englishTitle, string englishText, DateTime now)
+        {
+            HashSet<string> using_ = new HashSet<string>(StringComparer.Ordinal);
+            bool grace = _engine.InGrace(now);
+            foreach (MicUser u in users)
+            {
+                string key = prefix + u.Key;
+                using_.Add(key);
+                _captureSeen[key] = now;
+                DateTime since;
+                if (grace || !_captureSince.TryGetValue(key, out since)) _captureSince[key] = since = now;
+                Say say = Judge(key, AlertLevel.Active, CaptureTiming, now);
+                if (say == Say.New && (now - since).TotalSeconds > CaptureLateSec) continue;   // counted as told
+                if (say != Say.Nothing) Tell(say, key, englishTitle, Lang.F(englishText, u.Name), false, now);
+            }
+            List<string> forget = null;
+            foreach (KeyValuePair<string, DateTime> e in _captureSeen)
+            {
+                if (!e.Key.StartsWith(prefix, StringComparison.Ordinal) || using_.Contains(e.Key)) continue;
+                _captureSince.Remove(e.Key);
+                double gone = (now - e.Value).TotalSeconds;
+                if (gone >= 0 && gone <= CaptureTiming.CooldownSec) Judge(e.Key, AlertLevel.Clear, CaptureTiming, now);
+                else
+                {
+                    if (forget == null) forget = new List<string>();
+                    forget.Add(e.Key);
+                }
+            }
+            if (forget != null)
+                foreach (string k in forget)
+                {
+                    _captureSeen.Remove(k);
+                    _engine.Forget(k);
+                }
+        }
+
+        // The rule is off, or nothing watches the device: what it knew goes, so that switched on again it
+        // tells what is in use then, rather than staying quiet about apps it told about long ago.
+        private void ForgetCapture(string prefix)
+        {
+            if (_captureSeen.Count == 0) return;
+            List<string> keys = new List<string>();
+            foreach (string k in _captureSeen.Keys) if (k.StartsWith(prefix, StringComparison.Ordinal)) keys.Add(k);
+            foreach (string k in keys)
+            {
+                _captureSeen.Remove(k);
+                _captureSince.Remove(k);
+                _engine.Forget(k);
+            }
         }
 
         // Fixed drives - Windows counts external USB disks among them - short of both the share and the

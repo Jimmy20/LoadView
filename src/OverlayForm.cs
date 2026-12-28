@@ -72,6 +72,12 @@ namespace LoadView
         private DateTime _lastBatteryUtc = DateTime.MinValue;
         private BatteryReading[] _shownBatteries = new BatteryReading[0];
         private IpPanel _ip;
+        // Who is using the microphone and the camera (see MicWatch): watched only while the section, the
+        // meter or a notification rule wants it; what was last put on screen, to redo only on a change.
+        private MicPanel _micPanel;
+        private readonly MicWatch _micWatch = new MicWatch();
+        private MicState _micShown = MicState.Off;
+        private string _micSig;   // null: worked out afresh at the next look
         private readonly Dictionary<string, Image> _flagCache = new Dictionary<string, Image>();
         // Connection quality (see ConnectionMonitor): pinged only while the section, or the meter's PING,
         // shows it. _connSig: which of the section's lines there are, to lay out again only when that
@@ -241,6 +247,9 @@ namespace LoadView
 
             UpdateCheck.Answered += OnUpdateAnswered;
             HelperLink.TryAgainRequested += OnTryAgainRequested;
+            // The watch answers on a thread of its own the moment something changes; the screen follows
+            // at once rather than at the next tick.
+            _micWatch.Changed += OnMicChanged;
         }
 
         protected override CreateParams CreateParams
@@ -286,10 +295,14 @@ namespace LoadView
             _fanTiles = new TilePanel();
             _fanTiles.Header = "FANS (RPM)";
             _battery = new BatteryPanel();
+            _micPanel = new MicPanel();
+            // Muted or unmuted as the line showed it when it was clicked, not as it may be by the time the
+            // audio engine is asked.
+            _micPanel.MuteClicked += delegate { _micWatch.SetMute(MicWatch.MuteWish(_micShown.Mute)); };
 
             Control[] all = new Control[]
             {
-                _clock, _tempTiles, _fanTiles, _battery, _cpu, _gpu, _ram, _disk, _net, _power,
+                _clock, _micPanel, _tempTiles, _fanTiles, _battery, _cpu, _gpu, _ram, _disk, _net, _power,
                 _netTotals, _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet, _drives, _ip, _connPanel, _footer
             };
             foreach (Control c in all)
@@ -332,6 +345,7 @@ namespace LoadView
                 case Settings.SecFans: return _fanTiles;
                 case Settings.SecBattery: return _battery;
                 case Settings.SecConn: return _connPanel;
+                case Settings.SecMic: return _micPanel;
             }
             return null;
         }
@@ -466,6 +480,7 @@ namespace LoadView
             if (_settings.Locked || Docked) return;   // a docked overlay does not move
             Fold fold = FoldOf(sender);
             if (fold != null && fold.OverChevron(e.Location)) return;   // a click on the fold chevron
+            if (sender == _micPanel && _micPanel.OverMute(e.Location)) return;   // a click that mutes
             if (e.Button == MouseButtons.Left)
             {
                 _dragging = true;
@@ -963,6 +978,10 @@ namespace LoadView
             _battery.LabelSize = _settings.TileLabelSize;
             _battery.ValueSize = _settings.TileValueSize;
             _battery.LowPct = _settings.BatteryLowPct;
+            _micPanel.TextSize = _settings.ListSize;
+            _micWatch.SetIgnored(_settings.MicIgnoreAlways, _settings.MicIgnore);
+            _micWatch.SetWanted(WantMic(), WantCam());
+            _micSig = null;   // worded again, in the language now set
             _batteries.SetWanted(WantBatteries(), _settings.BatteryLogitech, _settings.BatteryVendors);
             _batteries.SetSystemWanted(WantSystemBattery());
             bool power = WantPower();
@@ -1020,6 +1039,7 @@ namespace LoadView
             if (_topItem != null) _topItem.Checked = _settings.AlwaysOnTop;
 
             UpdateHelper();
+            RefreshMic();
         }
 
         // ---------- the helper: accurate CPU temperature and TOP NET (opt-in, scheduled task) ----------
@@ -1701,6 +1721,7 @@ namespace LoadView
                     case Settings.SecTemps: cw = _tempTiles.BandWidth(h); break;
                     case Settings.SecFans: cw = _fanTiles.BandWidth(h); break;
                     case Settings.SecBattery: cw = _battery.BandWidth(h); break;
+                    case Settings.SecMic: cw = _micPanel.BandWidth(w); break;
                     case Settings.SecDrives: cw = _drives.BandWidth(h, driveCount, w); break;
                     case Settings.SecTopVram: if (!VramVisible(_vramShown)) cw = 0; break;
                 }
@@ -1797,6 +1818,7 @@ namespace LoadView
                 case Settings.SecFans: return _fanTiles.ContentHeight(w);
                 case Settings.SecBattery: return _battery.ContentHeight(w);   // 0 with no battery at all
                 case Settings.SecConn: return _connPanel.PreferredHeight();
+                case Settings.SecMic: return _micPanel.ContentHeight();      // 0 while nothing listens or films
             }
             return graphH;
         }
@@ -2050,6 +2072,8 @@ namespace LoadView
                 if (_sysinfo != null) _sysinfo.Dispose();
                 if (_batteries != null) _batteries.Dispose();
                 _conn.Dispose();
+                _micWatch.Changed -= OnMicChanged;
+                _micWatch.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -2442,6 +2466,11 @@ namespace LoadView
             n.WanIp = _ip.Wan ?? "";
             if (Notifier.WantsDiskHealth(_settings)) n.Disks = _health;
             n.Conn = _conn.On ? _conn.Reading() : null;
+            // Only while watched for the rule itself: with the section's camera off, say, the camera is
+            // still watched for its rule, and with every rule and display off, nothing is.
+            MicState mic = _micWatch.State;
+            if (WantMic()) n.Mic = mic.Mic;
+            if (WantCam()) n.Cam = mic.Cam;
             return n;
         }
 
@@ -2518,6 +2547,7 @@ namespace LoadView
             RefreshTiles();
             RefreshBatteries();
             RefreshConnection();
+            RefreshMic();
 
             _clock.TimeText = now.ToString(_settings.ShowSeconds ? "HH:mm:ss" : "HH:mm", CultureInfo.CurrentCulture);
             _clock.Invalidate();
@@ -2616,6 +2646,104 @@ namespace LoadView
             // A little after start (not in the first seconds of a Windows logon), then twice a day.
             if (_settings.CheckUpdates && (DateTime.UtcNow - _startedUtc).TotalSeconds >= 20)
                 UpdateCheck.CheckIfOlderThan(TimeSpan.FromHours(12));
+        }
+
+        // ---------- the microphone and the camera ----------
+
+        // Shown: the section, or the meter's reading. The camera only where it is wanted too; each
+        // notification rule watches its own device whatever is shown.
+        private bool MicShownAnywhere()
+        {
+            return _settings.GetShow(Settings.SecMic)
+                || (_settings.MeterOn && _settings.MeterItems.Contains(TaskbarMeter.Mic));
+        }
+
+        private bool WantMic() { return MicShownAnywhere() || (_settings.NotifyOn && _settings.NotifyMic); }
+
+        private bool WantCam()
+        {
+            return (MicShownAnywhere() && _settings.MicCamera) || (_settings.NotifyOn && _settings.NotifyCam);
+        }
+
+        // On the watch's thread.
+        private void OnMicChanged(object sender, EventArgs e)
+        {
+            try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new MethodInvoker(RefreshMic)); }
+            catch (InvalidOperationException) { }   // the window is going away
+        }
+
+        // The section and the meter from the watch's latest answer - only when what they would show has
+        // changed, and laid out again only when the section's size has.
+        private void RefreshMic()
+        {
+            if (_micPanel == null) return;
+            MicState st = _micWatch.State;
+            if (st == _micShown && _micSig != null) return;   // nothing new (a settings change clears _micSig)
+            bool section = _settings.GetShow(Settings.SecMic);
+            MicLine[] lines = section ? MicPanel.Build(st, _settings.MicCamera, _settings.MicAlways) : new MicLine[0];
+            // A click mutes only where there is a microphone to mute.
+            bool click = _settings.MicClickMute && st.HasMic;
+            string sig = MicSig(lines) + (click ? "|click" : "");
+            if (sig == _micSig && st == _micShown) return;
+            bool resize = lines.Length != _micPanel.Lines.Length || (Docked && _dock.Horizontal && sig != _micSig);
+            _micShown = st;
+            _micSig = sig;
+            _micPanel.Lines = lines;
+            _micPanel.Clickable = click;
+            _micPanel.Invalidate();
+            SetTip(_micPanel, lines.Length > 0 ? MicTip(st, _settings.MicCamera, click) : null);
+            if (resize) DoLayout();
+            if (_settings.MeterOn && _settings.MeterItems.Contains(TaskbarMeter.Mic)) UpdateMeter(_lastSnapshot);
+        }
+
+        private static string MicSig(MicLine[] lines)
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            foreach (MicLine l in lines)
+                sb.Append(l.Mic).Append(l.Cam).Append(l.Live).Append('|').Append(l.Word).Append('|').Append(l.Names).Append(';');
+            return sb.ToString();
+        }
+
+        // The whole story, for the section's tooltip and the meter's: who listens and on which microphone,
+        // whether it is muted, who films.
+        internal static string MicTip(MicState st, bool cam, bool click)
+        {
+            List<string> lines = new List<string>();
+            if (st.MicInUse) lines.Add(Lang.F("Microphone in use by {0}", MicState.Names(st.Mic)));
+            if (st.Mute == MicMute.Muted) lines.Add(Lang.T("The microphone is muted in Windows."));
+            else if (st.Mute == MicMute.NotMuted) lines.Add(Lang.T("The microphone is not muted."));
+            if (!string.IsNullOrEmpty(st.MicName) && (st.MicInUse || st.Mute != MicMute.Unknown))
+                lines.Add(Lang.F("Microphone: {0}", st.MicName));
+            if (cam && st.CamInUse) lines.Add(Lang.F("Camera in use by {0}", MicState.Names(st.Cam)));
+            if (click && st.HasMic) lines.Add(Lang.T("Click to mute or unmute it."));
+            return lines.Count > 0 ? string.Join("\n", lines.ToArray()) : null;
+        }
+
+        // The meter's reading: MIC while something listens (or, with the mute always shown, whenever there
+        // is a microphone) - "live" in red when it can be heard - and CAM while something films. Who, in
+        // the tooltip.
+        private void MicCells()
+        {
+            MicState st = _micWatch.State;
+            bool mic = st.MicInUse || (_settings.MicAlways && st.HasMic), cam = _settings.MicCamera && st.CamInUse;
+            if (!mic && !cam) return;
+            string tip = MicTip(st, _settings.MicCamera, false);
+            string live = Lang.T("live"), muted = Lang.T("muted"), open = Lang.T("not muted");
+            string widest = Longest(live, muted, open);
+            if (mic)
+            {
+                string v = st.Mute == MicMute.Muted ? muted : (st.MicInUse ? live : open);
+                Cell(MicPanel.MicBadge, v, widest, st.Live, Color.Empty, MeterShape.Text, 0, default(Color), null, tip);
+            }
+            if (cam)
+                Cell(MicPanel.CamBadge, live, widest, true, Color.Empty, MeterShape.Text, 0, default(Color), null, tip);
+        }
+
+        private static string Longest(params string[] words)
+        {
+            string w = "";
+            foreach (string s in words) if (s.Length > w.Length) w = s;
+            return w;
         }
 
         // ---------- who really uses the memory ----------
@@ -2936,6 +3064,7 @@ namespace LoadView
                         Cell(drives[i].Label, Pct(drives[i].Pct), "100%", drives[i].Pct >= 90, Color.Empty,
                             MeterShape.Pie, drives[i].Pct / 100.0, _drives.Accent);
                     break;
+                case TaskbarMeter.Mic: MicCells(); break;
             }
         }
 
@@ -2976,7 +3105,8 @@ namespace LoadView
         }
 
         private void Cell(string label, string value, string widest, bool alert, Color labelInk,
-            MeterShape shape = MeterShape.Text, double fraction = 0, Color fill = default(Color), string shortValue = null)
+            MeterShape shape = MeterShape.Text, double fraction = 0, Color fill = default(Color), string shortValue = null,
+            string tip = null)
         {
             MeterCell c = new MeterCell();
             c.Label = label;
@@ -2988,6 +3118,7 @@ namespace LoadView
             c.Fraction = fraction;
             c.Fill = fill;
             c.Short = shortValue;
+            c.Tip = tip;
             _meterCells.Add(c);
         }
 

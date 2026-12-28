@@ -35,6 +35,7 @@ namespace LoadView
         public double Fraction;  // Pie: how full, 0..1
         public Color Fill;       // Pie: its colour, the graph's
         public string Short;     // Tile: the value as it fits in a tile ("64°")
+        public string Tip;       // said when the mouse rests on the reading (the microphone's apps); null: nothing
     }
 
     // A compact, XMeters-style readout on the taskbar: a few readings in two rows, filled column by
@@ -78,10 +79,10 @@ namespace LoadView
         public const string Cpu = "cpu", Mem = "mem", Gpu = "gpu", Disk = "disk",
             CpuTemp = "cputemp", GpuTemp = "gputemp", Down = "netdown", Up = "netup",
             DiskRead = "diskread", DiskWrite = "diskwrite", Drives = "drives", Battery = "battery",
-            CpuClock = "cpuclock", Power = "power", Ping = "ping";
+            CpuClock = "cpuclock", Power = "power", Ping = "ping", Mic = "mic";
 
         // The order Settings lists them in.
-        public static readonly string[] AllItems = { Cpu, Mem, Gpu, CpuTemp, Down, Up, Disk, GpuTemp, DiskRead, DiskWrite, Drives, Battery, CpuClock, Power, Ping };
+        public static readonly string[] AllItems = { Cpu, Mem, Gpu, CpuTemp, Down, Up, Disk, GpuTemp, DiskRead, DiskWrite, Drives, Battery, CpuClock, Power, Ping, Mic };
 
         // Two rows, filled column by column: CPU over RAM, GPU over the CPU temperature, download over
         // upload.
@@ -108,6 +109,7 @@ namespace LoadView
                 case CpuClock: return "CPU clock speed";
                 case Power: return "Power draw";
                 case Ping: return "Ping to the internet";
+                case Mic: return "Microphone & camera";
             }
             return item;
         }
@@ -276,6 +278,7 @@ namespace LoadView
             DisposeFonts();
             if (_probe != null) { _probe.Dispose(); _probe = null; }
             if (_probeBitmap != null) { _probeBitmap.Dispose(); _probeBitmap = null; }
+            if (_tip != null) { _tip.DestroyHandle(); _tip = null; }
             TaskbarScan.Release(IntPtr.Zero);
         }
 
@@ -462,6 +465,12 @@ namespace LoadView
             private bool _noRoom, _unmeasured, _away, _vertical;
             private int _shownCells, _totalCells;
 
+            // The readings that say more when the mouse rests on them (MeterCell.Tip): where each was
+            // drawn last, in the window's own coordinates, and the one under the mouse (-1: none).
+            private readonly List<KeyValuePair<int, Rectangle>> _tipRects = new List<KeyValuePair<int, Rectangle>>();
+            private int _tipCell = -1;
+            private bool _tipShown;
+
             public Spot(TaskbarMeter m, TaskbarInfo bar)
             {
                 _m = m;
@@ -587,6 +596,8 @@ namespace LoadView
                 _shown = false;
                 _stripFullscreen = false;
                 _drawn = "";
+                HideTip();
+                _tipRects.Clear();
             }
 
             public void Redraw() { _drawn = ""; }
@@ -825,6 +836,16 @@ namespace LoadView
                     case WM_LOOKED:
                         Looked();
                         return true;
+                    case WM_MOUSEMOVE:
+                        MouseAt(new Point((short)(m.LParam.ToInt64() & 0xFFFF), (short)((m.LParam.ToInt64() >> 16) & 0xFFFF)));
+                        return false;
+                    case WM_MOUSEHOVER:
+                        ShowTip();
+                        return true;
+                    case WM_MOUSELEAVE:
+                        HideTip();
+                        _tipCell = -1;
+                        return true;
                 }
                 if (m.Msg == AppBar.CallbackMessage && AppBar.CallbackMessage != 0 && _bar != null && _bar.Active)
                 {
@@ -851,6 +872,57 @@ namespace LoadView
                 if (_bar == null || !_bar.Active) return;
                 if (m.Msg == WM_ACTIVATE) _bar.Activated();
                 else if (m.Msg == WM_WINDOWPOSCHANGED) _bar.WindowPosChanged();
+            }
+
+            // ---- what a reading says on hover ----
+
+            // The mouse moved over the meter: over another reading with something to say, the hover is
+            // timed afresh (Windows says when the mouse has rested, after the usual tooltip delay).
+            private void MouseAt(Point p)
+            {
+                int cell = -1;
+                foreach (KeyValuePair<int, Rectangle> r in _tipRects)
+                    if (r.Value.Contains(p)) { cell = r.Key; break; }
+                if (cell == _tipCell) return;
+                HideTip();
+                _tipCell = cell;
+                if (cell < 0 || !Alive()) return;
+                TRACKMOUSEEVENT t = new TRACKMOUSEEVENT();
+                t.cbSize = Marshal.SizeOf(typeof(TRACKMOUSEEVENT));
+                t.dwFlags = TME_HOVER | TME_LEAVE;
+                t.hwndTrack = _win.Handle;
+                t.dwHoverTime = HOVER_DEFAULT;
+                TrackMouseEvent(ref t);
+            }
+
+            private void ShowTip()
+            {
+                List<MeterCell> cells = _m._cells;
+                if (_tipCell < 0 || _tipCell >= cells.Count || string.IsNullOrEmpty(cells[_tipCell].Tip)) return;
+                _m.Tip().Show(cells[_tipCell].Tip, Cursor.Position, TrayDpi());
+                _tipShown = true;
+            }
+
+            private void HideTip()
+            {
+                if (!_tipShown) return;
+                _tipShown = false;
+                if (_m._tip != null) _m._tip.Hide();
+            }
+
+            // After a redraw: where the readings with something to say are now, and a tip showing says
+            // what is true now (moved only when what it says changed).
+            private void TipsAfterDraw(List<MeterCell> part, Rectangle content, int rows, int dpi)
+            {
+                _tipRects.Clear();
+                bool any = false;
+                foreach (MeterCell c in part) if (c.Tip != null) { any = true; break; }
+                if (any) _m.TipRects(part, content, rows, dpi, Where == Where.Strip, _graphic, _tipRects);
+                if (!_tipShown) return;
+                bool still = false;
+                foreach (KeyValuePair<int, Rectangle> r in _tipRects) if (r.Key == _tipCell) still = true;
+                if (!still) { HideTip(); _tipCell = -1; return; }
+                _m.Tip().Show(part[_tipCell].Tip, Cursor.Position, dpi);
             }
 
             // ---- layout ----
@@ -1121,6 +1193,8 @@ namespace LoadView
                 if (hide)
                 {
                     if (_shown) { ShowWindow(h, SW_HIDE); _shown = false; }
+                    HideTip();
+                    _tipRects.Clear();
                     return;
                 }
 
@@ -1157,6 +1231,7 @@ namespace LoadView
                     }
                     _shown = true;
                 }
+                TipsAfterDraw(part, content, rows, dpi);
             }
 
             private string Signature(Rectangle win, int rows, int shown, int dpi, bool dark, bool hide)
@@ -1170,7 +1245,7 @@ namespace LoadView
                 {
                     MeterCell c = cells[i];
                     sb.Append('|').Append(c.Label).Append('=').Append(c.Value).Append('/').Append(c.Widest)
-                      .Append(c.Alert ? "!" : "").Append(c.LabelInk.ToArgb());
+                      .Append(c.Alert ? "!" : "").Append(c.LabelInk.ToArgb()).Append(c.Tip);   // a new tip is shown at once
                     if (_graphic)
                         sb.Append(c.Shape).Append(c.Fill.ToArgb()).Append(c.Short)
                           .Append(c.Fraction.ToString("0.000", CultureInfo.InvariantCulture));
@@ -1231,6 +1306,119 @@ namespace LoadView
                 base.WndProc(ref m);
                 _owner.AfterMessage(ref m);
             }
+        }
+
+        // ---- the tooltip ----
+
+        // One for every meter, made the first time a reading has something to say.
+        private MeterTip _tip;
+
+        private MeterTip Tip()
+        {
+            if (_tip == null) _tip = new MeterTip();
+            return _tip;
+        }
+
+        // Where each reading with a tip is drawn, worked out the way Draw lays them out: a text cell, or
+        // the graphic style's piece it is part of. Window coordinates; key: its index in cells.
+        internal void TipRects(List<MeterCell> cells, Rectangle content, int rows, int dpi, bool strip, bool graphic,
+            List<KeyValuePair<int, Rectangle>> into)
+        {
+            if (graphic)
+            {
+                Row gr = MeasureRow(cells, content.Height, dpi);
+                int gx = strip ? content.Right - gr.Width : content.Left;
+                foreach (Piece p in gr.Pieces)
+                    for (int k = p.First; k < p.First + p.Count; k++)
+                        if (cells[k].Tip != null)
+                            into.Add(new KeyValuePair<int, Rectangle>(k, new Rectangle(gx + p.X, content.Top, p.Width, content.Height)));
+                return;
+            }
+            Block b = Measure(cells, rows, dpi);
+            int x0 = content.Left, y0 = content.Top;
+            if (strip)
+            {
+                x0 = content.Right - b.Width;
+                y0 = content.Top + (content.Height - b.Height) / 2;
+            }
+            for (int i = 0; i < cells.Count; i++)
+            {
+                if (cells[i].Tip == null) continue;
+                int col = i / b.Rows, row = i % b.Rows;
+                into.Add(new KeyValuePair<int, Rectangle>(i, new Rectangle(x0 + b.ColX[col], y0 + row * b.Pitch,
+                    b.LabelW[col] + b.Gap + b.ValueW[col], b.Pitch)));
+            }
+        }
+
+        // A tracking tooltip (the system's own), put up by hand where the mouse rests: the meter is not a
+        // Control, and inside the taskbar it is a child of Explorer's window, which must own nothing of
+        // LoadView's - so the tip has no owner, and is topmost to show above the taskbar.
+        private sealed class MeterTip : NativeWindow
+        {
+            private TOOLINFO _ti;
+            private string _shown;   // what it says while it is up; null while hidden
+
+            public MeterTip()
+            {
+                CreateParams cp = new CreateParams();
+                cp.ClassName = "tooltips_class32";
+                cp.Style = unchecked((int)(WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX));
+                cp.ExStyle = WS_EX_TOPMOST | WS_EX_TOOLWINDOW;
+                CreateHandle(cp);
+                _ti = new TOOLINFO();
+                _ti.cbSize = Marshal.SizeOf(typeof(TOOLINFO));
+                _ti.uFlags = TTF_TRACK | TTF_ABSOLUTE;
+                _ti.hwnd = Handle;
+                _ti.uId = (IntPtr)1;
+                _ti.lpszText = "";
+                SendMessage(Handle, TTM_ADDTOOLW, IntPtr.Zero, ref _ti);
+            }
+
+            // Up beside the mouse (see Place) - unless it is up already saying the same, when it stays
+            // where it is. Lines break at \n, and at a width scaled for the taskbar's dpi.
+            public void Show(string text, Point mouse, int dpi)
+            {
+                if (Handle == IntPtr.Zero) return;
+                text = text ?? "";
+                if (text == _shown) return;
+                _ti.lpszText = text;
+                SendMessage(Handle, TTM_SETMAXTIPWIDTH, IntPtr.Zero, (IntPtr)Scale(480, dpi));
+                SendMessage(Handle, TTM_UPDATETIPTEXTW, IntPtr.Zero, ref _ti);
+                int size = SendMessage(Handle, TTM_GETBUBBLESIZE, IntPtr.Zero, ref _ti).ToInt32();
+                Screen screen = Screen.FromPoint(mouse);
+                Point at = Place(mouse, new Size(size & 0xFFFF, (size >> 16) & 0xFFFF), screen.Bounds, screen.WorkingArea);
+                SendMessage(Handle, TTM_TRACKPOSITION, IntPtr.Zero, (IntPtr)(((at.Y & 0xFFFF) << 16) | (at.X & 0xFFFF)));
+                SendMessage(Handle, TTM_TRACKACTIVATE, (IntPtr)1, ref _ti);
+                _shown = text;
+            }
+
+            public void Hide()
+            {
+                _shown = null;
+                if (Handle != IntPtr.Zero) SendMessage(Handle, TTM_TRACKACTIVATE, IntPtr.Zero, ref _ti);
+            }
+        }
+
+        // Where a tip of this size goes for the mouse here, whole on the mouse's monitor. The mouse on a
+        // taskbar the work area leaves out: above one at the bottom, below one at the top, beside one at
+        // either side, so the tip never covers the meter it is about. Anywhere else - an auto-hidden
+        // taskbar leaves the work area the whole monitor - below the mouse, or above it when that would
+        // run off the bottom.
+        internal static Point Place(Point mouse, Size tip, Rectangle monitor, Rectangle work)
+        {
+            int x = mouse.X, y;
+            if (mouse.Y >= work.Bottom) y = work.Bottom - tip.Height - 4;
+            else if (mouse.Y < work.Top) y = work.Top + 4;
+            else if (mouse.X < work.Left) { x = work.Left + 4; y = mouse.Y - tip.Height / 2; }
+            else if (mouse.X >= work.Right) { x = work.Right - tip.Width - 4; y = mouse.Y - tip.Height / 2; }
+            else
+            {
+                y = mouse.Y + 20;
+                if (y + tip.Height > monitor.Bottom) y = mouse.Y - tip.Height - 6;
+            }
+            x = Math.Max(monitor.Left, Math.Min(x, monitor.Right - tip.Width));
+            y = Math.Max(monitor.Top, Math.Min(y, monitor.Bottom - tip.Height));
+            return new Point(x, y);
         }
 
         // ---- layout and drawing ----
@@ -1659,6 +1847,21 @@ namespace LoadView
         [StructLayout(LayoutKind.Sequential)] private struct SIZE { public int W, H; public SIZE(int w, int h) { W = w; H = h; } }
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
         private struct BLENDFUNCTION { public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat; }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct TRACKMOUSEEVENT { public int cbSize; public uint dwFlags; public IntPtr hwndTrack; public uint dwHoverTime; }
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct TOOLINFO
+        {
+            public int cbSize;
+            public uint uFlags;
+            public IntPtr hwnd;
+            public IntPtr uId;
+            public RECT rect;
+            public IntPtr hinst;
+            [MarshalAs(UnmanagedType.LPWStr)] public string lpszText;
+            public IntPtr lParam;
+            public IntPtr lpReserved;
+        }
 
         private delegate void WinEventDelegate(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
 
@@ -1695,6 +1898,9 @@ namespace LoadView
         [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
         [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
+        [DllImport("user32.dll")] private static extern bool TrackMouseEvent(ref TRACKMOUSEEVENT t);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, ref TOOLINFO l);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
 
         private static readonly IntPtr HWND_TOP = IntPtr.Zero;
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
@@ -1722,5 +1928,11 @@ namespace LoadView
         private const uint EVENT_OBJECT_CREATE = 0x8000, EVENT_OBJECT_REORDER = 0x8004;
         private const uint WINEVENT_OUTOFCONTEXT = 0x0000, WINEVENT_SKIPOWNPROCESS = 0x0002;
         private const int OBJID_WINDOW = 0;
+        private const int WM_MOUSEMOVE = 0x0200, WM_MOUSEHOVER = 0x02A1, WM_MOUSELEAVE = 0x02A3;
+        private const uint TME_HOVER = 0x1, TME_LEAVE = 0x2, HOVER_DEFAULT = 0xFFFFFFFF;
+        private const uint TTS_ALWAYSTIP = 0x1, TTS_NOPREFIX = 0x2;
+        private const uint TTF_TRACK = 0x20, TTF_ABSOLUTE = 0x80;
+        private const int TTM_TRACKACTIVATE = 0x0411, TTM_TRACKPOSITION = 0x0412, TTM_SETMAXTIPWIDTH = 0x0418;
+        private const int TTM_GETBUBBLESIZE = 0x041E, TTM_ADDTOOLW = 0x0432, TTM_UPDATETIPTEXTW = 0x0439;
     }
 }

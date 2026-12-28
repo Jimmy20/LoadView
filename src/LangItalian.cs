@@ -13,6 +13,7 @@ namespace LoadView
             d["0 = fit as many as the window width allows. Shared with Fans."] = "0 = quanti ne entrano nella larghezza della finestra. Condiviso con Ventole.";
             d["100 ms and 2 % are where a video call or an online game starts to suffer. The router's ping is never red for being slow: many routers answer pings to themselves last, after everything they pass on."] = "Da 100 ms e 2 % una videochiamata o un gioco online iniziano a risentirne. Il ping del router non diventa mai rosso perché lento: molti router rispondono ai ping diretti a loro per ultimi, dopo tutto ciò che inoltrano.";
             d["A battery turns red at this charge or below, unless it is on charge. 0 = never."] = "Una batteria diventa rossa a questa carica o meno, a meno che non sia in carica. 0 = mai.";
+            d["A click on the microphone's line mutes the microphone in Windows; another click unmutes it. Off, a click on the overlay does what it always did."] = "Un clic sulla riga del microfono lo silenzia in Windows; un altro clic lo riattiva. Disattivato, un clic sul pannello fa quello che ha sempre fatto.";
             d["A compact readout on the taskbar, beside the notification icons. Click it to show or hide the overlay; right-click it for the menu."] = "Un riepilogo compatto sulla barra delle applicazioni, accanto alle icone dell'area di notifica. Un clic mostra o nasconde il pannello; il clic destro apre il menu.";
             d["A display that is not connected"] = "Un monitor non collegato";
             d["A drive counts more media or uncorrectable errors than when LoadView last looked: data it could not read back."] = "Un'unità conta più errori del supporto o non correggibili dell'ultima volta che LoadView ha controllato: dati che non è riuscita a rileggere.";
@@ -30,13 +31,20 @@ namespace LoadView
             d["Accurate CPU temperature"] = "Temperatura CPU precisa";
             d["Add a shortcut to your Startup folder."] = "Aggiunge un collegamento alla cartella Esecuzione automatica.";
             d["Advanced"] = "Avanzate";
+            d["Also ignore"] = "Ignora anche";
             d["Also show"] = "Mostra anche";
             d["Also show its country and flag"] = "Mostra anche paese e bandiera";
+            d["Also show the apps using the camera, not only the microphone."] = "Mostra anche le app che usano la fotocamera, non solo il microfono.";
             d["Always"] = "Sempre";
             d["Always on top"] = "Sempre in primo piano";
+            d["Always show whether the microphone is muted"] = "Mostra sempre se il microfono è silenziato";
+            d["An app starts using the camera: which one. Told once it has kept it for a few seconds, and about the same app at most every ten minutes."] = "Un'app inizia a usare la fotocamera: quale. Segnalato quando la tiene da qualche secondo, e per la stessa app al massimo ogni dieci minuti.";
+            d["An app starts using the microphone: which one. Told once it has kept it for a few seconds, and about the same app at most every ten minutes."] = "Un'app inizia a usare il microfono: quale. Segnalato quando lo tiene da qualche secondo, e per la stessa app al massimo ogni dieci minuti.";
             d["An IP address or a host name that answers pings. 1.1.1.1 is Cloudflare's public DNS server, made to be reachable from everywhere. The router is found by itself."] = "Un indirizzo IP o un nome host che risponde al ping. 1.1.1.1 è il server DNS pubblico di Cloudflare, fatto per essere raggiungibile ovunque. Il router viene trovato da solo.";
             d["An orange \"limited\" badge while the processor is held below its full performance."] = "Un badge arancione «limitato» mentre il processore è tenuto sotto le sue piene prestazioni.";
             d["and"] = "e";
+            d["Apps that always listen"] = "App che ascoltano sempre";
+            d["Apps that take the microphone (and some the camera) for as long as they run, to clean up or mix the sound and pass it on: NVIDIA Broadcast, Krisp, Voicemeeter, SteelSeries Sonar, Elgato Wave Link, Voicemod. The app that listens through them still shows."] = "App che tengono il microfono (e alcune la fotocamera) finché sono aperte, per pulire o mixare l'audio e passarlo ad altre: NVIDIA Broadcast, Krisp, Voicemeeter, SteelSeries Sonar, Elgato Wave Link, Voicemod. L'app che ascolta attraverso di esse compare comunque.";
             d["Ask Logitech devices"] = "Interroga Logitech";
             d["Ask these devices"] = "Interroga questi";
             d["Asks api.ipify.org every 10 minutes. Off: only your local network address is shown."] = "Interroga api.ipify.org ogni 10 minuti. Disattivato: viene mostrato solo l'indirizzo della rete locale.";
@@ -70,6 +78,8 @@ namespace LoadView
             d["Bottom"] = "In basso";
             d["Built-in display"] = "Schermo integrato";
             d["Bytes is what file managers show; bits is what internet plans are sold in."] = "I byte sono ciò che mostrano i file manager; i bit sono ciò in cui si vendono le offerte internet.";
+            d["Camera in use"] = "Fotocamera in uso";
+            d["Camera in use by {0}"] = "Fotocamera usata da {0}";
             d["Cancel"] = "Annulla";
             d["Cancelled."] = "Annullato.";
             d["case {0}"] = "custodia {0}";
@@ -88,6 +98,8 @@ namespace LoadView
             d["Checking the download..."] = "Verifica del download...";
             d["Chipset & others"] = "Chipset e altri";
             d["Choose the device..."] = "Scegli il dispositivo...";
+            d["Click the microphone's line to mute or unmute it"] = "Un clic sulla riga del microfono lo silenzia o lo riattiva";
+            d["Click to mute or unmute it."] = "Fai clic per silenziarlo o riattivarlo.";
             d["CLK"] = "FREQ";
             d["Clock"] = "Orologio";
             d["Clock & date"] = "Orologio e data";
@@ -155,6 +167,7 @@ namespace LoadView
             d["enough"] = "basta";
             d["Ethernet"] = "Ethernet";
             d["Every display"] = "Tutti i monitor";
+            d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Nomi degli exe separati da virgole, come li mostra la scheda Dettagli di Gestione attività: discord, obs64.";
             d["Exit"] = "Esci";
             d["failure predicted"] = "guasto previsto";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Le velocità delle ventole si trovano sul chip di controllo della scheda madre, quindi richiedono il driver dei sensori e l'opzione qui sotto. Molti portatili non le espongono nemmeno così; la sezione resta nascosta se non c'è nulla da mostrare.";
@@ -199,6 +212,7 @@ namespace LoadView
             d["How often the local IP is re-read. Cheap: no network traffic."] = "Ogni quanto si rilegge l'IP locale. Costo minimo: nessun traffico di rete.";
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Ogni quanto si rileva l'IP pubblico. «Aggiorna WAN ora» nel menu lo fa su richiesta.";
             d["How see-through the overlay is."] = "Quanto è trasparente il pannello.";
+            d["Ignore apps that always listen (NVIDIA Broadcast, Krisp, ...)"] = "Ignora le app che ascoltano sempre (NVIDIA Broadcast, Krisp, ...)";
             d["In the taskbar (experimental)"] = "Nella barra applicazioni (sperimentale)";
             d["In the taskbar puts it inside the taskbar itself. The strip reserves a thin band above the taskbar, so maximized windows stop above it."] = "«Nella barra applicazioni» lo inserisce nella barra stessa. La striscia riserva una sottile fascia sopra la barra, così le finestre ingrandite si fermano sopra di essa.";
             d["In TOP RAM and TOP VRAM, add up Windows' own background processes into one line."] = "In TOP RAM e TOP VRAM, somma i processi di Windows in background in una sola riga.";
@@ -235,10 +249,12 @@ namespace LoadView
             d["limited"] = "limitato";
             d["limited {0}"] = "limitato {0}";
             d["Link details"] = "Dettagli del collegamento";
+            d["live"] = "attivo";
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Carica i tuoi valori predefiniti salvati, o quelli di fabbrica se non ne hai mai salvati.";
             d["LoadView - internet connections"] = "LoadView – connessioni a internet";
             d["LoadView - outage log"] = "LoadView – registro delle interruzioni";
             d["LoadView asks Windows where the taskbar buttons are (UI Automation, read only, when the taskbar changes) and keeps the meter clear of them. Unticked, the meter sits beside the notification area as it always did, whatever is underneath."] = "LoadView chiede a Windows dove sono i pulsanti della barra delle applicazioni (UI Automation, in sola lettura, quando la barra cambia) e tiene l'indicatore lontano da essi. Senza spunta, l'indicatore resta accanto all'area di notifica come prima, qualunque cosa ci sia sotto.";
+            d["LoadView can show which app is using the microphone or the camera, and whether the microphone is muted: MIC in red while it can be heard, CAM in red while the camera is on. The line is there only while one of them is in use."] = "LoadView può mostrare quale app usa il microfono o la fotocamera e se il microfono è silenziato: MIC in rosso finché ti si sente, CAM in rosso finché la fotocamera è accesa. La riga compare solo mentre uno dei due è in uso.";
             d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView può usare internet per quanto segue. Scegli cosa vuoi; puoi cambiarlo in qualsiasi momento nelle impostazioni.";
             d["LoadView cannot set this up from where it is: {0} sits next to LoadView.exe, and Windows could load it with administrator rights. Move LoadView.exe to a folder of its own, then try again."] = "LoadView non può configurarlo da qui: {0} si trova accanto a LoadView.exe e Windows potrebbe caricarlo con i diritti di amministratore. Sposta LoadView.exe in una cartella tutta sua, poi riprova.";
             d["LoadView cannot write to its own folder ({0}). Use the download page instead."] = "LoadView non può scrivere nella propria cartella ({0}). Usa invece la pagina di download.";
@@ -268,6 +284,11 @@ namespace LoadView
             d["Memory usage"] = "Utilizzo memoria";
             d["metered: every {0} s"] = "a consumo: ogni {0} s";
             d["Metrics refresh (ms)"] = "Aggiornamento (ms)";
+            d["Microphone & camera"] = "Microfono e fotocamera";
+            d["Microphone & camera (short)"] = "Mic e fotocamera";
+            d["Microphone in use"] = "Microfono in uso";
+            d["Microphone in use by {0}"] = "Microfono usato da {0}";
+            d["Microphone: {0}"] = "Microfono: {0}";
             d["Missing or wrong? Report a device shows what LoadView sees of it, for you to check and send to the author by e-mail. Thank you!"] = "Manca o è sbagliato? Segnala un dispositivo mostra ciò che LoadView ne vede, da controllare e inviare all'autore via e-mail. Grazie!";
             d["Mobile broadband"] = "Banda larga mobile";
             d["MOUSE"] = "MOUSE";
@@ -277,6 +298,8 @@ namespace LoadView
             d["Move the selected section up"] = "Sposta su la sezione selezionata";
             d["Move the selected tile left"] = "Sposta a sinistra il riquadro selezionato";
             d["Move the selected tile right"] = "Sposta a destra il riquadro selezionato";
+            d["muted"] = "silenziato";
+            d["Muted means muted in Windows. The mute button in Teams, Zoom and other apps is the app's own: the app keeps taking the sound and only throws it away, so LoadView still shows it listening."] = "Silenziato significa silenziato in Windows. Il tasto muto di Teams, Zoom e altre app è dell'app stessa: l'app continua a prendere l'audio e lo scarta soltanto, quindi LoadView la mostra ancora in ascolto.";
             d["Needs \"{0}\" on the {1} page."] = "Richiede «{0}» nella pagina {1}.";
             d["NET"] = "RETE";
             d["NET graph"] = "Grafico rete";
@@ -313,6 +336,7 @@ namespace LoadView
             d["None of the drives with a temperature tile reports its health to LoadView."] = "Nessuna delle unità con un riquadro della temperatura comunica il proprio stato a LoadView.";
             d["Not connected to a network"] = "Non connesso a nessuna rete";
             d["Not in the list: all devices"] = "Non è nell'elenco: tutti i dispositivi";
+            d["not muted"] = "non silenziato";
             d["Not read yet: it is read while this or a drive health notification is on."] = "Non ancora letto: viene letto finché questa opzione o una notifica sullo stato dell'unità è attiva.";
             d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Non ancora configurato: disattiva e riattiva TOP RETE nelle Impostazioni.";
             d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "Non viene inviato nulla su di te o sul tuo PC e non c'è telemetria. La temperatura CPU precisa, facoltativa, scarica il suo driver solo quando la attivi, e prima chiede.";
@@ -445,10 +469,13 @@ namespace LoadView
             d["Show seconds"] = "Mostra secondi";
             d["Show the country of your public IP beneath it (one extra online lookup, ipwho.is)."] = "Mostra sotto il paese del tuo IP pubblico (una richiesta online in più, ipwho.is).";
             d["Show the country's flag next to it (downloads a small image from flagcdn.com once)."] = "Mostra accanto la bandiera del paese (scarica una volta una piccola immagine da flagcdn.com).";
+            d["Show the microphone's line even while no app uses it: muted or not muted. Off, it is only there while an app listens."] = "Mostra la riga del microfono anche quando nessuna app lo usa: silenziato o non silenziato. Disattivato, compare solo mentre un'app ascolta.";
             d["Show the running cost"] = "Mostra il costo";
             d["Show the section"] = "Mostra la sezione";
             d["Show the taskbar meter"] = "Mostra l'indicatore";
             d["Show TOP NET"] = "Mostra TOP RETE";
+            d["Show who is using the microphone and the camera"] = "Mostra chi usa il microfono e la fotocamera";
+            d["Show, hide or move the section under Sections. The taskbar meter can show the same (Taskbar page), and the Notifications page can tell when an app starts using it."] = "Mostra, nascondi o sposta la sezione in Sezioni. L'indicatore sulla barra applicazioni può mostrare lo stesso (pagina Barra applicazioni) e la pagina Notifiche può avvisare quando un'app inizia a usarlo.";
             d["Shown with the amounts. Starts as the currency of your Windows region."] = "Mostrata con gli importi. All'inizio è la valuta della tua area geografica di Windows.";
             d["Shows one now: what they look like, and whether Windows lets them through."] = "Ne mostra una subito: come appaiono e se Windows le lascia passare.";
             d["Side"] = "Lato";
@@ -492,6 +519,7 @@ namespace LoadView
             d["Text size of the top-process lists."] = "Dimensione del testo degli elenchi dei processi.";
             d["Text size of the weekday line."] = "Dimensione del testo della riga del giorno.";
             d["Text: labels and values in two rows. Graphical: CPU, RAM, GPU, disk and drives as pies in the graphs' colours, temperatures as tiles, speeds in pairs, all in one row."] = "Testo: etichette e valori su due righe. Grafico: CPU, RAM, GPU, disco e unità come torte nei colori dei grafici, temperature come riquadri, velocità a coppie, tutto su una riga.";
+            d["The camera too"] = "Anche la fotocamera";
             d["The chosen display is not connected or has no taskbar, so the meter is on the main display."] = "Il monitor scelto non è collegato o non ha la barra delle applicazioni, quindi l'indicatore è sul monitor principale.";
             d["The clipboard is busy. Try again."] = "Gli appunti sono occupati. Riprova.";
             d["The computer's battery from Windows; Bluetooth headphones and other devices as Windows shows them in Settings; Xbox controllers; and devices that report their battery the standard USB or Bluetooth way. None of it needs administrator rights."] = "La batteria del computer, da Windows; cuffie e altri dispositivi Bluetooth, come Windows li mostra in Impostazioni; i controller Xbox; e i dispositivi che comunicano la batteria nel modo standard via USB o Bluetooth. Niente di tutto ciò richiede diritti di amministratore.";
@@ -521,6 +549,8 @@ namespace LoadView
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Lingua del nome del giorno. La data è sempre mostrata come dd.MM.yyyy.";
             d["The latest ping, ± how much it varies (jitter), and the share of the last 60 pings that got no reply."] = "L'ultimo ping, ± quanto varia (jitter) e la quota degli ultimi 60 ping senza risposta.";
             d["The link to the router: the Wi-Fi standard, band, signal and speed, or the Ethernet speed. Asked of Windows every 10 s."] = "Il collegamento al router: standard Wi-Fi, banda, segnale e velocità, oppure la velocità Ethernet. Chiesto a Windows ogni 10 s.";
+            d["The microphone is muted in Windows."] = "Il microfono è silenziato in Windows.";
+            d["The microphone is not muted."] = "Il microfono non è silenziato.";
             d["The NET graph's two colours are on the Graphs page, with its scale."] = "I due colori del grafico rete sono nella pagina Grafici, con la sua scala.";
             d["The new version did not start - Windows or security software may have blocked it. Nothing was changed."] = "La nuova versione non si è avviata: forse Windows o un software di sicurezza l'ha bloccata. Non è cambiato nulla.";
             d["The outages of the last 90 days, with Copy to clipboard - for a message to your provider."] = "Le interruzioni degli ultimi 90 giorni, con Copia negli appunti, per un messaggio al tuo provider.";
@@ -532,10 +562,12 @@ namespace LoadView
             d["The router does not answer pings, so it is asked once a minute."] = "Il router non risponde al ping, quindi viene interrogato una volta al minuto.";
             d["The same switch as Connection under Sections. Off, nothing is pinged - unless the taskbar meter shows the ping."] = "Lo stesso interruttore di Connessione in Sezioni. Spento, non si invia alcun ping, a meno che l'indicatore sulla barra delle applicazioni mostri il ping.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Lo stesso interruttore di «Indicatore sulla barra applicazioni» nel menu del clic destro.";
+            d["The section right under the clock. Off, LoadView does not look at either of them, unless the taskbar meter or a notification asks it to. The same switch as Microphone & camera under Sections."] = "La sezione subito sotto l'orologio. Disattivato, LoadView non guarda né l'uno né l'altra, a meno che non lo chiedano l'indicatore sulla barra applicazioni o una notifica. Lo stesso interruttore di Microfono e fotocamera in Sezioni.";
             d["The setup did not finish. What happened is in C:\\ProgramData\\LoadView\\out\\helper.log."] = "La configurazione non è terminata. Cosa è successo è in C:\\ProgramData\\LoadView\\out\\helper.log.";
             d["The setup stopped: {0} already exists, and LoadView did not make it. Delete that folder as an administrator, then try again."] = "La configurazione si è fermata: {0} esiste già e non l'ha creata LoadView. Elimina quella cartella come amministratore, poi riprova.";
             d["The share of the last 60 pings that got no reply."] = "La quota degli ultimi 60 ping rimasti senza risposta.";
             d["The speed the processor actually runs at, turbo included, as Windows measures it while the processor works - not the base clock printed on the box."] = "La frequenza a cui il processore gira davvero, turbo compreso, come la misura Windows mentre lavora – non la frequenza base stampata sulla scatola.";
+            d["Their use of the microphone and the camera is neither shown nor told."] = "Il loro uso del microfono e della fotocamera non viene né mostrato né segnalato.";
             d["Theme"] = "Tema";
             d["This month"] = "Questo mese";
             d["This network reaches the internet over IPv6 only, so an IPv4 address cannot be pinged. A host name or an IPv6 address as the target can."] = "Questa rete raggiunge internet solo via IPv6, quindi non si può inviare un ping a un indirizzo IPv4. A un nome host o a un indirizzo IPv6 sì.";
@@ -612,6 +644,7 @@ namespace LoadView
             d["What's new"] = "Novità";
             d["Where"] = "Posizione";
             d["Where fan speeds come from"] = "Da dove arrivano le velocità";
+            d["Where it comes from"] = "Da dove viene";
             d["Where the readings come from"] = "Da dove arrivano i valori";
             d["Which display"] = "Quale monitor";
             d["Which display's taskbar the meter goes on. Other displays have a taskbar of their own only with \"Show my taskbar on all displays\" on, in the taskbar settings of Windows."] = "Su quale monitor va l'indicatore. Gli altri monitor hanno una barra delle applicazioni propria solo con «Mostra la barra delle applicazioni su tutti gli schermi» attivato, nelle impostazioni della barra delle applicazioni di Windows.";
@@ -624,6 +657,7 @@ namespace LoadView
             d["Windows did not allow the network trace (error {0})."] = "Windows non ha consentito il tracciamento di rete (errore {0}).";
             d["Windows did not say where the taskbar buttons are, so the meter may cover some of them."] = "Windows non ha detto dove sono i pulsanti della barra delle applicazioni, quindi l'indicatore potrebbe coprirne alcuni.";
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows non offre più un modo ufficiale per entrare nella barra delle applicazioni. LoadView ne usa uno che funziona su Windows 10 e 11 attuali, ma che un aggiornamento potrebbe rompere; se Windows non lascia entrare l'indicatore, viene posato sopra la barra. La striscia è la via documentata.";
+            d["Windows records which app uses the microphone or the camera - the same record its own microphone icon by the clock comes from - and LoadView only reads it, checking that the app is still running. Which microphone is in use and whether it is muted, it asks Windows' audio engine. Nothing is recorded, and nothing goes online."] = "Windows annota quale app usa il microfono o la fotocamera (lo stesso registro da cui viene la sua icona del microfono vicino all'orologio) e LoadView si limita a leggerlo, controllando che l'app sia ancora aperta. Quale microfono è in uso e se è silenziato lo chiede al motore audio di Windows. Non viene registrato nulla e nulla va su internet.";
             d["Windows regional format"] = "Formato regionale di Windows";
             d["Windows says the internet works, so pings to {0} are probably blocked on this network. Another target can be set on the Connection page in Settings."] = "Secondo Windows internet funziona, quindi i ping verso {0} sono probabilmente bloccati su questa rete. Un'altra destinazione si può impostare nella pagina Connessione delle impostazioni.";
             d["Windows tells the Wi-Fi standard and band only to apps allowed to use the location (Settings › Privacy & security › Location). LoadView shows what it can read without it, and never the network's name."] = "Windows comunica lo standard e la banda Wi-Fi solo alle app che possono usare la posizione (Impostazioni › Privacy e sicurezza › Posizione). LoadView mostra ciò che riesce a leggere senza, e mai il nome della rete.";
@@ -651,6 +685,8 @@ namespace LoadView
             d["{0} h"] = "{0} h";
             d["{0} h {1} min"] = "{0} h {1} min";
             d["{0} has {1} free ({2})"] = "{0}: liberi solo {1} ({2})";
+            d["{0} is using the camera."] = "{0} sta usando la fotocamera.";
+            d["{0} is using the microphone."] = "{0} sta usando il microfono.";
             d["{0} left"] = "restano {0}";
             d["{0} min"] = "{0} min";
             d["{0} min {1} s"] = "{0} min {1} s";

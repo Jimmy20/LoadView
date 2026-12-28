@@ -33,18 +33,20 @@ namespace LoadView
         public const string SecBattery = "battery";
         public const string SecPower = "power";
         public const string SecConn = "conn";
+        public const string SecMic = "mic";
 
         public static readonly string[] AllSections = new string[]
         {
-            SecClock, SecTemps, SecFans, SecBattery, SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecPower,
+            SecClock, SecMic, SecTemps, SecFans, SecBattery, SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecPower,
             SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopVram, SecTopDisk, SecTopNet, SecDrives, SecIp, SecConn, SecFooter
         };
 
         // Sections added after a release: an existing settings.ini has an order= line without them,
         // and appending would bury them at the bottom. These go in right after the clock instead,
         // which is where they belong by default.
-        // BATTERIES (4.0.0) follows them the same way.
-        private static readonly string[] AfterClock = new string[] { SecTemps, SecFans, SecBattery };
+        // BATTERIES (4.0.0) follows them the same way. The microphone and camera (4.2.0) go first, right
+        // under the clock: a line that is only there while something listens, and worth seeing then.
+        private static readonly string[] AfterClock = new string[] { SecMic, SecTemps, SecFans, SecBattery };
         // Likewise the 3.3.0 process lists go in after TOP RAM, with the other two, and TOP NET (3.5.0)
         // after them. TOP VRAM (4.2.0) goes in after TOP GPU.
         private static readonly string[] AfterTopRam = new string[] { SecTopGpu, SecTopVram, SecTopDisk, SecTopNet };
@@ -311,6 +313,24 @@ namespace LoadView
         public int NotifyConnLostSec = 30;
         public bool NotifyHighPing = false;
         public int NotifyHighPingSec = 60;
+        // An app starting to use the microphone or the camera. Off: the section already shows it, and
+        // during a day of calls a notice for every one would be noise; on, for someone who wants to know
+        // whenever anything starts listening.
+        public bool NotifyMic = false;
+        public bool NotifyCam = false;
+
+        // The microphone and camera section (see MicWatch, MicPanel), and the meter's reading of it. The
+        // camera too by default: a call is both. The mute state always, even with nothing listening, is
+        // for someone who mutes with a button and wants to see it - off, the section is only there while
+        // something listens or films. A click muting it is off so that a click on the overlay keeps doing
+        // what it always did. The apps that listen all the time to process the sound (NVIDIA Broadcast,
+        // Krisp, ...) are left out by default, or the line would never go away; MicIgnore is the user's own
+        // list of exe names, comma-separated.
+        public bool MicCamera = true;
+        public bool MicAlways = false;
+        public bool MicClickMute = false;
+        public bool MicIgnoreAlways = true;
+        public string MicIgnore = "";
 
         // section visibility
         public bool ShowClock = true;
@@ -350,6 +370,9 @@ namespace LoadView
         // time - pings to the router and to the internet target - so it is switched on knowingly, and
         // switching it off stops the pings.
         public bool ShowConn = false;
+        // Off by default: switched on knowingly, on the Microphone & camera page. Off, LoadView does not
+        // look at the microphone or the camera at all (unless the meter or a notification asks for it).
+        public bool ShowMic = false;
 
         public Settings Clone()
         {
@@ -420,6 +443,7 @@ namespace LoadView
                 case SecBattery: return ShowBattery;
                 case SecPower: return ShowPower;
                 case SecConn: return ShowConn;
+                case SecMic: return ShowMic;
             }
             return false;
         }
@@ -449,6 +473,7 @@ namespace LoadView
                 case SecBattery: ShowBattery = v; break;
                 case SecPower: ShowPower = v; break;
                 case SecConn: ShowConn = v; break;
+                case SecMic: ShowMic = v; break;
             }
         }
 
@@ -482,6 +507,7 @@ namespace LoadView
                 case SecBattery: return "Batteries";
                 case SecPower: return "POWER graph";
                 case SecConn: return "Connection";
+                case SecMic: return "Microphone & camera";
             }
             return key;
         }
@@ -687,6 +713,13 @@ namespace LoadView
             s.NotifyConnLostSec = GetInt(kv, "notifyconnlostsec", s.NotifyConnLostSec);
             s.NotifyHighPing = GetBool(kv, "notifyhighping", s.NotifyHighPing);
             s.NotifyHighPingSec = GetInt(kv, "notifyhighpingsec", s.NotifyHighPingSec);
+            s.NotifyMic = GetBool(kv, "notifymic", s.NotifyMic);
+            s.NotifyCam = GetBool(kv, "notifycam", s.NotifyCam);
+            s.MicCamera = GetBool(kv, "miccamera", s.MicCamera);
+            s.MicAlways = GetBool(kv, "micalways", s.MicAlways);
+            s.MicClickMute = GetBool(kv, "micclickmute", s.MicClickMute);
+            s.MicIgnoreAlways = GetBool(kv, "micignorealways", s.MicIgnoreAlways);
+            s.MicIgnore = CleanList(GetString(kv, "micignore", s.MicIgnore));
 
             foreach (string key in AllSections)
                 s.SetShow(key, GetBool(kv, "show_" + key, s.GetShow(key)));
@@ -982,6 +1015,13 @@ namespace LoadView
                 l.Add("notifyconnlostsec=" + NotifyConnLostSec.ToString(CultureInfo.InvariantCulture));
                 l.Add("notifyhighping=" + B(NotifyHighPing));
                 l.Add("notifyhighpingsec=" + NotifyHighPingSec.ToString(CultureInfo.InvariantCulture));
+                l.Add("notifymic=" + B(NotifyMic));
+                l.Add("notifycam=" + B(NotifyCam));
+                l.Add("miccamera=" + B(MicCamera));
+                l.Add("micalways=" + B(MicAlways));
+                l.Add("micclickmute=" + B(MicClickMute));
+                l.Add("micignorealways=" + B(MicIgnoreAlways));
+                l.Add("micignore=" + CleanList(MicIgnore));
 
                 foreach (string key in AllSections)
                     l.Add("show_" + key + "=" + B(GetShow(key)));
@@ -1103,6 +1143,21 @@ namespace LoadView
                 if (Array.IndexOf(TaskbarMeter.AllItems, k) >= 0 && !list.Contains(k)) list.Add(k);
             }
             return list;
+        }
+
+        // A list typed by hand, one line in the ini: names separated by ", ", without what would break the
+        // line or the list (line breaks, "="), each once.
+        internal static string CleanList(string raw)
+        {
+            List<string> names = new List<string>();
+            foreach (string part in (raw ?? "").Split(',', ';', '\r', '\n', '='))
+            {
+                string n = part.Trim();
+                bool seen = false;
+                foreach (string x in names) if (string.Equals(x, n, StringComparison.OrdinalIgnoreCase)) seen = true;
+                if (n.Length > 0 && !seen) names.Add(n);
+            }
+            return string.Join(", ", names.ToArray());
         }
 
         // Comma-separated ini value -> list, trimmed, empties dropped. Used for the tile selection.

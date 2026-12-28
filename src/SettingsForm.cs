@@ -104,6 +104,10 @@ namespace LoadView
         private NumericUpDown _ruleDevicePct, _ruleLaptopFullPct, _ruleLaptopLowPct, _ruleHotSec,
             _ruleThrottleSec, _ruleDrivePct, _ruleDriveGb, _ruleConnLostSec, _ruleHighPingSec;
         private Label _ruleHotNow, _ruleIpNeeds, _notifyTestResult;
+        // The microphone and camera page, and their two rules on the Notifications page.
+        private CheckBox _micShow, _micCamera, _micAlways, _micClick, _micIgnoreAlways, _ruleMic, _ruleCam;
+        private TextBox _micIgnore;
+        private bool _syncingMic;   // the page's switch and the section's tick under Sections follow each other
         private int _ruleNumX;   // where every rule's number starts, so they stand in one column
 
         // Set by the overlay: shows a sample notification from its tray icon and says how it went (see
@@ -237,6 +241,7 @@ namespace LoadView
             AddPage("Graphs", BuildGraphs);
             AddPage("Power", BuildPower);
             AddPage("Clock & date", BuildClockDate);
+            AddPage("Microphone & camera", BuildMicrophone, true);   // its section sits under the clock
             AddPage("Drives & processes", BuildDrivesProcesses);
             AddPage("Network & IP", BuildNetwork);
             AddPage("Connection", BuildConnection);
@@ -247,7 +252,11 @@ namespace LoadView
             AddPage("Advanced", BuildAdvanced);
         }
 
-        private void AddPage(string name, Action build)
+        private void AddPage(string name, Action build) { AddPage(name, build, false); }
+
+        // shortName: the list on the left is narrow, and where a language's full name does not fit there,
+        // "<name> (short)" has a shorter one (the full one is used everywhere else, and in English).
+        private void AddPage(string name, Action build, bool shortName)
         {
             Panel p = new Panel();
             p.BackColor = Bg;
@@ -262,7 +271,9 @@ namespace LoadView
             // A page with a row that can fold away remembers where it put everything.
             if (_flexRows.Count > rows) foreach (Control c in p.Controls) _builtTop[c] = c.Top;
             _pages.Add(p);
-            _nav.Items.Add(Lang.T(name));
+            string label = Lang.T(name);
+            if (shortName && Lang.Code != "en") label = Lang.T(name + " (short)");
+            _nav.Items.Add(label);
         }
 
         private void ShowPage(int index)
@@ -1474,6 +1485,104 @@ namespace LoadView
             _y += 40;
         }
 
+        // Who uses the microphone and the camera (see MicWatch). Off by default, and switched on here: the
+        // same switch as the section's tick under Sections, which follow each other. The options read as
+        // sentences, so they are ticks with their own words rather than a label and a box.
+        private void BuildMicrophone()
+        {
+            GroupHeader("Microphone & camera");
+            Hint("LoadView can show which app is using the microphone or the camera, and whether the microphone is "
+                + "muted: MIC in red while it can be heard, CAM in red while the camera is on. The line is there only "
+                + "while one of them is in use.", 3);
+            _micShow = WideCheck("Show who is using the microphone and the camera", _working.ShowMic,
+                "The section right under the clock. Off, LoadView does not look at either of them, unless the taskbar "
+                + "meter or a notification asks it to. The same switch as Microphone & camera under Sections.");
+            _micShow.CheckedChanged += delegate { MicToSections(); };
+            if (_order != null) _order.ItemCheck += delegate { BeginInvoke(new MethodInvoker(MicFromSections)); };
+            _micCamera = WideCheck("The camera too", _working.MicCamera,
+                "Also show the apps using the camera, not only the microphone.");
+            _micAlways = WideCheck("Always show whether the microphone is muted", _working.MicAlways,
+                "Show the microphone's line even while no app uses it: muted or not muted. Off, it is only there "
+                + "while an app listens.");
+            _micClick = WideCheck("Click the microphone's line to mute or unmute it", _working.MicClickMute,
+                "A click on the microphone's line mutes the microphone in Windows; another click unmutes it. Off, "
+                + "a click on the overlay does what it always did.");
+            Hint("Muted means muted in Windows. The mute button in Teams, Zoom and other apps is the app's own: the "
+                + "app keeps taking the sound and only throws it away, so LoadView still shows it listening.", 3);
+
+            GroupHeader("Apps that always listen");
+            _micIgnoreAlways = WideCheck("Ignore apps that always listen (NVIDIA Broadcast, Krisp, ...)", _working.MicIgnoreAlways,
+                "Apps that take the microphone (and some the camera) for as long as they run, to clean up or mix the "
+                + "sound and pass it on: NVIDIA Broadcast, Krisp, Voicemeeter, SteelSeries Sonar, Elgato Wave Link, "
+                + "Voicemod. The app that listens through them still shows.");
+            RowLabel("Also ignore");
+            _micIgnore = new TextBox();
+            _micIgnore.BackColor = FieldBg;
+            _micIgnore.ForeColor = Ink;
+            _micIgnore.BorderStyle = BorderStyle.FixedSingle;
+            _micIgnore.Text = _working.MicIgnore ?? "";
+            _micIgnore.SetBounds(CtrlX, _y, 270, 24);
+            _micIgnore.TextChanged += delegate { OnChanged(); };
+            Tip(_micIgnore, "Their use of the microphone and the camera is neither shown nor told.");
+            _panel.Controls.Add(_micIgnore);
+            _y += 30;
+            Hint("Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64.", 2);
+
+            GroupHeader("Where it comes from");
+            Hint("Windows records which app uses the microphone or the camera - the same record its own microphone "
+                + "icon by the clock comes from - and LoadView only reads it, checking that the app is still running. "
+                + "Which microphone is in use and whether it is muted, it asks Windows' audio engine. Nothing is "
+                + "recorded, and nothing goes online.", 4);
+            Hint("Show, hide or move the section under Sections. The taskbar meter can show the same (Taskbar page), "
+                + "and the Notifications page can tell when an app starts using it.", 2);
+        }
+
+        // A tick with its own words, the width of the page.
+        private CheckBox WideCheck(string text, bool val, string tip)
+        {
+            CheckBox c = new CheckBox();
+            c.Text = Lang.T(text);
+            c.Checked = val;
+            c.ForeColor = Ink;
+            c.FlatStyle = FlatStyle.Flat;
+            c.UseMnemonic = false;
+            c.SetBounds(LabelX, _y + 1, HintW, 22);
+            c.CheckedChanged += delegate { OnChanged(); };
+            Tip(c, tip);
+            _panel.Controls.Add(c);
+            _y += 28;
+            return c;
+        }
+
+        private void MicToSections()
+        {
+            if (_syncingMic || _order == null || _micShow == null) return;
+            _syncingMic = true;
+            try
+            {
+                for (int i = 0; i < _order.Items.Count; i++)
+                    if (((SecItem)_order.Items[i]).Key == Settings.SecMic && _order.GetItemChecked(i) != _micShow.Checked)
+                        _order.SetItemChecked(i, _micShow.Checked);
+            }
+            finally { _syncingMic = false; }
+        }
+
+        // Runs after the list has applied the click (ItemCheck fires before it does).
+        private void MicFromSections()
+        {
+            if (_syncingMic || _order == null || _micShow == null || _micShow.IsDisposed) return;
+            for (int i = 0; i < _order.Items.Count; i++)
+            {
+                if (((SecItem)_order.Items[i]).Key != Settings.SecMic) continue;
+                bool on = _order.GetItemChecked(i);
+                if (_micShow.Checked == on) return;
+                _syncingMic = true;
+                try { _micShow.Checked = on; }
+                finally { _syncingMic = false; }
+                return;
+            }
+        }
+
         // Like the temperature list, from the batteries found right now plus any saved but absent.
         private CheckedListBox BuildBatteryList(List<string> chosen)
         {
@@ -1671,6 +1780,13 @@ namespace LoadView
                 Settings.MinNotifySec, Settings.MaxNotifySec, "s",
                 "The ping to the internet stays over the red line set on the Connection page this long.", out _ruleHighPingSec);
             Hint("Watched while the CONNECTION section or the taskbar meter's PING is on.");
+            GroupHeader("Microphone & camera");
+            _ruleMic = AddCheck("Microphone in use", _working.NotifyMic,
+                "An app starts using the microphone: which one. Told once it has kept it for a few seconds, and "
+                + "about the same app at most every ten minutes.");
+            _ruleCam = AddCheck("Camera in use", _working.NotifyCam,
+                "An app starts using the camera: which one. Told once it has kept it for a few seconds, and about "
+                + "the same app at most every ten minutes.");
             UpdateRuleControls();
         }
 
@@ -1725,6 +1841,8 @@ namespace LoadView
             RuleEnabled(_ruleIp, null, on);
             RuleEnabled(_ruleConnLost, _ruleConnLostSec, on);
             RuleEnabled(_ruleHighPing, _ruleHighPingSec, on);
+            RuleEnabled(_ruleMic, null, on);
+            RuleEnabled(_ruleCam, null, on);
         }
 
         private static void RuleEnabled(CheckBox rule, NumericUpDown number, bool master)
@@ -2144,6 +2262,13 @@ namespace LoadView
             _working.ConnVpn = _connVpn.Checked;
             _working.ConnLog = _connLog.Checked;
             _working.ConnSize = (float)_connSize.Value;
+            _working.NotifyMic = _ruleMic.Checked;
+            _working.NotifyCam = _ruleCam.Checked;
+            _working.MicCamera = _micCamera.Checked;
+            _working.MicAlways = _micAlways.Checked;
+            _working.MicClickMute = _micClick.Checked;
+            _working.MicIgnoreAlways = _micIgnoreAlways.Checked;
+            _working.MicIgnore = Settings.CleanList(_micIgnore.Text);
 
             _working.Theme = _theme.SelectedIndex == 1 ? ThemeMode.Dark
                 : (_theme.SelectedIndex == 2 ? ThemeMode.Light : ThemeMode.System);
