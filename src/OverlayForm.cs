@@ -166,7 +166,9 @@ namespace LoadView
             _beatTimer = new Timer();
             _beatTimer.Interval = 1000;
             _beatTimer.Tick += OnBeat;
-            _awakeWatch = new System.Threading.Timer(OnAwakeWatch, null, 1000, 1000);
+            // Started and stopped with the helper (see WatchAwake).
+            _awakeWatch = new System.Threading.Timer(OnAwakeWatch, null, System.Threading.Timeout.Infinite,
+                System.Threading.Timeout.Infinite);
 
             // A click on the meter shows or hides the full overlay; a right-click gets the tray menu,
             // which is the one with Show / Hide in it.
@@ -998,6 +1000,7 @@ namespace LoadView
                 // A job switched on is the user's doing: this session's starts are theirs again. (An
                 // antivirus refusal stays until Try again.)
                 bool added = !_helperEngaged || (temp && !_engagedTemp) || (net && !_engagedNet);
+                if (!_helperEngaged) WatchAwake(true);
                 _helperEngaged = true;
                 _engagedTemp = temp;
                 _engagedNet = net;
@@ -1009,6 +1012,7 @@ namespace LoadView
                 _helperEngaged = false;
                 _engagedTemp = _engagedNet = false;
                 _helperRestartAt = double.NaN;
+                WatchAwake(false);
                 TempIpc.SetWants(false, false);
                 TempIpc.ClearHeartbeat();   // helper self-exits within a second
                 PublishTrouble();
@@ -1299,7 +1303,20 @@ namespace LoadView
             PublishTrouble();
         }
 
-        // A thread-pool thread, every second (see _awakeWatch).
+        // The watch runs only while a job is on.
+        private void WatchAwake(bool on)
+        {
+            if (_awakeWatch == null) return;
+            if (on)
+            {
+                System.Threading.Interlocked.Exchange(ref _awakeLastMs, -1);
+                System.Threading.Interlocked.Exchange(ref _awakeMaxGapMs, 0);
+                _awakeWatch.Change(1000, 1000);
+            }
+            else _awakeWatch.Change(System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
+        }
+
+        // A thread-pool thread, every second while a job is on (see _awakeWatch).
         private void OnAwakeWatch(object state)
         {
             long now = (long)(AwakeClock.Now() * 1000);
@@ -1334,8 +1351,13 @@ namespace LoadView
         private void HelperTick()
         {
             double now = AwakeClock.Now();
+            // The whole process was frozen if the watch saw a gap of its own, or - when this tick runs
+            // before the watch's first look after a wake - has not looked for a while. While only the
+            // window is stuck, the watch keeps looking every second.
             long gapMs = System.Threading.Interlocked.Exchange(ref _awakeMaxGapMs, 0);
-            _starts.Tick(now, gapMs > 5000);
+            long lastMs = System.Threading.Interlocked.Read(ref _awakeLastMs);
+            bool whole = gapMs > 5000 || (lastMs >= 0 && (long)(now * 1000) - lastMs > 5000);
+            _starts.Tick(now, whole);
             WatchSetup();
 
             // A restart in progress: no heartbeat until the old helper has gone, then a fresh start.
