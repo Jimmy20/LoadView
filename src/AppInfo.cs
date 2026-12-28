@@ -4,11 +4,34 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "4.1.3";
+        public const string Version = "4.2.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "4.2.0",
+            "  - POWER: a new graph with the processor's and the graphics card's draw in watts (on",
+            "    battery, the whole laptop's), and optionally what the PC costs to run per hour, today",
+            "    and this month (Settings -> Power). On for new installs, off after an update",
+            "  - The CPU graph shows the real clock, and a \"limited\" badge while heat or a power limit",
+            "    holds the CPU back",
+            "  - Notifications (Settings -> Notifications): a device's battery low, something too hot,",
+            "    the CPU throttled, a drive almost full or reporting a problem, the connection lost;",
+            "    each with its own switch, held during full-screen games and presentations",
+            "  - TOP RAM counts each app with its helper processes (WebView2 apps such as Teams and",
+            "    Outlook), Windows' own background processes as one line and Task Manager's memory",
+            "    figure, and says whether the RAM is enough. TOP VRAM (off by default): graphics memory",
+            "    by app. The process lists cost about a sixth of what they did",
+            "  - SSD health: wear, data written and warnings for the drives that report them, without",
+            "    administrator rights. A hard disk that has spun down is no longer woken for its",
+            "    temperature",
+            "  - Connection quality (off by default): ping, jitter and loss to the router and to the",
+            "    internet, whose outage it is, and an outage log",
+            "  - Microphone & camera (off by default): which apps use them, and whether the microphone",
+            "    is muted",
+            "  - Taskbar meter: on another display's taskbar or every display's, kept clear of the",
+            "    taskbar buttons; new readings: CPU clock, power, ping, microphone and camera",
+            "",
             "4.1.3",
             "  - Fix: after a long sleep or hibernation the helper behind the accurate CPU temperature",
             "    and TOP NET quit, and LoadView started it again every 15 s, which Microsoft Defender",

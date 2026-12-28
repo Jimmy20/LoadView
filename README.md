@@ -21,6 +21,12 @@ fan speeds, <strong>batteries</strong> (the laptop's, and your wireless mouse, k
 <li><strong>Temperature tiles</strong> — CPU, GPU and <strong>every disk that reports one</strong>, as labelled squares. <strong>Disk temperatures need no driver and no administrator</strong> (SATA drives included, read from SMART). Each kind of component has its own "too hot" threshold, because 70&nbsp;°C is an ordinary CPU and a worrying disk.</li>
 <li><strong>Fan speeds (RPM)</strong> — their own section on boards that expose them, next to a <strong>chipset temperature</strong>.</li>
 <li><strong>Batteries</strong> — the laptop's own with its <strong>charge rate, time left and wear</strong>, Bluetooth headphones, mice and keyboards, Xbox controllers, <strong>Logitech devices on their receivers</strong> and, experimentally, <strong>Razer, ASUS ROG, HyperX, Pulsar, VGN, Lamzu, Keychron and hundreds of other models</strong>, PlayStation and Switch controllers, earbuds (each bud and the case) and an Android phone. <strong>No G HUB, Synapse or iCUE needed</strong>, no administrator rights.</li>
+<li><strong>Power and what it costs</strong> — the processor's and graphics card's draw in watts (on battery, the whole laptop's), the CPU's <strong>real clock</strong> and a <strong>"limited" badge</strong> when it is held back by heat or a power limit; optionally what the PC costs to run per hour, day and month.</li>
+<li><strong>Notifications</strong> — a Windows notification when a wireless device's battery runs low, something stays too hot, the CPU is throttled, a drive is almost full or reports a problem, or the connection drops. Each one has its own switch.</li>
+<li><strong>Connection quality</strong> (optional) — ping, jitter and loss to your router and to the internet, and whether an outage is <strong>on your side or your provider's</strong>, with a log of outages.</li>
+<li><strong>Who uses the microphone and the camera</strong> (optional) — a line that appears only while an app is listening or watching, and says when the microphone is muted.</li>
+<li><strong>SSD health</strong> — wear, data written and warnings for drives that report them, <strong>no administrator needed</strong>; a hard disk that has spun down is left asleep.</li>
+<li><strong>Memory by app</strong> — TOP RAM counts each app together with its helper processes (Teams, Outlook and other WebView2 apps), Windows' own background processes as one line, and says whether the RAM is enough.</li>
 <li><strong>Accurate CPU temperature</strong> (optional) — one administrator prompt (and one after each update), otherwise it starts silently on every launch, <strong>works with Windows Memory Integrity on</strong>, and keeps working <strong>even when your Windows account is not an administrator</strong>.</li>
 <li><strong>Drives &amp; IP</strong> — per-drive usage bars with free space, <strong>including mapped network drives</strong>, plus your <strong>LAN and public (WAN) IP</strong> with an optional country and flag.</li>
 <li><strong>Dark, light or follow-system theme</strong>; vendor-neutral and DPI-agnostic — the same counters Task Manager uses, crisp at any scaling, and it remembers its position per screen resolution.</li>
@@ -75,27 +81,42 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   Windows**; **Dock to edge** (side, whether to reserve the space, and whether it applies to every
   display setup).
 - **Taskbar** — the **taskbar meter**: on/off, style (text, or graphical with pies and tiles), where (in
-  the taskbar, or a strip above it), text
-  size, which readings in which order, and *Hide the overlay window*.
+  the taskbar, or a strip above it), **which display** (the main taskbar, another display's, or every
+  display's), **keep clear of the taskbar buttons**, its position, text size, which readings in which
+  order, and *Hide the overlay window*.
 - **Sections** — a checklist that controls both **visibility** (the checkbox) and **order**
-  (the ▲▼ buttons) for every section: clock, temperatures, fans, batteries, each graph, net totals, top CPU,
-  RAM, GPU, disk and network, drives, IP, date/weekday.
-- **Graphs** — graph height; per graph: accent **colour**, **scale** (*Auto* or a fixed top), and
-  a red **alert** threshold (e.g. CPU ≥ 90 turns the whole graph red). The network scale is in the
-  selected unit; the NET graph's download / upload colours are here too.
+  (the ▲▼ buttons) for every section: clock, microphone & camera, temperatures, fans, batteries, each graph
+  (POWER included), net totals, top CPU, RAM, GPU, VRAM, disk and network, drives, IP, connection,
+  date/weekday.
+- **Graphs** — graph height; per graph (POWER included): accent **colour**, **scale** (*Auto* or a fixed
+  top), and a red **alert** threshold (e.g. CPU ≥ 90 turns the whole graph red). The network scale is in
+  the selected unit; the NET graph's download / upload colours are here too. The CPU graph's **real
+  clock** and **"limited" badge** each have a switch.
+- **Power** — where the POWER graph's watts come from (processor, graphics card, the battery on a
+  laptop), and the optional **running cost**: price per kWh, currency, an estimate for the rest of the PC
+  (with typical values), and which figures to show (per hour, today, this month).
 - **Clock & date** — show-seconds; size + colour for clock/date/weekday; **bold** toggles for
   date and weekday; the weekday's language.
-- **Drives & processes** — drive row height, label size + bold; how many processes the TOP lists
-  show, and their text size; **TOP NET** (off by default, see [TOP NET](#top-net-optional-helper)).
+- **Microphone & camera** — the section that shows who uses them (off by default), the mute always
+  shown, a click to mute or unmute, and apps to leave out (those that always listen to process the
+  sound, such as NVIDIA Broadcast or Krisp, are left out by default).
+- **Drives & processes** — drive row height, label size + bold; **drive health** (*Off*, *Only when there
+  is a problem* — the default — or *Always*, with each drive's figures); how many processes the TOP lists
+  show, and their text size; **TOP RAM by app**, **Windows as one line**, **Is the RAM enough?**; **TOP
+  VRAM** (off by default); **TOP NET** (off by default, see [TOP NET](#top-net-optional-helper)).
 - **Network & IP** — unit (**MB/s** bytes or **Mbps** bits); net-totals text size; IP text size;
   **LAN / WAN IP refresh** intervals (seconds); public IP on/off; **show WAN country** and
   **flag** under the public IP (off by default).
+- **Connection** — the **connection quality** section (off by default): the internet target (1.1.1.1 by
+  default, an address or a host name) and the **outage log**.
 - **Temperatures** — which tiles in which order, °C/°F, the optional **sensor driver** for the
   real CPU temperature, a **"too hot"** threshold per kind of component, tile sizes, and square
   tiles or tiles that **fill the row**.
 - **Fans** — which fan tiles, and the separate switch for chipset + fan sensors.
 - **Batteries** — which batteries in which order, the charge they turn red at, whether to ask
   Logitech devices and the other makers' (experimental), and *Report a device* (see [Batteries](#batteries)).
+- **Notifications** — one switch for all of them, a **test** notification, and every rule with its
+  number (see [Notifications](#notifications)).
 - **New version** (only when there is one) — what changed, **Update now** and the download page (see
   [Updating](#updating)).
 - **Advanced** — refresh interval; **check for new versions**; **write debug log**; *Save current
@@ -188,20 +209,24 @@ and `SIGN_PFX_PASSWORD`; otherwise that step is skipped.
 | Section     | Shows                                                                 |
 |-------------|-----------------------------------------------------------------------|
 | Clock       | current time (`HH:mm:ss` or `HH:mm`)                                   |
+| Microphone & camera | `MIC` / `CAM` and the apps using them, only while one is; `muted` when the microphone is — **off by default** |
 | CPU         | % utilization (`· 52°C` when a temp is available)                     |
 | GPU         | % of busiest GPU (`· 61°C` on NVIDIA / AMD / Intel)                   |
 | MEM         | % physical RAM, e.g. `20.3/31.7 GB (64%)`                             |
 | DISK        | % active time across **all** disks + `R / W MB/s`                    |
 | NET         | down + up graph, in MB/s or Mbps                                      |
+| POWER       | watts: the processor package (Intel), the graphics card (NVIDIA, AMD) or, on battery, the whole laptop; optionally the running cost — on for new installs, off after an update; hidden where nothing can be read |
 | Net totals  | session download / upload volume, e.g. `Total ↓ 1.2 GB  ↑ 350 MB`     |
 | Top CPU     | top processes by CPU (aggregated by name; 5 by default, 1–15)         |
-| Top RAM     | top processes by memory                                               |
+| Top RAM     | top apps by memory (private working set, as Task Manager's Memory column), helpers counted under their app, Windows as one line; *enough* / *tight* beside the heading |
+| Top VRAM    | top apps by graphics memory — **off by default**                       |
 | Top GPU     | top processes by GPU, each by its busiest engine, as Task Manager counts it |
 | Top disk    | top processes by disk read + write (MB/s) — what each program reads and writes, cache hits included, so it can exceed the DISK graph |
 | Top network | top processes by network traffic, received + sent, `↓`/`↑` for the main direction — **off by default**, needs a one-time setup ([TOP NET](#top-net-optional-helper)) |
 | Batteries   | a tile per battery: name, charge (red when low), a bar; the laptop's charge rate, time left and wear underneath ([Batteries](#batteries)) |
-| Drives      | per drive: usage bar (red ≥90%), used/total, **free space** on the right; includes mapped network drives |
+| Drives      | per drive: usage bar (red ≥90%), used/total, **free space** on the right; includes mapped network drives; a **health** line for a drive that reports a problem (wear, data written and hours on hover) |
 | IP          | `LAN:` internal + `WAN:` public address, optionally with the WAN country + flag |
+| Connection  | ping, jitter and loss to the router and the internet, a small graph each, and whose outage it is — **off by default** |
 | Date        | `29.06.2026` then the weekday below                                   |
 
 If a metric's counter isn't available on a given machine, that row shows `n/a` and the
@@ -404,6 +429,52 @@ G-Helper, libratbag, HeadsetControl, HyperHeadset, rivalcfg, ckb-next, OpenRGB, 
 BatteryHub, Gadgetbridge, GalaxyBudsClient and others — and corrected where those show BatTray's reading to be
 wrong (facts only; no code was copied).
 
+## Notifications
+
+LoadView can tell you, with a Windows notification from its tray icon, when something needs your attention.
+Each thing is told once, not over and over, and a notification waits while Windows says you should not
+be disturbed: a full-screen game or presentation, a locked screen. *Settings → Notifications* has one switch
+for all of them, a **test** notification, and each rule with its own switch and number:
+
+| Rule | Default |
+|---|---|
+| A wireless device's battery below 15 % (once per charge) | on |
+| A CPU, GPU or disk at its *Highlight when hot* temperature for 30 s | on |
+| The CPU throttled for 60 s (heat or a power limit, as the POWER badge says) | on, where the CPU reports it |
+| An internal drive below 10 % **and** 20 GB free | on |
+| A drive reports a problem, or 90 % wear; new drive errors | on |
+| The connection lost for 30 s, and back again (with *Connection quality* on) | on |
+| The laptop charged to 80 %; the laptop battery below 20 % | off |
+| The public IP changed; a high ping; the microphone or camera in use | off |
+
+The device battery rule watches only the devices the BATTERIES section or the taskbar meter already reads;
+nothing is asked of a device just for a notification. The notifications use the tray icon, so nothing is
+registered with Windows for them.
+
+## Power and the CPU's clock
+
+The **POWER** graph shows watts where Windows or the drivers report them: the processor package from
+Windows' own energy meter (Intel; no administrator needed), the graphics card from NVIDIA's NVML or AMD's
+ADL (not yet tried on an AMD card), and on battery the whole laptop's draw. Its header says what the total covers (`CPU 13 + GPU 8 = 21 W`);
+a graphics card that is asleep has no figure rather than 0 W, and is not woken for one. Optionally it shows
+what the PC costs to run per hour, today and this month, with an estimate for the rest of the PC that
+*Settings → Power* suggests typical values for; the energy is kept in `%APPDATA%\LoadView\energy.ini` only
+while the cost is on.
+
+The CPU graph's header shows the **real clock** — what the cores run at now, not the nominal speed — and a
+**"limited"** badge while the CPU is held back: orange for heat or a power limit, grey when it is just the
+energy saver or the battery.
+
+## Connection quality
+
+Switch the **Connection** section on (*Settings → Connection*) to see whether a slow or broken connection is
+on your side or your provider's. LoadView pings your router every 2 s and an internet target (1.1.1.1 by
+default, editable) every 5 s — about 2 MB a day — and shows each one's latest ping, jitter, loss and a
+small graph; on a metered connection or with battery saver on, at most every 10 s. When the internet stops
+answering it says whose outage it is: the provider's (the router still answers), behind a VPN, or no
+connection to the router at all. Sleep, the first seconds after waking up and a change of network are not
+outages. Outages go into `%APPDATA%\LoadView\outages.txt` (90 days), shown with **Show outage log**.
+
 ## Updating
 
 When **Check for new versions** is on (*Settings → Advanced*) and a newer release is out, Settings opens on a
@@ -465,7 +536,9 @@ Right-click → **Taskbar meter** puts a compact, XMeters-style readout on the t
 notification icons: two rows filled column by column, by default **CPU / RAM**, **GPU / CPU
 temperature** and **download / upload**. Disk activity, GPU temperature, **disk read and write speed**
 and **drives** (the used space of every drive in the DRIVES section) can be added, and so can
-**batteries** (those of the BATTERIES section, as pies; the label turns yellow while one charges). A value turns red past
+**batteries** (those of the BATTERIES section, as pies; the label turns yellow while one charges), the
+CPU's **real clock** (`CLK`), the **power draw** (`PWR`), the **ping** of the connection-quality section
+(`PING`) and **who uses the microphone or camera** (`MIC` / `CAM`, the apps in its hover text). A value turns red past
 the same thresholds the graphs and tiles use, a drive from 90 %. **Click** it to show or hide the overlay;
 **right-click** it for the menu. Tick *Settings → Taskbar → Hide the overlay window* to keep just the
 meter.
@@ -488,8 +561,14 @@ meter.
   mechanism as *Reserve screen space*), so maximized windows stop above it. In the graphical look it is
   two lines tall, to fit the pies.
 
-Only the main taskbar gets a meter. On a very crowded taskbar the meter can cover the last buttons;
-untick a reading or two, or use the strip.
+*Settings → Taskbar → Display* puts the meter on the main taskbar (the default), on another display's
+taskbar (with Windows' *Show my taskbar on all displays*), or on every display's. A display is remembered
+by its monitor; while that one is not connected, the meter goes on the main taskbar and the page says so.
+
+*Keep clear of the taskbar buttons* (on by default) finds where the taskbar's buttons are — read-only, with
+Windows' UI Automation — and keeps the meter beside them: next to the notification area while there is
+room, otherwise at the free start of a centred taskbar, and rather with fewer readings, or none, than over
+a button. Off, the meter is placed exactly as before and nothing looks at the buttons.
 
 ## Language
 
@@ -519,6 +598,12 @@ services, always over HTTPS, and to nothing else:
 
 TOP NET makes no connection at all: its helper reads Windows' own record of local network traffic and keeps
 only how many bytes each program sent and received (see [TOP NET](#top-net-optional-helper)).
+
+*Connection quality* (off by default) sends Windows' own ping (ICMP echo) packets to your router and to the
+internet target you set — 1.1.1.1, Cloudflare's public DNS, unless you change it — and nothing else; a host
+name you enter is looked up with your normal DNS. The microphone and camera section reads Windows' own
+record of which apps use them; nothing is recorded or sent. Drive health, power and notifications are read
+and shown on the PC only.
 
 A request carries nothing beyond what any web request does: the service sees your IP address and a
 `LoadView` User-Agent. Replies are treated as untrusted input — size-capped, and only the fields used are

@@ -124,9 +124,10 @@
     <p class="lead">Right-click &rarr; <em>Taskbar meter</em> puts the numbers right beside the clock. Choose the
     <strong>graphical</strong> style &mdash; pies in the graphs' colours, temperatures as tiles, speeds in
     pairs &mdash; or plain <strong>text</strong> in two rows. Pick the readings and their order: CPU, RAM, GPU,
-    disk activity, disk read and write, drives, temperatures, download and upload, and batteries. A value turns red past your
-    threshold. It sits inside the taskbar, or in a thin strip reserved above it; click it to show or hide the
-    overlay.</p>
+    disk activity, disk read and write, drives, temperatures, download and upload, batteries, the CPU's real clock,
+    power draw, ping and who uses the microphone. A value turns red past your threshold. It sits inside the
+    taskbar, or in a thin strip reserved above it, on the display you choose, and keeps clear of the taskbar's
+    buttons; click it to show or hide the overlay.</p>
     <figure>
       <img class="meter-graphic" src="meter-graphic.png" alt="The graphical taskbar meter: pies for CPU, RAM, GPU and drive C:, a CPU temperature tile, download/upload and disk read/write speeds, and battery pies for a mouse and a headset running low, beside the clock">
       <figcaption>Graphical style</figcaption>
@@ -177,8 +178,21 @@
         and upload totals</strong>. Per-graph colour, scale and a red alert threshold; MB/s or Mbps. Fold any
         graph to a single line with a small pie of its value.</p></div>
       <div class="card"><h3>Top processes</h3><p>The busiest programs by <strong>CPU, RAM, GPU and disk</strong>,
-        with no administrator rights &mdash; and, optionally, <strong>TOP NET</strong>: which programs use the
-        network, the way Resource Monitor shows it. One to fifteen rows each.</p></div>
+        with no administrator rights &mdash; memory <strong>by app</strong>, helpers included, and whether the
+        RAM is enough &mdash; and, optionally, <strong>TOP NET</strong>: which programs use the network, the way
+        Resource Monitor shows it. One to fifteen rows each.</p></div>
+      <div class="card"><h3>Power and the real clock</h3><p>The processor's and graphics card's draw in
+        <strong>watts</strong> (on battery, the whole laptop's), the CPU's <strong>real clock</strong> and a
+        badge when it is <strong>throttled</strong>; optionally what the PC costs to run per hour, day and
+        month.</p></div>
+      <div class="card"><h3>Notifications</h3><p>A Windows notification when a device's battery runs low,
+        something stays too hot, the CPU is throttled, a drive is almost full or reports a problem, or the
+        connection drops. Each rule has its own switch.</p></div>
+      <div class="card"><h3>Connection quality</h3><p>Optional. Ping, jitter and loss to your router and to
+        the internet, and whether an outage is <strong>yours or your provider's</strong>, with a log of
+        outages.</p></div>
+      <div class="card"><h3>Microphone and camera</h3><p>Optional. Shows which apps use the microphone or the
+        camera, only while one does, and whether the microphone is muted.</p></div>
       <div class="card"><h3>Temperatures and fans</h3><p>CPU, GPU and <strong>every disk that reports one</strong>
         as tiles &mdash; disk temperatures need no driver and no administrator. Fan speeds and chipset sensors
         where the board exposes them, and a &ldquo;too hot&rdquo; threshold per kind of component.</p></div>
@@ -190,7 +204,8 @@
         each update), otherwise silent on every launch &mdash; also with <strong>Memory Integrity on</strong> and for accounts that are not
         administrators.</p></div>
       <div class="card"><h3>Drives and IP</h3><p>Usage bars with free space, <strong>mapped network drives
-        included</strong>, your LAN and public IP, optionally with its country and flag.</p></div>
+        included</strong>, <strong>SSD health</strong> (wear and warnings) without administrator rights, your
+        LAN and public IP, optionally with its country and flag.</p></div>
       <div class="card"><h3>Make it yours</h3><p>Reorder or hide any section, dark, light or system theme,
         opacity, &deg;C/&deg;F, sizes and colours, always on top or not, lock in place. Positions are remembered
         per screen setup.</p></div>
@@ -202,11 +217,13 @@
     <div class="grid">
       <div class="card"><h3>No telemetry</h3><p>Nothing about you leaves your PC. On first start LoadView
         <strong>asks which internet connections you want</strong> &mdash; public IP, its country, the check for
-        new versions &mdash; before it makes any, and each one is a switch in Settings.
+        new versions &mdash; before it makes any, and each one is a switch in Settings. Connection quality,
+        if you switch it on, only pings your router and one internet address.
         <a href="https://github.com/Jimmy20/LoadView#privacy">Details</a>.</p></div>
       <div class="card"><h3>Runs without admin rights</h3><p>LoadView itself never needs them. The two extras
         that Windows only allows administrators &mdash; the CPU temperature register and per-program network
-        use &mdash; run in a small helper you set up once, only if you switch them on. TOP NET counts
+        use &mdash; run in a small helper you set up with one administrator prompt (again after each update),
+        only if you switch them on. TOP NET counts
         <strong>bytes per program only</strong>: no addresses, no content.</p></div>
       <div class="card"><h3>New versions, your call</h3><p>When a new release is out, Settings opens on a page that
         says what is new. <strong>Update now</strong> downloads it from GitHub, checks it against GitHub's
