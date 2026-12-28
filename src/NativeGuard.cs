@@ -44,11 +44,12 @@ namespace LoadView
             { "pdh.dll", "nvml.dll", "atiadlxx.dll", "ControlLib.dll",
               "setupapi.dll", "hid.dll", "BluetoothApis.dll", "xinput1_4.dll", "powrprof.dll" };
 
-        // Libraries the .NET Framework itself loads by bare name, which a check here cannot keep it from:
-        // iphlpapi.dll, for Ping (the connection section) and NetworkInterface (the LAN IP). They are
-        // loaded from System32 at the start whatever sits next to the exe, and Windows then hands that
-        // copy to every later load by bare name. LoadView's own imports of them name System32 alone
-        // (DefaultDllImportSearchPaths), so for those the exe's folder is never looked in at all.
+        // Libraries the .NET Framework itself loads by bare name: iphlpapi.dll, for Ping (the connection
+        // section) and NetworkInterface (the LAN IP). Program.Main's SetDefaultDllDirectories already keeps
+        // the exe's folder out of those loads; as one more layer, the System32 copy is loaded at the start
+        // whatever sits next to the exe, and Windows hands it to every later load by bare name. LoadView's
+        // own imports of it name System32 alone (DefaultDllImportSearchPaths), so for those the exe's
+        // folder is never looked in at all.
         private static readonly string[] Pinned = { "iphlpapi.dll" };
         private const uint LoadLibrarySearchSystem32 = 0x00000800;   // and its dependencies from there too
 

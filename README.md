@@ -447,7 +447,7 @@ for all of them, a **test** notification, and each rule with its own switch and 
 | A wireless device's battery below 15 % (once per charge) | on |
 | A CPU, GPU or disk at its *Highlight when hot* temperature for 30 s | on |
 | The CPU throttled for 60 s (heat or a power limit, as the POWER badge says) | on, where the CPU reports it |
-| A fixed drive (external USB disks included, not sticks, cards or network shares) below 10 % **and** 20 GB free | on |
+| A fixed drive (external USB disks included; not memory cards, network shares or drives under 2 GB) below 10 % **and** 20 GB free | on |
 | A drive reports a problem, or 90 % wear; new drive errors | on |
 | The connection lost for 30 s, and back again (with *Connection quality* on) | on |
 | The laptop charged to 80 %; the laptop battery below 20 % | off |
