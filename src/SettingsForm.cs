@@ -249,6 +249,9 @@ namespace LoadView
             AddPage("Batteries", BuildBatteries);
             AddPage("Notifications", BuildNotifications);   // after the pages whose readings it watches
             AddPage("Advanced", BuildAdvanced);
+            // Rows that have nothing to say as the dialog opens take no room from the start (see Reflow):
+            // each page only remembers where it put everything once it is built.
+            Reflow();
         }
 
         private void AddPage(string name, Action build) { AddPage(name, build, false); }
