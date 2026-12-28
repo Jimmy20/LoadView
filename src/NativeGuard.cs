@@ -34,6 +34,7 @@ namespace LoadView
     internal static class NativeGuard
     {
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern IntPtr LoadLibraryEx(string lpFileName, IntPtr hFile, uint dwFlags);
 
         // The battery readers' libraries are on the list for the same reason: hid.dll, the Bluetooth

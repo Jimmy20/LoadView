@@ -81,6 +81,7 @@ namespace LoadView
         private double _lastTick = -1;
         private double _nextProbe;
         private double _runSince = -1;  // first sign of life since the last start (-1: none yet)
+        private double _seen = -1;      // the last real sign of life (not the forgiveness after a freeze)
         private int _refills;
         private TaskStartResult _last = TaskStartResult.Pending;
 
@@ -92,13 +93,18 @@ namespace LoadView
         public int Refills { get { return _refills; } }
 
         // Once a tick, before anything else.
-        public void Tick(double now)
+        public void Tick(double now) { Tick(now, true); }
+
+        // wholeProcess: the overlay's other threads saw the same gap - Windows froze the process
+        // (Modern Standby), rather than its window being stuck for a while (a hung network drive, say).
+        public void Tick(double now, bool wholeProcess)
         {
             if (_lastTick >= 0 && now - _lastTick > FrozenSec)
             {
                 // The overlay was frozen (Modern Standby), and the helper, which was not, may have ended
                 // for want of a heartbeat. If it had been running well, the starts are whole again.
-                if (_attempts > 0 && _runSince >= 0 && _life - _runSince >= GoodRunSec && _refills < MaxRefills)
+                if (wholeProcess && _attempts > 0 && _runSince >= 0 && _seen - _runSince >= GoodRunSec
+                    && _refills < MaxRefills)
                 {
                     _attempts = 0;
                     _refills++;
@@ -156,6 +162,7 @@ namespace LoadView
         {
             _alive = true;
             _life = now;
+            _seen = now;
             if (_attempts > 0 && _runSince < 0) _runSince = now;
         }
 

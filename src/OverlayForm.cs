@@ -166,6 +166,7 @@ namespace LoadView
             _beatTimer = new Timer();
             _beatTimer.Interval = 1000;
             _beatTimer.Tick += OnBeat;
+            _awakeWatch = new System.Threading.Timer(OnAwakeWatch, null, 1000, 1000);
 
             // A click on the meter shows or hides the full overlay; a right-click gets the tray menu,
             // which is the one with Show / Hide in it.
@@ -939,6 +940,11 @@ namespace LoadView
         private bool _promptedTemp, _promptedNet;   // asked for the setup this session, per job
         private bool _tempReady, _netReady;         // cached: set up for that job (temperature implies TOP NET)
         private readonly HelperStarts _starts = new HelperStarts();
+        // Off the UI thread, once a second: the longest gap between two of its looks since HelperTick
+        // last asked. A long gap there too means Windows froze the whole process (Modern Standby); a
+        // gap on the UI thread alone is a window stuck for a while (see HelperStarts.Tick).
+        private System.Threading.Timer _awakeWatch;
+        private long _awakeLastMs = -1, _awakeMaxGapMs;
         private TaskSnapshot _runBefore;            // the task just before the last start, for its check
         private System.Diagnostics.Process _setupProc;   // the elevated setup this session started, until it ends
         private bool _setupPending;                 // ... and it has not been seen through yet
@@ -1293,6 +1299,21 @@ namespace LoadView
             PublishTrouble();
         }
 
+        // A thread-pool thread, every second (see _awakeWatch).
+        private void OnAwakeWatch(object state)
+        {
+            long now = (long)(AwakeClock.Now() * 1000);
+            long last = System.Threading.Interlocked.Exchange(ref _awakeLastMs, now);
+            if (last < 0) return;
+            long gap = now - last, max;
+            do
+            {
+                max = System.Threading.Interlocked.Read(ref _awakeMaxGapMs);
+                if (gap <= max) return;
+            }
+            while (System.Threading.Interlocked.CompareExchange(ref _awakeMaxGapMs, gap, max) != max);
+        }
+
         // Every 3 s while a job is on and no restart is pending (see _beatTimer).
         private void OnBeat(object sender, EventArgs e)
         {
@@ -1313,7 +1334,8 @@ namespace LoadView
         private void HelperTick()
         {
             double now = AwakeClock.Now();
-            _starts.Tick(now);
+            long gapMs = System.Threading.Interlocked.Exchange(ref _awakeMaxGapMs, 0);
+            _starts.Tick(now, gapMs > 5000);
             WatchSetup();
 
             // A restart in progress: no heartbeat until the old helper has gone, then a fresh start.
@@ -1871,6 +1893,7 @@ namespace LoadView
             {
                 if (_timer != null) _timer.Dispose();
                 if (_beatTimer != null) _beatTimer.Dispose();
+                if (_awakeWatch != null) _awakeWatch.Dispose();
                 if (_tray != null) _tray.Dispose();
                 _appBar.Dispose();
                 _meter.Dispose();
