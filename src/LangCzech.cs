@@ -143,12 +143,15 @@ namespace LoadView
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Načte vaše uložené výchozí nastavení, nebo vestavěné, pokud jste žádné neuložili.";
             d["LoadView - internet connections"] = "LoadView – připojení k internetu";
             d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView může internet použít na věci níže. Vyberte, co chcete; v Nastavení to můžete kdykoli změnit.";
+            d["LoadView cannot set this up from where it is: {0} sits next to LoadView.exe, and Windows could load it with administrator rights. Move LoadView.exe to a folder of its own, then try again."] = "LoadView to odsud nemůže nastavit: vedle LoadView.exe leží {0} a Windows by ho mohl načíst s právy správce. Přesuňte LoadView.exe do vlastní složky a zkuste to znovu.";
             d["LoadView cannot write to its own folder ({0}). Use the download page instead."] = "LoadView nemůže zapisovat do své složky ({0}). Použijte raději stránku ke stažení.";
             d["LoadView could not replace its exe ({0}). Nothing was changed; the download page has the new version."] = "LoadView nemohl nahradit svůj exe ({0}). Nic se nezměnilo; novou verzi najdete na stránce ke stažení.";
             d["LoadView has been updated, so the accurate CPU temperature and TOP NET need their one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže přesná teplota CPU a TOP SÍŤ potřebují znovu jednorázové nastavení (pomocník, který běží se systémovými právy, se musí obnovit).";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže přesná teplota CPU potřebuje znovu jednorázové nastavení (čtecí komponenta, která běží se systémovými právy, se musí obnovit).";
             d["LoadView has been updated, so TOP NET needs its one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže TOP SÍŤ potřebuje znovu jednorázové nastavení (pomocník, který běží se systémovými právy, se musí obnovit).";
+            d["LoadView has stopped trying for now. Try again starts it once more."] = "LoadView to zatím přestal zkoušet. Zkusit znovu ho spustí ještě jednou.";
             d["LoadView Settings"] = "Nastavení LoadView";
+            d["LoadView will not start it again by itself until you click Try again or LoadView is updated."] = "LoadView ho sám znovu nespustí, dokud nekliknete na Zkusit znovu nebo dokud se LoadView neaktualizuje.";
             d["LoadView {0} is out - you have {1}."] = "Vyšel LoadView {0} – vy máte {1}.";
             d["LoadView — accurate CPU temperature"] = "LoadView — přesná teplota CPU";
             d["LoadView — TOP NET"] = "LoadView — TOP SÍŤ";
@@ -191,6 +194,7 @@ namespace LoadView
             d["Now: {0}"] = "Teď: {0}";
             d["Off"] = "Vypnuto";
             d["off"] = "vypnuto";
+            d["On a work or managed computer, security software may treat this as an attack. Ask your IT department first."] = "Na pracovním nebo spravovaném počítači to bezpečnostní software může považovat za útok. Nejdřív se zeptejte svého oddělení IT.";
             d["On battery"] = "Na baterii";
             d["On battery {0}"] = "Na baterii {0}";
             d["One setting for every monitor layout and resolution."] = "Jedno nastavení pro všechna uspořádání monitorů a rozlišení.";
@@ -215,7 +219,7 @@ namespace LoadView
             d["Reading size (pt)"] = "Velikost hodnot (pt)";
             d["Readings"] = "Hodnoty";
             d["Reads the graphics card every few seconds even while it is switched off. That switches it back on and keeps it on, which drains a laptop's battery several times faster. Off = leave it asleep."] = "Zjišťuje teplotu grafické karty každých pár sekund, i když je vypnutá. Tím ji znovu zapne a drží ji zapnutou, takže se baterie notebooku vybíjí několikrát rychleji. Vypnuto = nechat ji spát.";
-            d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt) and works even with Windows Memory Integrity on. After that it starts silently — no more prompts. Off = no driver."] = "Čte skutečnou teplotu jader CPU. Při prvním zapnutí nainstaluje bezplatný podepsaný ovladač PawnIO (jeden dotaz na správce) a funguje i se zapnutou integritou paměti Windows. Pak už se spouští potichu, bez dalších dotazů. Vypnuto = bez ovladače.";
+            d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt, and one again after each LoadView update) and works even with Windows Memory Integrity on. Otherwise it starts silently. Off = no driver."] = "Čte skutečnou teplotu jader CPU. Při prvním zapnutí nainstaluje bezplatný podepsaný ovladač PawnIO (jeden dotaz na správce a pak znovu po každé aktualizaci LoadView) a funguje i se zapnutou integritou paměti Windows. Jinak se spouští potichu. Vypnuto = bez ovladače.";
             d["Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and Nothing earbuds (each bud and the case), and an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public descriptions and has tried few on real hardware, so a reading may be missing or wrong."] = "Přijímače a kabely Razer, SteelSeries, Corsair, HyperX, ASUS ROG a desítek menších výrobců, ovladače PlayStation, Switch, 8BitDo a GameSir, sluchátka Sony, Samsung Galaxy Buds a Nothing (každé zvlášť i pouzdro) a telefon s Androidem přes Propojení s telefonem. Každé mluví po svém; LoadView je zná z veřejných popisů a na skutečném hardwaru vyzkoušel jen málo z nich, takže údaj může chybět nebo být špatně.";
             d["red alert"] = "výstraha";
             d["Red at or below (%)"] = "Červeně od (%) níž";
@@ -259,7 +263,9 @@ namespace LoadView
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Velikost textu měřiče. Když se nevejdou dva řádky, použije jeden.";
             d["Sleeping graphics card"] = "Spící grafická karta";
             d["Start with Windows"] = "Spouštět s Windows";
+            d["Starting the helper again…"] = "Pomocník se znovu spouští…";
             d["Starting…"] = "Spouští se…";
+            d["Starts the helper once more. If it needs its setup again, LoadView offers it once Settings closes."] = "Spustí pomocníka ještě jednou. Pokud potřebuje znovu nastavit, LoadView to nabídne po zavření Nastavení.";
             d["Stop the overlay being dragged. \"Reset position\" in the menu still works."] = "Panel nepůjde přetáhnout. Položka „Obnovit pozici“ v menu funguje dál.";
             d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Roztáhne dlaždice přes celý řádek, místo aby zůstaly čtvercové. Společné se stránkou Ventilátory.";
             d["Strip above the taskbar"] = "Pruh nad hlavním panelem";
@@ -288,6 +294,8 @@ namespace LoadView
             d["The downloaded file is not LoadView {0}. Nothing was changed."] = "Stažený soubor není LoadView {0}. Nic se nezměnilo.";
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
             d["The graphics card is asleep. LoadView does not wake it just to read its temperature."] = "Grafická karta spí. LoadView ji jen kvůli změření teploty nebudí.";
+            d["The helper could not start - probably blocked by your antivirus."] = "Pomocník se nespustil – nejspíš ho blokuje antivirus.";
+            d["The helper could not start."] = "Pomocník se nespustil.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Pomocník počítá jen bajty, které který program odešle a přijme: žádné adresy, žádný obsah. Vypnutím se zastaví.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Pomocník jen počítá bajty, které který program odešle a přijme: žádné adresy, žádný obsah a nic se nikam neodesílá.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Jazyk názvu dne v týdnu. Samotné datum se vždy zobrazuje jako dd.MM.yyyy.";
@@ -297,6 +305,8 @@ namespace LoadView
             d["The release notes are in English."] = "Poznámky k vydání jsou v angličtině.";
             d["The right-click menu has the same choice, under Dock to edge."] = "Stejnou volbu má menu pravého tlačítka pod „Ukotvit k okraji“.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Stejný přepínač jako „Měřič na hlavním panelu“ v menu pravého tlačítka.";
+            d["The setup did not finish. What happened is in C:\\ProgramData\\LoadView\\out\\helper.log."] = "Nastavení se nedokončilo. Co se stalo, najdete v C:\\ProgramData\\LoadView\\out\\helper.log.";
+            d["The setup stopped: {0} already exists, and LoadView did not make it. Delete that folder as an administrator, then try again."] = "Nastavení se zastavilo: {0} už existuje a nevytvořil ji LoadView. Smažte tuto složku jako správce a zkuste to znovu.";
             d["Theme"] = "Motiv";
             d["This release has no file LoadView can update itself from. Use the download page."] = "Toto vydání nemá soubor, ze kterého by se LoadView mohl aktualizovat sám. Použijte stránku ke stažení.";
             d["Tile and text sizes are shared with the Temperatures page."] = "Velikost dlaždic a textu je společná se stránkou Teploty.";
@@ -315,6 +325,9 @@ namespace LoadView
             d["Top network"] = "Top síť";
             d["Total"] = "Celkem";
             d["Totals text size (pt)"] = "Velikost součtů (pt)";
+            d["Try again"] = "Zkusit znovu";
+            d["Try again offers the setup once more."] = "Zkusit znovu nabídne nastavení ještě jednou.";
+            d["Try starting the helper again"] = "Zkusit znovu spustit pomocníka";
             d["Turn a disk reading red from this temperature upwards. Drives run cooler than chips and mind heat more, so this belongs well below the CPU figure."] = "Údaj disku zčervená od této teploty výš. Disky běží chladněji než čipy a teplo jim vadí víc, takže sem patří hodnota výrazně nižší než u CPU.";
             d["Turn chipset and any other driver-provided reading red from this temperature upwards."] = "Údaj čipsetu a ostatních senzorů z ovladače zčervená od této teploty výš.";
             d["Turn on the sensor driver under Temperatures, or this has nothing to read."] = "Zapněte ovladač senzorů na stránce Teploty, jinak nebude co číst.";
@@ -345,8 +358,8 @@ namespace LoadView
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows už nemá oficiální způsob, jak se dostat do hlavního panelu. LoadView používá postup, který na současných Windows 10 a 11 funguje, ale aktualizace ho může rozbít; když Windows měřič dovnitř nepustí, položí se přes hlavní panel. Pruh je zdokumentovaný způsob.";
             d["Windows regional format"] = "Formát oblasti Windows";
             d["Windows tells which program uses the network only to programs with administrator rights. So TOP NET asks for administrator permission once (and again after each update) to set up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "Který program používá síť, prozradí Windows jen programům s právy správce. TOP SÍŤ si proto jednou (a znovu po každé aktualizaci) řekne o oprávnění správce a nastaví malého pomocníka, který běží se systémovými právy, dokud je LoadView otevřený. Samotný LoadView dál běží bez nich.";
+            d["Windows will ask for administrator permission once, and again after each LoadView update. Otherwise the temperature appears silently on every launch, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on."] = "Windows jednou požádá o oprávnění správce a pak znovu po každé aktualizaci LoadView. Jinak se teplota zobrazí potichu při každém spuštění a funguje i tehdy, když váš účet Windows není správce. Funguje také se zapnutou integritou paměti Windows.";
             d["Windows will ask for administrator permission once, and again after each LoadView update. Set it up now?"] = "Windows jednou požádá o oprávnění správce, a znovu po každé aktualizaci LoadView. Nastavit to teď?";
-            d["Windows will ask for administrator permission once. After that the temperature appears silently on every launch, with no further prompts, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on."] = "Windows jednou požádá o oprávnění správce. Potom se teplota zobrazí potichu při každém spuštění, bez dalších dotazů, a funguje i tehdy, když váš účet Windows není správce. Funguje také se zapnutou integritou paměti Windows.";
             d["Windows will ask for administrator permission once. Run it now?"] = "Windows jednou požádá o oprávnění správce. Spustit to teď?";
             d["Without it the CPU temperature stays blank on most laptops."] = "Bez něj zůstane teplota CPU na většině notebooků prázdná.";
             d["Write debug log"] = "Zapisovat ladicí log";

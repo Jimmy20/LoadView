@@ -716,6 +716,34 @@ namespace LoadView
                 + "running without them.");
             Hint("The helper counts only the bytes each program sends and receives: no addresses, no content. "
                 + "Off stops it.");
+            if (_working.ShowTopNet) HelperTroubleRow();
+        }
+
+        // Why the helper is not running, and Try again - while it is in trouble as the page is built.
+        // (The overlay says the same live, under the temperature tiles, in TOP NET and in its menu.)
+        private void HelperTroubleRow()
+        {
+            HelperTrouble t = HelperLink.Trouble;
+            if (t == HelperTrouble.None) return;
+            string text = HelperLink.Text(t, HelperLink.Detail);
+            string advice = HelperLink.Advice(t);
+            if (advice.Length > 0) text += " " + advice;
+            Label note = RawHint(text, 1);
+            note.ForeColor = Theme.Alert;
+            Button again = new Button();
+            again.Text = Lang.T("Try again");
+            again.SetBounds(LabelX, _y, Math.Max(140, TextRenderer.MeasureText(again.Text, Font).Width + 24), 30);
+            StyleButton(again);
+            Tip(again, "Starts the helper once more. If it needs its setup again, LoadView offers it once Settings closes.");
+            again.Click += delegate
+            {
+                HelperLink.RequestTryAgain();
+                again.Enabled = false;
+                note.ForeColor = Dim;
+                note.Text = Lang.T("Starting the helper again…");
+            };
+            _panel.Controls.Add(again);
+            _y += 40;
         }
 
         private void TopNetToSections()
@@ -794,9 +822,10 @@ namespace LoadView
             GroupHeader("Accurate CPU temperature");
             _accurateDriver = AddCheck("Use the sensor driver", _working.AccurateCpuTempDriver,
                 "Reads the true CPU core temperature. On first enable it installs the free, signed "
-                + "PawnIO driver (one administrator prompt) and works even with Windows Memory "
-                + "Integrity on. After that it starts silently — no more prompts. Off = no driver.");
+                + "PawnIO driver (one administrator prompt, and one again after each LoadView update) and "
+                + "works even with Windows Memory Integrity on. Otherwise it starts silently. Off = no driver.");
             Hint("Without it the CPU temperature stays blank on most laptops.");
+            if (_working.AccurateCpuTempDriver) HelperTroubleRow();
 
             // Here for the same reason: it decides whether a sleeping GPU has a reading at all. Only on
             // a machine with two graphics chips - with one, it is the one the screen runs on and it

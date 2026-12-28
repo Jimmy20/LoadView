@@ -202,6 +202,11 @@ namespace LoadView
         // The internet connections have been put to the user once (see NetworkPrompt). Per machine,
         // like the position: a defaults.ini carried to another PC does not answer for its user.
         public bool NetworkAsked = false;
+        // The LoadView version whose helper the antivirus would not let start ("" = none): that version
+        // starts it - and offers its setup - no more by itself until Try again (see OverlayForm.
+        // RememberBlocked). Per machine for the same reason as NetworkAsked, so it stays out of
+        // defaults.ini; the overlay alone writes it.
+        public string HelperBlocked = "";
 
         // section visibility
         public bool ShowClock = true;
@@ -497,6 +502,7 @@ namespace LoadView
             s.DebugLog = GetBool(kv, "debuglog", s.DebugLog);
             s.CheckUpdates = GetBool(kv, "checkupdates", s.CheckUpdates);
             s.NetworkAsked = GetBool(kv, "networkasked", s.NetworkAsked);
+            s.HelperBlocked = GetString(kv, "helperblocked", s.HelperBlocked).Trim();
             s.IpLanRefreshSec = GetInt(kv, "iplanrefreshsec", s.IpLanRefreshSec);
             s.IpWanRefreshSec = GetInt(kv, "ipwanrefreshsec", s.IpWanRefreshSec);
             s.ShowWanCountry = GetBool(kv, "showwancountry", s.ShowWanCountry);
@@ -617,6 +623,7 @@ namespace LoadView
                     l.Add("x=" + X.ToString(CultureInfo.InvariantCulture));
                     l.Add("y=" + Y.ToString(CultureInfo.InvariantCulture));
                     l.Add("networkasked=" + B(NetworkAsked));
+                    if (!string.IsNullOrEmpty(HelperBlocked)) l.Add("helperblocked=" + HelperBlocked);
                 }
                 l.Add("opacity=" + Opacity.ToString("0.00", CultureInfo.InvariantCulture));
                 l.Add("theme=" + ThemeName(Theme));

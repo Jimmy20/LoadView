@@ -27,6 +27,10 @@ namespace LoadView
         // Stretch the tiles to fill the row instead of keeping them square (Settings -> Temperatures ->
         // Fill the row; shared with Fans).
         public bool FillRow;
+        // A dim line under the tiles about a reading that is not coming the way it should - the
+        // accurate CPU temperature's helper not starting, say. Null for none. Not drawn in a band,
+        // which has no room for it (TOP NET and Settings say the same).
+        public string Note;
 
         // > 0 while the overlay is docked at the top or bottom: the section is a band of fixed height,
         // so the tiles fill this many rows and take as many columns as they need, instead of the other
@@ -103,14 +107,29 @@ namespace LoadView
         public int ContentHeight(int width)
         {
             int n = Items == null ? 0 : Items.Length;
-            if (n == 0) return 0;
+            int note = NoteHeight(width);
+            if (n == 0 && note == 0) return 0;
 
-            int gap = Gap();
-            int cols = Columns(n, width);
-            int rows = (n + cols - 1) / cols;
-            int h = rows * TileScaled() + (rows - 1) * gap;
+            int h = 0;
+            if (n > 0)
+            {
+                int gap = Gap();
+                int cols = Columns(n, width);
+                int rows = (n + cols - 1) / cols;
+                h = rows * TileScaled() + (rows - 1) * gap;
+            }
             if (ShowHeader) h += HeaderH();
-            return h + TilePad();
+            return h + note + TilePad();
+        }
+
+        // The note's height at this width, wrapped; 0 without one, and in a band.
+        private int NoteHeight(int width)
+        {
+            if (string.IsNullOrEmpty(Note) || BandRows > 0) return 0;
+            int w = Math.Max(20, width - 2 * TilePad());
+            return TextRenderer.MeasureText(Note, HeaderFont(), new Size(w, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Height
+                + (int)(2 * DeviceDpi / 96f);
         }
 
         private int TilePad() { return (int)(6 * DeviceDpi / 96f); }
@@ -144,7 +163,7 @@ namespace LoadView
             Graphics g = e.Graphics;
             g.Clear(BackColor);
             int n = Items == null ? 0 : Items.Length;
-            if (n == 0) return;
+            if (n == 0 && NoteHeight(Width) == 0) return;
 
             int margin = SideMargin(), gap = Gap(), tile = TileScaled();
             // In a band the section is taller than its tiles: centre them rather than leave the gap
@@ -157,21 +176,35 @@ namespace LoadView
                 y += HeaderH();
             }
 
-            int cols = Columns(n, Width);
-            int usable = Width - 2 * margin;
-
-            int tileW = TileWidth(cols, usable);
-
-            int rowW = cols * tileW + (cols - 1) * gap;
-            int x0 = margin + Math.Max(0, (usable - rowW) / 2);
-
             if (_tileRects.Length != n) _tileRects = new Rectangle[n];
-            for (int i = 0; i < n; i++)
+            if (n > 0)
             {
-                int col = i % cols, row = i / cols;
-                Rectangle r = new Rectangle(x0 + col * (tileW + gap), y + row * (tile + gap), tileW, tile);
-                _tileRects[i] = r;
-                DrawTile(g, r, Items[i]);
+                int cols = Columns(n, Width);
+                int usable = Width - 2 * margin;
+
+                int tileW = TileWidth(cols, usable);
+
+                int rowW = cols * tileW + (cols - 1) * gap;
+                int x0 = margin + Math.Max(0, (usable - rowW) / 2);
+
+                for (int i = 0; i < n; i++)
+                {
+                    int col = i % cols, row = i / cols;
+                    Rectangle r = new Rectangle(x0 + col * (tileW + gap), y + row * (tile + gap), tileW, tile);
+                    _tileRects[i] = r;
+                    DrawTile(g, r, Items[i]);
+                }
+                int rows = (n + cols - 1) / cols;
+                y += rows * tile + (rows - 1) * gap;
+            }
+
+            int nh = NoteHeight(Width);
+            if (nh > 0)
+            {
+                Rectangle nr = new Rectangle(TilePad(), y + (int)(2 * DeviceDpi / 96f),
+                    Math.Max(20, Width - 2 * TilePad()), nh);
+                TextRenderer.DrawText(g, Note, HeaderFont(), nr, DimColor,
+                    TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
             }
         }
 

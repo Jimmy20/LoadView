@@ -11,8 +11,10 @@ using System.Threading;
 namespace LoadView
 {
     // Runs as SYSTEM via the scheduled task ("LoadView.exe --temp-helper"), started on demand by
-    // the overlay, and exits once the overlay's heartbeat goes stale. It does what the overlay asks
-    // for through the flags in in\ (see TempIpc), each on its own:
+    // the overlay, and exits once the overlay's heartbeat stops changing for 8 s of awake time - or
+    // the overlay takes it away. Sleep and hibernation do not count (see HeartbeatWatch): up to
+    // 4.1.2 a resume after days asleep made the heartbeat look days old and the helper quit. It does
+    // what the overlay asks for through the flags in in\ (see TempIpc), each on its own:
     //
     //  * the CPU temperature: reflection-loads the LibreHardwareMonitor library that the elevated
     //    setup staged (so the normal build needs no extra reference) and reads the true package
@@ -25,18 +27,11 @@ namespace LoadView
     // while running, so switching one on or off takes effect within a pass.
     //
     // This process is fully privileged, so it treats everything around it as untrusted: it verifies
-    // that the folders it loads code from are admin-only, never downloads anything itself, and never
-    // writes into the folder the unprivileged side can write.
+    // that the folders it loads code from are admin-only, never downloads anything itself, never
+    // writes into the folder the unprivileged side can write, and looks at what is there only by
+    // metadata, through handles that do not follow links.
     internal static class DriverTempHelper
     {
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool SetDefaultDllDirectories(uint directoryFlags);
-        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        private static extern bool SetDllDirectory(string lpPathName);
-
-        private const uint LoadLibrarySearchSystem32 = 0x00000800;
-        private const uint LoadLibrarySearchDefaultDirs = 0x00001000;
-
         // After a trace that would not start, or one that ended by itself, wait this long before the
         // next try: a refusal is not going to change from one pass to the next, and each try is logged.
         private const double NetRetrySec = 60;
@@ -54,30 +49,41 @@ namespace LoadView
 
         private static void RunCore(string[] argv)
         {
+            // System32 alone for native DLLs loaded by name, before any assembly is loaded (Program.Main
+            // did the same; this keeps it so whatever ran in between).
+            Elevation.HardenDllSearch();
             TempIpc.HelperLog("helper start (running as " + CurrentIdentity() + ")");
-
-            // Drop the current directory (and anything else ahead of System32) from the native DLL
-            // search path before loading any assembly.
-            HardenDllSearch();
 
             // Fail closed rather than trust that setup got the ACLs right: if a non-admin can write
             // where this privileged process runs from, it must not run.
             string exeDir = AppDomain.CurrentDomain.BaseDirectory;
             if (!SecureDir.IsAdminOnly(exeDir))
             { TempIpc.HelperLog("helper: exe folder is not admin-only -> refusing to run"); return; }
+            // ... nor while anything that could have been loaded with these rights sits next to it.
+            string planted = Elevation.PlantedBesideSelf();
+            if (planted != null)
+            { TempIpc.HelperLog("helper: " + planted + " sits next to the exe -> refusing to run"); return; }
 
             SensorReader sensors = null;
             bool sensorsFailed = false;          // tried and could not: not again in this run
             NetTrace net = null;
-            DateTime netRetryUtc = DateTime.MinValue;
+            double netRetryAt = 0;               // awake time
             int netError = 0;                    // why the last start failed, until one succeeds
             Stopwatch netWindow = new Stopwatch();
             int netPasses = 0;
+            HeartbeatWatch beat = new HeartbeatWatch(HeartbeatWatch.LimitSec, AwakeClock.Now());
             try
             {
                 while (true)
                 {
-                    if (!TempIpc.HeartbeatFresh(8.0)) { TempIpc.HelperLog("heartbeat stale -> exit"); break; }
+                    long stamp = TempIpc.HeartbeatStamp();
+                    if (!beat.Alive(stamp, AwakeClock.Now()))
+                    {
+                        TempIpc.HelperLog(stamp < 0 ? "heartbeat removed -> exit"
+                            : "no heartbeat for " + HeartbeatWatch.LimitSec.ToString("0", CultureInfo.InvariantCulture)
+                              + " s of awake time -> exit");
+                        break;
+                    }
 
                     bool wantTemp = TempIpc.FlagSet(TempIpc.TempFlagPath());
                     bool wantNet = TempIpc.FlagSet(TempIpc.NetFlagPath());
@@ -97,7 +103,7 @@ namespace LoadView
                     if (sensors != null) sensors.Pass();
 
                     // ---- TOP NET ----
-                    if (wantNet && net == null && DateTime.UtcNow >= netRetryUtc)
+                    if (wantNet && net == null && AwakeClock.Now() >= netRetryAt)
                     {
                         int err;
                         net = NetTrace.Start(out err);
@@ -105,7 +111,7 @@ namespace LoadView
                         {
                             TempIpc.HelperLog("network trace could not start: error " + err);
                             netError = err;
-                            netRetryUtc = DateTime.UtcNow.AddSeconds(NetRetrySec);
+                            netRetryAt = AwakeClock.Now() + NetRetrySec;
                         }
                         else
                         {
@@ -125,9 +131,9 @@ namespace LoadView
                     // the old answer for a helper that has gone quiet.
                     if (wantNet && net == null && netError != 0) TempIpc.WriteNetError(netError);
 
-                    PublishNet(ref net, netWindow, ref netPasses, ref netRetryUtc);
+                    PublishNet(ref net, netWindow, ref netPasses, ref netRetryAt);
 
-                    // 500 ms granularity, not 100: each check is two file-metadata calls, and this
+                    // 500 ms granularity, not 100: each check is one file-metadata look, and this
                     // is a SYSTEM process polling for the whole session. Four checks per 2 s cycle
                     // still notices a closed overlay well inside the 8 s staleness budget.
                     //
@@ -137,8 +143,8 @@ namespace LoadView
                     for (int i = 0; i < 4; i++)
                     {
                         Thread.Sleep(500);
-                        if (!TempIpc.HeartbeatFresh(8.0)) break;
-                        if (i == 1) PublishNet(ref net, netWindow, ref netPasses, ref netRetryUtc);
+                        if (!beat.Alive(TempIpc.HeartbeatStamp(), AwakeClock.Now())) break;   // the loop's top says why
+                        if (i == 1) PublishNet(ref net, netWindow, ref netPasses, ref netRetryAt);
                     }
                 }
             }
@@ -152,7 +158,7 @@ namespace LoadView
 
         // What the trace counted since the last call, as rates; or, if the trace has ended by itself,
         // let it go and try a new one later.
-        private static void PublishNet(ref NetTrace net, Stopwatch window, ref int passes, ref DateTime retryUtc)
+        private static void PublishNet(ref NetTrace net, Stopwatch window, ref int passes, ref double retryAt)
         {
             if (net == null) return;
             if (!net.Running)
@@ -161,7 +167,7 @@ namespace LoadView
                     + net.ProcessTraceResult + ") -> trying again in " + NetRetrySec + " s");
                 StopNet(net);
                 net = null;
-                retryUtc = DateTime.UtcNow.AddSeconds(NetRetrySec);
+                retryAt = AwakeClock.Now() + NetRetrySec;
                 return;
             }
             Dictionary<int, long[]> counted = net.Take();
@@ -363,8 +369,7 @@ namespace LoadView
         // process). Its presence is the whole message; nothing inside it is read.
         private static bool WideSensorsRequested()
         {
-            try { return System.IO.File.Exists(TempIpc.WideSensorsFlagPath()); }
-            catch { return false; }
+            return TempIpc.FlagSet(TempIpc.WideSensorsFlagPath());
         }
 
         private static void SetIfPresent(Type t, object o, string property)
@@ -525,17 +530,6 @@ namespace LoadView
 
             if (body.Length == 0) return num.Length > 0 ? "Sensor " + num : "Sensor";
             return num.Length > 0 ? body + " " + num : body;
-        }
-
-        private static void HardenDllSearch()
-        {
-            try
-            {
-                if (SetDefaultDllDirectories(LoadLibrarySearchSystem32 | LoadLibrarySearchDefaultDirs))
-                    return;
-            }
-            catch { }
-            try { SetDllDirectory(""); } catch { }
         }
 
         private static string CurrentIdentity()

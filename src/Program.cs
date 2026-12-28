@@ -35,16 +35,19 @@ namespace LoadView
             catch { }
             NativeGuard.Init();
 
+            string[] argv = Environment.GetCommandLineArgs();
+            // The modes below run with administrator rights or as SYSTEM: System32 alone for DLLs,
+            // no per-user log, no culture folders (see Elevation.EnterElevatedMode).
+            if (argv.Length > 1 && Elevation.IsElevatedSwitch(argv[1])) Elevation.EnterElevatedMode();
             // Elevated CPU-temperature driver helper (opt-in). Runs headless, no message loop,
             // and does not take the overlay's single-instance mutex.
-            string[] argv = Environment.GetCommandLineArgs();
             if (argv.Length > 1 && argv[1] == "--temp-helper") { DriverTempHelper.Run(argv); return; }
             // One-time elevated setup: install the PawnIO driver + register the SYSTEM helper task -
-            // or, for TOP NET alone, just the task.
+            // or, for TOP NET alone, just the task. The exit code tells the overlay how it went.
             if (argv.Length > 1 && (argv[1] == "--temp-setup" || argv[1] == "--net-setup"))
-            { PawnIoSetup.RunSetup(argv); return; }
+            { Environment.ExitCode = PawnIoSetup.RunSetup(argv); return; }
             // Elevated undo: remove the task and everything the setup installed.
-            if (argv.Length > 1 && argv[1] == "--temp-remove") { PawnIoSetup.RunRemove(); return; }
+            if (argv.Length > 1 && argv[1] == "--temp-remove") { Environment.ExitCode = PawnIoSetup.RunRemove(); return; }
             // Asked by an older LoadView that is updating itself to this one (see Updater): prove this
             // exe runs, then exit. No mutex, no window.
             if (argv.Length > 2 && argv[1] == "--selftest") { Environment.ExitCode = Updater.RunSelfTest(argv[2]); return; }

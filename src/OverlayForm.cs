@@ -73,6 +73,8 @@ namespace LoadView
         private readonly ToolStripMenuItem[] _trayDockItems = new ToolStripMenuItem[5];
         private ToolStripMenuItem _resetItem, _trayResetItem;
         private ToolStripMenuItem _meterItem, _trayMeterItem;
+        // Shown only while the helper is in trouble (see CurrentTrouble): Try again, from the menu.
+        private ToolStripMenuItem _helperItem, _trayHelperItem;
         private NotifyIcon _tray;
 
         // Every menu item with the English text it was built from, so a language change can relabel
@@ -127,6 +129,10 @@ namespace LoadView
         {
             _settings = Settings.Load();
             Log.Enabled = _settings.DebugLog;
+            // The antivirus refused this very version's helper in an earlier session: no start, and no
+            // setup, until Try again (see RememberBlocked). A refusal of another version is history.
+            if (_settings.HelperBlocked == AppInfo.Version) _starts.RememberBlocked();
+            else _settings.HelperBlocked = "";
             Startup.RemoveLegacyRunKey(); // clean up the HKCU\Run value older builds wrote
             _lastNetUnitBytes = _settings.NetUnitBytes;
             _sampler = new MetricsSampler();
@@ -161,6 +167,7 @@ namespace LoadView
             _meter.RightClick += ShowMeterMenu;
 
             UpdateCheck.Answered += OnUpdateAnswered;
+            HelperLink.TryAgainRequested += OnTryAgainRequested;
         }
 
         protected override CreateParams CreateParams
@@ -260,6 +267,8 @@ namespace LoadView
             _reserveItem = MenuItem(_menu.Items, "Reserve screen space", delegate { ToggleReserve(); });
             _meterItem = MenuItem(_menu.Items, "Taskbar meter", delegate { ToggleMeter(); });
             MenuItem(_menu.Items, "Refresh WAN now", delegate { _sysinfo.RefreshWanNow(); });
+            _helperItem = MenuItem(_menu.Items, "Try starting the helper again", delegate { TryHelperAgain(); });
+            _menu.Opening += delegate { _helperItem.Visible = HelperLink.Trouble != HelperTrouble.None; };
             _resetItem = MenuItem(_menu.Items, "Reset position", delegate { ResetPosition(); });
             MenuItem(_menu.Items, "Settings...", delegate { OpenSettings(); });
             MenuItem(_menu.Items, "Contact me", delegate { OpenContact(); });
@@ -287,6 +296,8 @@ namespace LoadView
             _trayReserveItem = MenuItem(tm.Items, "Reserve screen space", delegate { ToggleReserve(); });
             _trayMeterItem = MenuItem(tm.Items, "Taskbar meter", delegate { ToggleMeter(); });
             MenuItem(tm.Items, "Refresh WAN now", delegate { _sysinfo.RefreshWanNow(); });
+            _trayHelperItem = MenuItem(tm.Items, "Try starting the helper again", delegate { TryHelperAgain(); });
+            tm.Opening += delegate { _trayHelperItem.Visible = HelperLink.Trouble != HelperTrouble.None; };
             _trayResetItem = MenuItem(tm.Items, "Reset position", delegate { ResetPosition(); });
             MenuItem(tm.Items, "Settings...", delegate { OpenSettings(); });
             MenuItem(tm.Items, "Contact me", delegate { OpenContact(); });
@@ -422,6 +433,7 @@ namespace LoadView
                     {
                         PreviewSettings(f.Result);
                         SaveSettings();          // persist only on OK
+                        _helperStateUnsaved = false;
                         staged = f.StagedUpdate;
                     }
                     else
@@ -431,6 +443,9 @@ namespace LoadView
                 }
             }
             finally { _inSettings = false; _openSettings = null; }
+            // An antivirus refusal (or its end) that came while the dialog was open: saved now, with
+            // whatever the dialog left in place (an OK has just saved it already).
+            if (_helperStateUnsaved) { _helperStateUnsaved = false; SaveSettings(); }
             if (staged != null && ApplyUpdate(staged)) return;
             ApplyOverlayVisibility();   // "Hide the overlay window" waits for the dialog to close
             if (_helperEngaged && NeedsSetup()) PromptAndSetup();   // so does asking for a setup
@@ -739,6 +754,9 @@ namespace LoadView
         // Settings dialog; disk is written only on OK via SaveSettings).
         private void PreviewSettings(Settings s)
         {
+            // Whether the antivirus refused the helper is the overlay's to know, not the dialog's: its
+            // copy is from when it opened.
+            s.HelperBlocked = _settings.HelperBlocked;
             _settings = s;
             ApplyVisuals();
             DoLayout();
@@ -902,18 +920,33 @@ namespace LoadView
         // an event trace - so both run in the same helper, a SYSTEM task set up once with one UAC
         // prompt. The overlay itself never runs elevated: it asks for a job through a flag file,
         // keeps the helper alive with a heartbeat, and reads what it publishes.
+        //
+        // Starting it is rationed (see HelperStarts): at most two automatic starts a session, and none
+        // once the antivirus has refused one - which is remembered for this version, so later sessions
+        // do not try either. On 27 Dec 2026 a helper that would not start was asked for again every
+        // 15 s, and each of those starts was a fresh Defender detection. Every time below that decides
+        // when to start, look or write is awake time (AwakeClock): sleep and hibernation never make
+        // anything look late.
 
         private bool _helperEngaged;      // some job is wanted this session
         private bool _engagedTemp, _engagedNet;
         private bool _promptedTemp, _promptedNet;   // asked for the setup this session, per job
         private bool _tempReady, _netReady;         // cached: set up for that job (temperature implies TOP NET)
+        private readonly HelperStarts _starts = new HelperStarts();
+        private TaskSnapshot _runBefore;            // the task just before the last start, for its check
+        private System.Diagnostics.Process _setupProc;   // the elevated setup this session started, until it ends
+        private bool _setupPending;                 // ... and it has not been seen through yet
         private DateTime _setupLaunchedUtc = DateTime.MinValue;   // a setup we started may still be running
-        private DateTime _lastReadyCheckUtc = DateTime.MinValue;
-        private DateTime _lastTaskRunUtc = DateTime.MinValue;
-        private DateTime _lastHeartbeatUtc = DateTime.MinValue;
-        private DateTime _lastTempReadUtc = DateTime.MinValue;
-        private DateTime _lastNetReadUtc = DateTime.MinValue;
-        private DateTime _helperRestartUtc = DateTime.MinValue;  // set while a restart is pending
+        private HelperTrouble _setupTrouble = HelperTrouble.None; // why a setup could not be done, until tried again
+        private string _setupTroubleDetail = "";
+        private bool _helperStateUnsaved;           // the antivirus refusal (or its end) waits for Settings to close
+        private bool _heartbeatTempsCleaned;
+        // Awake seconds (AwakeClock).
+        private double _lastReadyCheck = double.NegativeInfinity;
+        private double _lastHeartbeat = double.NegativeInfinity;
+        private double _lastTempRead = double.NegativeInfinity;
+        private double _lastNetRead = double.NegativeInfinity;
+        private double _helperRestartAt = double.NaN;  // a restart is pending until then
         private int _readyChecks;         // drives the Ready() back-off
         private bool _wideSensorsApplied; // last value pushed to the helper's request flag
         private bool _wideSensorsSynced;  // false until the flag file has been made to match once
@@ -924,7 +957,8 @@ namespace LoadView
 
         // How old a published reading may be before it is ignored. Generous on purpose: the reader
         // publishes every ~2 s but can miss a cycle, and a tile that disappears for a few seconds is
-        // worse than one showing a value a few seconds old.
+        // worse than one showing a value a few seconds old. (Only what is shown depends on this;
+        // whether the helper counts as gone is HelperStarts' business, in awake time.)
         private const double SensorMaxAgeSec = 30.0;
         // Network rates are only worth showing while they are current: the helper writes them every
         // second.
@@ -949,29 +983,40 @@ namespace LoadView
             if (temp || net)
             {
                 bool changed = !_helperEngaged || temp != _engagedTemp || net != _engagedNet;
+                // A job switched on is the user's doing: this session's starts are theirs again. (An
+                // antivirus refusal stays until Try again.)
+                bool added = !_helperEngaged || (temp && !_engagedTemp) || (net && !_engagedNet);
                 _helperEngaged = true;
                 _engagedTemp = temp;
                 _engagedNet = net;
+                if (added) _starts.Reset(false);
                 if (changed) EngageHelper();
             }
             else if (_helperEngaged)
             {
                 _helperEngaged = false;
                 _engagedTemp = _engagedNet = false;
+                _helperRestartAt = double.NaN;
                 TempIpc.SetWants(false, false);
-                TempIpc.ClearHeartbeat();   // helper self-exits within a few seconds
+                TempIpc.ClearHeartbeat();   // helper self-exits within a second
+                PublishTrouble();
             }
         }
 
         private void EngageHelper()
         {
+            double now = AwakeClock.Now();
             CheckHelperReady();
-            _lastReadyCheckUtc = DateTime.UtcNow;
+            _lastReadyCheck = now;
             _readyChecks = 0;
-            if (HelperUsable()) KickHelper();   // no UAC — runs elevated via the task
+            SyncHelperFlags();
+            // No UAC: it runs elevated via the task. One already running takes the new flags within a
+            // pass, so only a helper that is not there is started.
+            if (HelperUsable() && _starts.Quiet(now)) StartHelper(now);
             // Not over the open Settings dialog, whose checkboxes apply live: OpenSettings asks once
             // it has closed with OK, and a Cancel never asks at all.
             if (NeedsSetup() && !_inSettings) PromptAndSetup();
+            PublishTrouble();
         }
 
         private void CheckHelperReady()
@@ -981,34 +1026,193 @@ namespace LoadView
         }
 
         // Tell the helper what to do. Only jobs that are set up: a request the helper cannot serve
-        // would only fill its log. Rewritten with every heartbeat, because setup wipes the folder.
+        // would only fill its log. Rewritten with every heartbeat, because a setup may have made in\
+        // afresh.
         private void SyncHelperFlags()
         {
             TempIpc.SetWants(WantTemp && _tempReady, WantNet && _netReady);
             TempIpc.SetWideSensors(_settings.WideSensors);
         }
 
-        private void KickHelper()
+        // The one place the helper is started from: a heartbeat, the flags, and a request to Task
+        // Scheduler - only as far as HelperStarts allows (two starts a session, SpacingSec apart, none
+        // after the antivirus refused one). How the start went is looked at a few seconds later (see
+        // WatchHelper). False when it did not ask.
+        private bool StartHelper(double now)
         {
+            if (!HelperUsable() || !_starts.MayStart(now)) return false;
+            if (!_heartbeatTempsCleaned)
+            {
+                _heartbeatTempsCleaned = true;
+                TempIpc.CleanHeartbeatTemps();
+            }
             SyncHelperFlags();
             TempIpc.WriteHeartbeat();
-            _lastHeartbeatUtc = _lastTaskRunUtc = DateTime.UtcNow;
-            PawnIoSetup.RunHelperTask();
+            _lastHeartbeat = now;
+            TaskSnapshot before;
+            bool asked = PawnIoSetup.RunHelperTask(out before);
+            _runBefore = before;
+            _starts.Started(now, asked);
+            if (!asked) Log.Write("helper: Task Scheduler did not take the start request");
+            return true;
         }
 
         // Stop the helper and start it again a moment later. Without the pause the next heartbeat
         // could land before the old helper noticed the missing one, and it would carry on unchanged.
+        // The start goes through StartHelper like any other (see HelperTick).
         private void RestartHelper()
         {
             TempIpc.ClearHeartbeat();
-            _helperRestartUtc = DateTime.UtcNow.AddSeconds(2);
+            _helperRestartAt = AwakeClock.Now() + 2;
         }
+
+        // Try again, from Settings or the menu: this session's starts and an antivirus refusal are
+        // forgotten, a missing setup is offered again, and the helper is started once more.
+        private void TryHelperAgain()
+        {
+            if (!_helperEngaged) return;
+            double now = AwakeClock.Now();
+            _starts.Reset(true);
+            ForgetBlocked();
+            _setupTrouble = HelperTrouble.None;
+            _setupTroubleDetail = "";
+            _promptedTemp = _promptedNet = false;
+            CheckHelperReady();
+            _lastReadyCheck = now;
+            _readyChecks = 0;
+            if (HelperUsable()) StartHelper(now);
+            if (NeedsSetup() && !_inSettings) PromptAndSetup();
+            PublishTrouble();
+        }
+
+        private void OnTryAgainRequested(object sender, EventArgs e)
+        {
+            if (!IsDisposed) TryHelperAgain();
+        }
+
+        // The antivirus would not let the helper start: not again by itself for this version - in
+        // this session or a later one (settings.ini: helperblocked=<version>) - until Try again or an
+        // update.
+        private void RememberBlocked()
+        {
+            if (_settings.HelperBlocked == AppInfo.Version) return;
+            _settings.HelperBlocked = AppInfo.Version;
+            SaveHelperState();
+        }
+
+        private void ForgetBlocked()
+        {
+            if (string.IsNullOrEmpty(_settings.HelperBlocked)) return;
+            _settings.HelperBlocked = "";
+            SaveHelperState();
+        }
+
+        // Saved now - or, while the Settings dialog is open (_settings then holds what it has not
+        // confirmed yet), once it has closed.
+        private void SaveHelperState()
+        {
+            if (_inSettings) _helperStateUnsaved = true;
+            else SaveSettings();
+        }
+
+        private void SetSetupTrouble(HelperTrouble t, string detail)
+        {
+            _setupTrouble = t;
+            _setupTroubleDetail = detail ?? "";
+            PublishTrouble();
+        }
+
+        // Why the helper is not doing its job, if it is not - for TOP NET's list, the line under the
+        // temperature tiles, the menu and Settings.
+        private HelperTrouble CurrentTrouble(double now, out string detail)
+        {
+            detail = "";
+            if (!_helperEngaged) return HelperTrouble.None;
+            if (_starts.Blocked) return HelperTrouble.Blocked;
+            if (_setupTrouble != HelperTrouble.None && NeedsSetup())
+            {
+                detail = _setupTroubleDetail;
+                return _setupTrouble;
+            }
+            if (!HelperUsable()) return HelperTrouble.None;   // waiting for its setup: TOP NET says so
+            return _starts.Trouble(now);
+        }
+
+        private void PublishTrouble()
+        {
+            string detail;
+            HelperTrouble t = CurrentTrouble(AwakeClock.Now(), out detail);
+            HelperLink.Publish(t, detail);
+        }
+
+        // The question before the one-time setup. full: the temperature's setup, which covers TOP NET
+        // too; otherwise TOP NET's alone. hadTemp / hadNet: what the installed setup was for, which
+        // tells a first install from a re-run after an update. Every variant says, just before its
+        // question, that a work computer's security software may take this for an attack.
+        internal static string SetupPromptText(bool full, bool hadTemp, bool hadNet, bool wantNet, out string title)
+        {
+            string body, ask;
+            if (full)
+            {
+                title = Lang.T("LoadView — accurate CPU temperature");
+                if (!hadTemp)
+                {
+                    body = Lang.T("To show the real CPU temperature, LoadView needs two things: the small hardware-"
+                        + "sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs "
+                        + "with system rights — the CPU's temperature register cannot be read without "
+                        + "them.") + "\r\n\r\n"
+                        + Lang.T("Windows will ask for administrator permission once, and again after each "
+                        + "LoadView update. Otherwise the temperature appears silently on every launch, and it "
+                        + "keeps working even if your Windows account is not an administrator. It also works "
+                        + "with Windows Memory Integrity turned on.");
+                    ask = Lang.T("Set it up now?");
+                }
+                else
+                {
+                    body = wantNet && hadNet
+                        ? Lang.T("LoadView has been updated, so the accurate CPU temperature and TOP NET need "
+                          + "their one-time setup again (the helper that runs with system rights has to be "
+                          + "refreshed).")
+                        : Lang.T("LoadView has been updated, so the accurate CPU temperature needs its one-time "
+                          + "setup again (the reader that runs with system rights has to be refreshed).");
+                    ask = Lang.T("Windows will ask for administrator permission once. Run it now?");
+                }
+            }
+            else
+            {
+                title = Lang.T("LoadView — TOP NET");
+                if (hadNet)
+                {
+                    body = Lang.T("LoadView has been updated, so TOP NET needs its one-time setup again (the "
+                        + "helper that runs with system rights has to be refreshed).");
+                    ask = Lang.T("Windows will ask for administrator permission once. Run it now?");
+                }
+                else
+                {
+                    body = Lang.T("TOP NET shows which programs use the network. Windows tells that only to "
+                        + "programs with administrator rights, so LoadView sets up a small helper that runs "
+                        + "with system rights while LoadView is open. LoadView itself keeps running without "
+                        + "them.") + "\r\n\r\n"
+                        + Lang.T("The helper only counts the bytes each program sends and receives: no "
+                        + "addresses, no content, and nothing is sent anywhere.");
+                    ask = Lang.T("Windows will ask for administrator permission once, and again after each "
+                        + "LoadView update. Set it up now?");
+                }
+            }
+            return body + "\r\n\r\n" + Lang.T(WorkComputerWarning) + "\r\n\r\n" + ask;
+        }
+
+        internal const string WorkComputerWarning = "On a work or managed computer, security software may treat "
+            + "this as an attack. Ask your IT department first.";
 
         // One-time, one-UAC setup: stage the helper into an admin-only folder and register the SYSTEM
         // task that runs it - and for the temperature also install the PawnIO driver and the sensor
         // library. A temperature setup covers TOP NET too.
         private void PromptAndSetup()
         {
+            // The antivirus refused this version's helper: no setup either (it would copy the same exe
+            // again) until Try again - which says so wherever the helper's state is shown.
+            if (_starts.Blocked) return;
             // Each job is offered once per session. A temperature setup covers TOP NET as well, so
             // after it has been declined, switching TOP NET on still offers TOP NET's own.
             bool askTemp = WantTemp && !_tempReady && !_promptedTemp;
@@ -1024,44 +1228,19 @@ namespace LoadView
             if (old != null) int.TryParse(old[0], out oldSchema);
             bool hadTemp = old != null && old.Length == 3 && old[2] != "none";
             bool hadNet = oldSchema >= 3;   // a helper from before 3.5.0 never did TOP NET
-            string msg, title;
-            if (full)
+            string title;
+            string msg = SetupPromptText(full, hadTemp, hadNet, WantNet, out title);
+
+            // Never asked for administrator rights from a folder where Windows or .NET could load a
+            // planted DLL into the elevated process before a line of LoadView runs (see Elevation).
+            string planted = Elevation.PlantedBesideSelf();
+            if (planted != null)
             {
-                bool update = hadTemp;
-                title = Lang.T("LoadView — accurate CPU temperature");
-                msg = !update
-                    ? Lang.T("To show the real CPU temperature, LoadView needs two things: the small hardware-"
-                      + "sensor driver PawnIO (free, open-source, digitally signed) and a reader that runs "
-                      + "with system rights — the CPU's temperature register cannot be read without "
-                      + "them.") + "\r\n\r\n"
-                      + Lang.T("Windows will ask for administrator permission once. After that the "
-                      + "temperature appears silently on every launch, with no further prompts, and it "
-                      + "keeps working even if your Windows account is not an administrator. It also works "
-                      + "with Windows Memory Integrity turned on.") + "\r\n\r\n"
-                      + Lang.T("Set it up now?")
-                    : (WantNet && hadNet
-                        ? Lang.T("LoadView has been updated, so the accurate CPU temperature and TOP NET need "
-                          + "their one-time setup again (the helper that runs with system rights has to be "
-                          + "refreshed).")
-                        : Lang.T("LoadView has been updated, so the accurate CPU temperature needs its one-time "
-                          + "setup again (the reader that runs with system rights has to be refreshed)."))
-                      + "\r\n\r\n" + Lang.T("Windows will ask for administrator permission once. Run it now?");
-            }
-            else
-            {
-                title = Lang.T("LoadView — TOP NET");
-                msg = hadNet
-                    ? Lang.T("LoadView has been updated, so TOP NET needs its one-time setup again (the "
-                      + "helper that runs with system rights has to be refreshed).") + "\r\n\r\n"
-                      + Lang.T("Windows will ask for administrator permission once. Run it now?")
-                    : Lang.T("TOP NET shows which programs use the network. Windows tells that only to "
-                      + "programs with administrator rights, so LoadView sets up a small helper that runs "
-                      + "with system rights while LoadView is open. LoadView itself keeps running without "
-                      + "them.") + "\r\n\r\n"
-                      + Lang.T("The helper only counts the bytes each program sends and receives: no "
-                      + "addresses, no content, and nothing is sent anywhere.") + "\r\n\r\n"
-                      + Lang.T("Windows will ask for administrator permission once, and again after each "
-                      + "LoadView update. Set it up now?");
+                Log.Write("helper setup not offered: " + planted + " sits next to the exe");
+                SetSetupTrouble(HelperTrouble.Planted, planted);
+                MessageBox.Show(this, HelperLink.Text(HelperTrouble.Planted, planted), title,
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
 
             DialogResult r = MessageBox.Show(this, msg, title, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
@@ -1082,28 +1261,45 @@ namespace LoadView
                     Application.ExecutablePath, args);
                 psi.UseShellExecute = true;
                 psi.Verb = "runas";   // the one UAC prompt
-                System.Diagnostics.Process.Start(psi);
+                // Not the folder LoadView sits in: the elevated setup starts in System32.
+                psi.WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
+                System.Diagnostics.Process p = System.Diagnostics.Process.Start(psi);
+                if (_setupProc != null) _setupProc.Dispose();
+                _setupProc = p;   // its exit code says how it went (see WatchSetup); null if Windows gave none
+                _setupPending = true;
                 _setupLaunchedUtc = DateTime.UtcNow;
+                _setupTrouble = HelperTrouble.None;
+                _setupTroubleDetail = "";
                 _readyChecks = 0;     // check again soon: it takes seconds, not minutes
             }
             catch (Exception ex) { Log.Write("helper setup launch (UAC declined?)", ex); }
+            PublishTrouble();
         }
 
+        // Once a tick while a job is on. Everything here is throttled below the tick rate: the
+        // heartbeat and the reads are I/O on the UI thread, Task Scheduler is asked only around a
+        // start and when the helper has gone quiet, and the helper itself only publishes every 2 s.
         private void HelperTick()
         {
-            DateTime utc = DateTime.UtcNow;
+            double now = AwakeClock.Now();
+            _starts.Tick(now);
+            WatchSetup();
 
             // A restart in progress: no heartbeat until the old helper has gone, then a fresh start.
-            bool restarting = _helperRestartUtc != DateTime.MinValue;
-            if (restarting && utc >= _helperRestartUtc)
+            bool restarting = !double.IsNaN(_helperRestartAt);
+            if (restarting && now >= _helperRestartAt)
             {
-                _helperRestartUtc = DateTime.MinValue;
+                _helperRestartAt = double.NaN;
                 restarting = false;
-                if (HelperUsable()) KickHelper();
+                // The user changed a setting the helper reads only as it starts: their doing, so this
+                // session's starts are theirs again - and the start goes through the budget all the
+                // same (an antivirus refusal stays).
+                _starts.Reset(false);
+                StartHelper(now);
             }
-            if (!restarting && (utc - _lastHeartbeatUtc).TotalSeconds >= 3)
+            if (!restarting && now - _lastHeartbeat >= 3)
             {
-                _lastHeartbeatUtc = utc;
+                _lastHeartbeat = now;
                 SyncHelperFlags();
                 TempIpc.WriteHeartbeat();
             }
@@ -1112,38 +1308,96 @@ namespace LoadView
             // round-trip to Task Scheduler, and if the user declines the UAC prompt this would
             // otherwise repeat every 4 s for the rest of the session.
             double readyGap = _readyChecks < 5 ? 4.0 : (_readyChecks < 10 ? 30.0 : 60.0);
-            if (NeedsSetup() && (utc - _lastReadyCheckUtc).TotalSeconds >= readyGap)
+            if (NeedsSetup() && now - _lastReadyCheck >= readyGap)
             {
                 bool was = HelperUsable();
                 bool wasTemp = _tempReady, wasNet = _netReady;
                 CheckHelperReady();
-                _lastReadyCheckUtc = utc;
+                _lastReadyCheck = now;
                 _readyChecks++;
-                // Just set up: start it now rather than at the next liveness check.
-                if (!restarting && HelperUsable() && (!was || _tempReady != wasTemp || _netReady != wasNet))
-                    KickHelper();
+                if (HelperUsable() && (!was || _tempReady != wasTemp || _netReady != wasNet))
+                {
+                    // Just set up. By the setup this overlay started: the user has just agreed to it, so
+                    // the session's starts - and an antivirus refusal - are forgotten.
+                    if (_setupPending)
+                    {
+                        _setupPending = false;
+                        _setupTrouble = HelperTrouble.None;
+                        _starts.Reset(true);
+                        ForgetBlocked();
+                    }
+                    // Start it now rather than at the next look - within the budget.
+                    if (!restarting) StartHelper(now);
+                }
             }
 
-            if (restarting || !HelperUsable()) return;
+            if (!restarting && HelperUsable()) WatchHelper(now);
+            PublishTrouble();
+        }
+
+        // The elevated setup this session started: once it has ended, check for its result at once,
+        // and keep its reason when it refused to use a folder that is not LoadView's own.
+        private void WatchSetup()
+        {
+            if (_setupProc == null) return;
+            bool ended;
+            try { ended = _setupProc.HasExited; }
+            catch { ended = true; }
+            if (!ended) return;
+            int code = -1;   // unknown: the handle to an elevated process may not let it be read
+            try { code = _setupProc.ExitCode; } catch { }
+            try { _setupProc.Dispose(); } catch { }
+            _setupProc = null;
+            _setupLaunchedUtc = DateTime.MinValue;
+            _lastReadyCheck = double.NegativeInfinity;   // look now, not at the next back-off step
+            _readyChecks = 0;
+            if (code > 0) _setupPending = false;
+            if (code != PawnIoSetup.SetupOk) Log.Write("helper setup ended with " + code);
+            switch (code)
+            {
+                case PawnIoSetup.SetupDataNotOurs: SetSetupTrouble(HelperTrouble.SetupRefused, TempIpc.SharedDir()); break;
+                case PawnIoSetup.SetupProgNotOurs: SetSetupTrouble(HelperTrouble.SetupRefused, TempIpc.ProgDir()); break;
+                case PawnIoSetup.SetupFailed: SetSetupTrouble(HelperTrouble.SetupFailed, ""); break;
+                case PawnIoSetup.SetupPlanted:
+                    SetSetupTrouble(HelperTrouble.Planted, Elevation.PlantedBesideSelf() ?? "?");
+                    break;
+            }
+        }
+
+        // The helper is set up: how its last start went, what it publishes, and - within the budget
+        // only - a new start when it has gone.
+        private void WatchHelper(double now)
+        {
+            if (_starts.CheckDue(now))
+            {
+                TaskStartResult r = _starts.Checked(now, HelperStarts.Classify(_runBefore, PawnIoSetup.HelperTaskState()));
+                if (r == TaskStartResult.Blocked)
+                {
+                    Log.Write("helper: the antivirus would not let it start; not again for this version without Try again");
+                    RememberBlocked();
+                }
+                else if (r == TaskStartResult.Failed) Log.Write("helper: start " + _starts.Attempts + " did not run");
+            }
+
+            // The readings' own times are the helper's wall clock, so their age is too.
+            DateTime utc = DateTime.UtcNow;
 
             // TOP NET every second (the helper publishes that often), so the list keeps pace with the
-            // NET graph beside it. A small file, read off a share-friendly handle.
-            if (WantNet && _netReady && (utc - _lastNetReadUtc).TotalSeconds >= 0.9)
+            // NET graph beside it.
+            if (WantNet && _netReady && now - _lastNetRead >= 0.9)
             {
-                _lastNetReadUtc = utc;
+                _lastNetRead = now;
                 DateTime nw; int err;
                 Dictionary<int, double[]> rates = TempIpc.ReadNet(out nw, out err);
                 bool fresh = nw != DateTime.MinValue && (utc - nw).TotalSeconds < NetMaxAgeSec;
                 _netRates = fresh ? rates : null;
                 _netError = fresh ? err : 0;
+                if (_netRates != null || _netError != 0) _starts.Alive(now);
             }
 
-            if ((utc - _lastTempReadUtc).TotalSeconds < 2) return;
-            _lastTempReadUtc = utc;
-            bool alive = WantNet && _netReady && (_netRates != null || _netError != 0);
-
-            if (WantTemp && _tempReady)
+            if (WantTemp && _tempReady && now - _lastTempRead >= 2)
             {
+                _lastTempRead = now;
                 // Chipset + fan readings, if the wider probing is switched on. Only what actually
                 // arrived is merged in: a read that failed, or data old enough that the helper is
                 // plainly gone, says nothing about whether a given fan still exists, and the
@@ -1153,33 +1407,55 @@ namespace LoadView
                     DateTime sw;
                     SensorReading[] extra = TempIpc.ReadSensors(out sw);
                     if (sw != DateTime.MinValue && (utc - sw).TotalSeconds < SensorMaxAgeSec)
+                    {
                         _sampler.SetExtraSensors(extra);
+                        _starts.Alive(now);
+                    }
                 }
 
                 double hc; DateTime hw;
                 if (TempIpc.TryReadCpuTemp(out hc, out hw) && (utc - hw).TotalSeconds < SensorMaxAgeSec)
                 {
                     _sampler.SetCpuTempOverride(hc);
-                    alive = true;
+                    _starts.Alive(now);
                 }
             }
 
-            // Nothing current from the helper: (re)start it via the task. Most of these calls are
-            // refused by the task's IgnoreNew while one is still running, which is harmless.
-            if (!alive && (utc - _lastTaskRunUtc).TotalSeconds >= 15) KickHelper();
+            // Nothing from the helper for a while: ask Task Scheduler whether it still runs (it may
+            // simply have nothing to publish), and start it again only if it does not - which the
+            // budget may well refuse. Up to 4.1.2 this was a start every 15 s, whatever happened.
+            if (_starts.ProbeDue(now))
+            {
+                TaskSnapshot s = PawnIoSetup.HelperTaskState();
+                if (s.Found && s.State == HelperStarts.StateRunning) _starts.FoundRunning(now);
+                else if (!StartHelper(now)) _starts.NotRunning(now);
+            }
         }
 
         // What TOP NET says while it has no list to show, or null when it has one.
         private string TopNetMessage()
         {
+            string detail;
+            HelperTrouble t = CurrentTrouble(AwakeClock.Now(), out detail);
+            if (t != HelperTrouble.None) return HelperLink.Text(t, detail);
             if (!_netReady)
-                return (DateTime.UtcNow - _setupLaunchedUtc).TotalMinutes < 3
+                return _setupProc != null || (DateTime.UtcNow - _setupLaunchedUtc).TotalMinutes < 3
                     ? Lang.T("Setting up…")
                     : Lang.T("Not set up yet: switch TOP NET off and on in Settings to set it up.");
             if (_netError != 0)
                 return Lang.F("Windows did not allow the network trace (error {0}).", _netError);
             if (_netRates == null) return Lang.T("Starting…");
             return null;
+        }
+
+        // One line under the temperature tiles while the accurate CPU temperature is on and its helper
+        // is in trouble; null otherwise.
+        private string TempTileNote()
+        {
+            if (!WantTemp) return null;
+            string detail;
+            HelperTrouble t = CurrentTrouble(AwakeClock.Now(), out detail);
+            return t == HelperTrouble.None ? null : HelperLink.Text(t, detail);
         }
 
         // ---------- sizing / layout ----------
@@ -1570,6 +1846,8 @@ namespace LoadView
                 _appBar.Dispose();
                 _meter.Dispose();
                 UpdateCheck.Answered -= OnUpdateAnswered;
+                HelperLink.TryAgainRequested -= OnTryAgainRequested;
+                if (_setupProc != null) { _setupProc.Dispose(); _setupProc = null; }
                 if (_sampler != null) _sampler.Dispose();
                 if (_procs != null) _procs.Dispose();
                 if (_sysinfo != null) _sysinfo.Dispose();
@@ -1663,7 +1941,14 @@ namespace LoadView
             // leaving and coming back - and moving everything under it - each time the GPU sleeps.
             SensorReading[] all = _sampler.TileSensors();
             _tileSb.Length = 0;
-            if (wantTemps) Fill(_tempTiles, all, SensorKind.Temperature, _settings.TempTiles);
+            if (wantTemps)
+            {
+                Fill(_tempTiles, all, SensorKind.Temperature, _settings.TempTiles);
+                // Why the accurate CPU temperature is not coming, under the tiles. It changes the
+                // section's height, so it is part of what decides a new layout.
+                _tempTiles.Note = TempTileNote();
+                _tileSb.Append(_tempTiles.Note).Append('|');
+            }
             if (wantFans) Fill(_fanTiles, all, SensorKind.Fan, _settings.FanTiles);
 
             string sig = _tileSb.ToString();
@@ -1760,12 +2045,7 @@ namespace LoadView
         private void OnTick(object sender, EventArgs e)
         {
             // The helper (opt-in): keep it alive, and feed what it publishes to the sampler and to
-            // TOP NET.
-            //
-            // Everything here is throttled below the tick rate. Both the heartbeat write and the
-            // reads are synchronous file I/O on the UI thread, and the helper only publishes every
-            // 2 s against an 8 s staleness budget, so doing either every tick was just putting the
-            // drawing thread on the disk three times as often as needed.
+            // TOP NET. Throttled below the tick rate, and its starts rationed (see HelperTick).
             if (_helperEngaged) HelperTick();
 
             MetricsSnapshot s = _sampler.Sample();

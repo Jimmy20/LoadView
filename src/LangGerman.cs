@@ -143,12 +143,15 @@ namespace LoadView
             d["Loads your saved defaults, or the built-in ones if you never saved any."] = "Lädt Ihre gespeicherten Standardwerte oder die eingebauten, falls Sie nie welche gespeichert haben.";
             d["LoadView - internet connections"] = "LoadView – Internetverbindungen";
             d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView kann das Internet für Folgendes nutzen. Wählen Sie, was Sie möchten; in den Einstellungen lässt es sich jederzeit ändern.";
+            d["LoadView cannot set this up from where it is: {0} sits next to LoadView.exe, and Windows could load it with administrator rights. Move LoadView.exe to a folder of its own, then try again."] = "LoadView kann das von hier aus nicht einrichten: {0} liegt neben LoadView.exe, und Windows könnte es mit Administratorrechten laden. Verschieben Sie LoadView.exe in einen eigenen Ordner und versuchen Sie es erneut.";
             d["LoadView cannot write to its own folder ({0}). Use the download page instead."] = "LoadView kann nicht in seinen eigenen Ordner schreiben ({0}). Nutzen Sie stattdessen die Downloadseite.";
             d["LoadView could not replace its exe ({0}). Nothing was changed; the download page has the new version."] = "LoadView konnte seine exe nicht ersetzen ({0}). Es wurde nichts geändert; die Downloadseite hat die neue Version.";
             d["LoadView has been updated, so the accurate CPU temperature and TOP NET need their one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView wurde aktualisiert, daher brauchen die genaue CPU-Temperatur und TOP NETZ ihre einmalige Einrichtung erneut (der Helfer, der mit Systemrechten läuft, muss erneuert werden).";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView wurde aktualisiert, daher braucht die genaue CPU-Temperatur ihre einmalige Einrichtung erneut (der Leser, der mit Systemrechten läuft, muss erneuert werden).";
             d["LoadView has been updated, so TOP NET needs its one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView wurde aktualisiert, daher braucht TOP NETZ seine einmalige Einrichtung erneut (der Helfer, der mit Systemrechten läuft, muss erneuert werden).";
+            d["LoadView has stopped trying for now. Try again starts it once more."] = "LoadView versucht es vorerst nicht mehr. „Erneut versuchen“ startet ihn noch einmal.";
             d["LoadView Settings"] = "LoadView-Einstellungen";
+            d["LoadView will not start it again by itself until you click Try again or LoadView is updated."] = "LoadView startet ihn nicht von selbst neu, bis Sie auf „Erneut versuchen“ klicken oder LoadView aktualisiert wird.";
             d["LoadView {0} is out - you have {1}."] = "LoadView {0} ist erschienen – Sie haben {1}.";
             d["LoadView — accurate CPU temperature"] = "LoadView — genaue CPU-Temperatur";
             d["LoadView — TOP NET"] = "LoadView — TOP NETZ";
@@ -191,6 +194,7 @@ namespace LoadView
             d["Now: {0}"] = "Jetzt: {0}";
             d["Off"] = "Aus";
             d["off"] = "aus";
+            d["On a work or managed computer, security software may treat this as an attack. Ask your IT department first."] = "Auf einem Arbeits- oder verwalteten Computer kann Sicherheitssoftware das für einen Angriff halten. Fragen Sie zuerst Ihre IT-Abteilung.";
             d["On battery"] = "Akkubetrieb";
             d["On battery {0}"] = "Akkubetrieb {0}";
             d["One setting for every monitor layout and resolution."] = "Eine Einstellung für alle Monitoranordnungen und Auflösungen.";
@@ -215,7 +219,7 @@ namespace LoadView
             d["Reading size (pt)"] = "Wertgröße (pt)";
             d["Readings"] = "Messwerte";
             d["Reads the graphics card every few seconds even while it is switched off. That switches it back on and keeps it on, which drains a laptop's battery several times faster. Off = leave it asleep."] = "Liest die Grafikkarte alle paar Sekunden aus, auch wenn sie abgeschaltet ist. Das schaltet sie wieder ein und hält sie wach, wodurch sich der Akku eines Notebooks um ein Mehrfaches schneller leert. Aus = schlafen lassen.";
-            d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt) and works even with Windows Memory Integrity on. After that it starts silently — no more prompts. Off = no driver."] = "Liest die echte Kerntemperatur der CPU. Beim ersten Einschalten wird der kostenlose, signierte PawnIO-Treiber installiert (eine Administratorabfrage); funktioniert auch mit aktivierter Speicher-Integrität. Danach startet er still, ohne weitere Abfragen. Aus = kein Treiber.";
+            d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt, and one again after each LoadView update) and works even with Windows Memory Integrity on. Otherwise it starts silently. Off = no driver."] = "Liest die echte Kerntemperatur der CPU. Beim ersten Einschalten wird der kostenlose, signierte PawnIO-Treiber installiert (eine Administratorabfrage, nach jedem LoadView-Update noch einmal); funktioniert auch mit aktivierter Speicher-Integrität. Sonst startet er still. Aus = kein Treiber.";
             d["Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and Nothing earbuds (each bud and the case), and an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public descriptions and has tried few on real hardware, so a reading may be missing or wrong."] = "Empfänger und Kabel von Razer, SteelSeries, Corsair, HyperX, ASUS ROG und Dutzenden kleinerer Hersteller, PlayStation-, Switch-, 8BitDo- und GameSir-Controller, Ohrhörer von Sony, Samsung Galaxy Buds und Nothing (jeder Hörer und das Etui) und ein Android-Telefon über Smartphone-Link. Jedes spricht auf seine Weise; LoadView kennt sie aus öffentlichen Beschreibungen und hat nur wenige an echter Hardware ausprobiert, daher kann ein Wert fehlen oder falsch sein.";
             d["red alert"] = "Alarm";
             d["Red at or below (%)"] = "Rot ab (%) abwärts";
@@ -259,7 +263,9 @@ namespace LoadView
             d["Size of the meter's text. Too big for two rows, and it uses one."] = "Schriftgröße der Anzeige. Passen keine zwei Zeilen hinein, nutzt sie eine.";
             d["Sleeping graphics card"] = "Schlafende Grafikkarte";
             d["Start with Windows"] = "Mit Windows starten";
+            d["Starting the helper again…"] = "Der Helfer wird erneut gestartet…";
             d["Starting…"] = "Wird gestartet…";
+            d["Starts the helper once more. If it needs its setup again, LoadView offers it once Settings closes."] = "Startet den Helfer noch einmal. Muss er neu eingerichtet werden, bietet LoadView das an, sobald die Einstellungen geschlossen sind.";
             d["Stop the overlay being dragged. \"Reset position\" in the menu still works."] = "Verhindert das Verschieben des Overlays. „Position zurücksetzen“ im Menü funktioniert weiterhin.";
             d["Stretch the tiles across the whole row instead of keeping them square. Shared with Fans."] = "Streckt die Kacheln über die ganze Zeile, statt sie quadratisch zu lassen. Gilt auch für Lüfter.";
             d["Strip above the taskbar"] = "Streifen über der Taskleiste";
@@ -288,6 +294,8 @@ namespace LoadView
             d["The downloaded file is not LoadView {0}. Nothing was changed."] = "Die heruntergeladene Datei ist nicht LoadView {0}. Es wurde nichts geändert.";
             d["The graph goes red at or above this value."] = "Das Diagramm wird ab diesem Wert rot.";
             d["The graphics card is asleep. LoadView does not wake it just to read its temperature."] = "Die Grafikkarte schläft. LoadView weckt sie nicht, nur um ihre Temperatur auszulesen.";
+            d["The helper could not start - probably blocked by your antivirus."] = "Der Helfer konnte nicht starten – vermutlich blockiert ihn Ihr Virenschutz.";
+            d["The helper could not start."] = "Der Helfer konnte nicht starten.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Der Helfer zählt nur die Bytes, die jedes Programm sendet und empfängt: keine Adressen, keine Inhalte. Aus beendet ihn.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Der Helfer zählt nur die Bytes, die jedes Programm sendet und empfängt: keine Adressen, keine Inhalte, und nichts wird irgendwohin gesendet.";
             d["The language of the weekday name. The date itself is always shown as dd.MM.yyyy."] = "Sprache des Wochentagsnamens. Das Datum selbst erscheint immer als dd.MM.yyyy.";
@@ -297,6 +305,8 @@ namespace LoadView
             d["The release notes are in English."] = "Die Versionshinweise sind auf Englisch.";
             d["The right-click menu has the same choice, under Dock to edge."] = "Das Rechtsklickmenü bietet dieselbe Wahl unter „Am Rand andocken“.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Derselbe Schalter wie „Taskleisten-Anzeige“ im Rechtsklickmenü.";
+            d["The setup did not finish. What happened is in C:\\ProgramData\\LoadView\\out\\helper.log."] = "Die Einrichtung wurde nicht abgeschlossen. Was passiert ist, steht in C:\\ProgramData\\LoadView\\out\\helper.log.";
+            d["The setup stopped: {0} already exists, and LoadView did not make it. Delete that folder as an administrator, then try again."] = "Die Einrichtung wurde abgebrochen: {0} existiert bereits und stammt nicht von LoadView. Löschen Sie diesen Ordner als Administrator und versuchen Sie es erneut.";
             d["Theme"] = "Design";
             d["This release has no file LoadView can update itself from. Use the download page."] = "Diese Version hat keine Datei, mit der sich LoadView selbst aktualisieren kann. Nutzen Sie die Downloadseite.";
             d["Tile and text sizes are shared with the Temperatures page."] = "Kachel- und Textgrößen gelten auch für die Seite Temperaturen.";
@@ -315,6 +325,9 @@ namespace LoadView
             d["Top network"] = "Top Netz";
             d["Total"] = "Gesamt";
             d["Totals text size (pt)"] = "Größe der Summen (pt)";
+            d["Try again"] = "Erneut versuchen";
+            d["Try again offers the setup once more."] = "„Erneut versuchen“ bietet die Einrichtung noch einmal an.";
+            d["Try starting the helper again"] = "Helfer erneut starten";
             d["Turn a disk reading red from this temperature upwards. Drives run cooler than chips and mind heat more, so this belongs well below the CPU figure."] = "Ein Laufwerkswert wird ab dieser Temperatur rot. Laufwerke laufen kühler als Chips und vertragen Wärme schlechter, daher gehört hier ein Wert deutlich unter dem der CPU hin.";
             d["Turn chipset and any other driver-provided reading red from this temperature upwards."] = "Chipsatz und alle anderen Werte vom Treiber werden ab dieser Temperatur rot.";
             d["Turn on the sensor driver under Temperatures, or this has nothing to read."] = "Schalten Sie den Sensortreiber unter Temperaturen ein, sonst gibt es nichts zu lesen.";
@@ -345,8 +358,8 @@ namespace LoadView
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows bietet keinen offiziellen Weg mehr in die Taskleiste. LoadView nutzt einen, der auf aktuellem Windows 10 und 11 funktioniert, den ein Update aber brechen könnte; lässt Windows die Anzeige nicht hinein, liegt sie stattdessen über der Taskleiste. Der Streifen ist der dokumentierte Weg.";
             d["Windows regional format"] = "Windows-Regionalformat";
             d["Windows tells which program uses the network only to programs with administrator rights. So TOP NET asks for administrator permission once (and again after each update) to set up a small helper that runs with system rights while LoadView is open. LoadView itself keeps running without them."] = "Welches Programm das Netz nutzt, verrät Windows nur Programmen mit Administratorrechten. Deshalb fragt TOP NETZ einmal (und nach jedem Update erneut) nach Administratorrechten, um einen kleinen Helfer einzurichten, der mit Systemrechten läuft, solange LoadView geöffnet ist. LoadView selbst läuft weiter ohne sie.";
+            d["Windows will ask for administrator permission once, and again after each LoadView update. Otherwise the temperature appears silently on every launch, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on."] = "Windows fragt einmal nach Administratorrechten und nach jedem LoadView-Update erneut. Ansonsten erscheint die Temperatur bei jedem Start ohne Abfrage, auch wenn Ihr Windows-Konto kein Administrator ist. Es funktioniert auch mit aktivierter Speicher-Integrität.";
             d["Windows will ask for administrator permission once, and again after each LoadView update. Set it up now?"] = "Windows fragt einmal nach Administratorrechten, und nach jedem LoadView-Update erneut. Jetzt einrichten?";
-            d["Windows will ask for administrator permission once. After that the temperature appears silently on every launch, with no further prompts, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on."] = "Windows fragt einmal nach Administratorrechten. Danach erscheint die Temperatur bei jedem Start ohne weitere Abfragen, auch wenn Ihr Windows-Konto kein Administrator ist. Es funktioniert auch mit aktivierter Speicher-Integrität.";
             d["Windows will ask for administrator permission once. Run it now?"] = "Windows fragt einmal nach Administratorrechten. Jetzt ausführen?";
             d["Without it the CPU temperature stays blank on most laptops."] = "Ohne ihn bleibt die CPU-Temperatur auf den meisten Notebooks leer.";
             d["Write debug log"] = "Debug-Protokoll";

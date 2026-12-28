@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -25,10 +26,14 @@ namespace LoadView
     //   %ProgramData%\LoadView\out\   Users:R   SYSTEM writes helper.log, user reads. (The readings
     //                                          themselves went through files here up to 3.4.0; they
     //                                          now go through shared memory, see SharedBlock.)
-    //   %ProgramData%\LoadView\in\    Users:M   user writes (helper.run and the request flags);
-    //                                          SYSTEM only ever *stats* it — never writing into a
+    //   %ProgramData%\LoadView\in\    Users:   list it and add files - no folders - and each file is
+    //                                          its maker's alone (CREATOR OWNER); see SecureDir. The
+    //                                          overlay writes helper.run and the request flags here;
+    //                                          SYSTEM only ever looks at their metadata, by a handle
+    //                                          that does not follow links - never writing into a
     //                                          user-writable folder is what stops a planted hard
-    //                                          link from becoming an arbitrary SYSTEM write.
+    //                                          link from becoming an arbitrary SYSTEM write. (Up to
+    //                                          4.1.2 Users had Modify here, folders included.)
     //   %APPDATA%\LoadView\                     unchanged per-user state (settings.ini, flags\).
     //
     // Since 3.5.0 the helper does two jobs, each on request: the CPU temperature (with chipset and
@@ -38,7 +43,8 @@ namespace LoadView
     {
         // Bumped whenever this on-disk layout changes, so an older setup is detected and redone.
         // 3: the request flags in in\, readings in shared memory, the task renamed to "LoadView Helper".
-        public const string SetupSchema = "3";
+        // 4: in\ lets users add files only (no folders), each file its maker's.
+        public const string SetupSchema = "4";
 
         // Pinned LibreHardwareMonitor release (net472 build) and its verified SHA-256. This zip
         // bundles LibreHardwareMonitorLib.dll together with all of its runtime dependencies.
@@ -74,9 +80,28 @@ namespace LoadView
         }
         public static string SharedDir() { return SharedRoot(); }
         public static string OutDir() { return Path.Combine(SharedRoot(), "out"); }
-        public static string InDir() { return Path.Combine(SharedRoot(), "in"); }
+        public static string InDir() { return InDirForTest ?? Path.Combine(SharedRoot(), "in"); }
+        // The test harness's own folder in place of in\ (LoadView itself never sets it).
+        internal static string InDirForTest;
 
-        private static string HeartbeatPath() { return Path.Combine(InDir(), "helper.run"); }
+        // The overlay's heartbeat and requests are each account's own files: helper.run.<SID>,
+        // wanttemp.<SID> and so on. in\ lets an account change and delete only the files it made, so
+        // with one shared name two people signed in at once (fast user switching) could neither renew
+        // the other's heartbeat nor take back the other's request. The helper takes the newest
+        // heartbeat and a request anyone has made (see NewestOf).
+        private static string _mySid;
+        private static string Mine(string path)
+        {
+            if (_mySid == null)
+            {
+                try { _mySid = System.Security.Principal.WindowsIdentity.GetCurrent().User.Value; }
+                catch { _mySid = "user"; }
+            }
+            return path + "." + _mySid;
+        }
+
+        private const string HeartbeatName = "helper.run";
+        private static string HeartbeatPath() { return Mine(Path.Combine(InDir(), HeartbeatName)); }
         // Requests, by presence alone. In in\, the one folder the unprivileged overlay may write; the
         // SYSTEM helper only ever checks whether they exist and never opens them.
         //   wanttemp     read the CPU temperature (through the driver)
@@ -542,16 +567,62 @@ namespace LoadView
             return sb.ToString().Trim();
         }
 
-        // ---- heartbeat (the overlay writes to in\ while enabled; SYSTEM only stats it) ----
+        // ---- heartbeat (the overlay writes to in\ while enabled; SYSTEM only looks at its metadata) ----
 
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "MoveFileExW")]
+        private static extern bool MoveFileEx(string from, string to, int flags);
+        private const int MoveFileReplaceExisting = 1;
+
+        // Prefix of the overlay's own new heartbeat files, before each is moved over helper.run.<SID>.
+        // (It starts with a dot, so the helper's look for helper.run.* never takes one for a heartbeat.)
+        private const string HeartbeatTempPrefix = ".helper.run.";
+
+        // A new file under a name nobody else can have picked, then moved over helper.run. Nothing in
+        // in\ is ever opened by a name that might already exist: another user may make files there, and
+        // a name made by somebody else may be a link that leads anywhere. Moving a file over a name
+        // replaces that entry, link or not; it never writes through it. The SYSTEM helper watches only
+        // the time on the file, and a new file has a new one.
         public static void WriteHeartbeat()
+        {
+            string dir = InDir();
+            string tmp = null;
+            try
+            {
+                if (!Directory.Exists(dir)) return;   // provisioned by the elevated setup
+                tmp = Path.Combine(dir, HeartbeatTempPrefix + Guid.NewGuid().ToString("N") + ".tmp");
+                byte[] text = Encoding.ASCII.GetBytes(DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
+                using (FileStream fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    fs.Write(text, 0, text.Length);
+                if (MoveFileEx(tmp, HeartbeatPath(), MoveFileReplaceExisting)) tmp = null;
+            }
+            catch { }
+            finally
+            {
+                if (tmp != null) { try { File.Delete(tmp); } catch { } }
+            }
+        }
+
+        // New heartbeat files this account left behind when something stopped it between writing one
+        // and moving it into place. Only its own: everyone else's are theirs, and cannot be deleted
+        // by this account anyway.
+        public static void CleanHeartbeatTemps()
         {
             try
             {
                 string dir = InDir();
-                if (!Directory.Exists(dir)) return;   // provisioned by the elevated setup
-                File.WriteAllText(HeartbeatPath(),
-                    DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
+                if (!Directory.Exists(dir)) return;
+                string me = System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
+                foreach (string f in Directory.GetFiles(dir, HeartbeatTempPrefix + "*.tmp"))
+                {
+                    try
+                    {
+                        System.Security.Principal.IdentityReference owner = File.GetAccessControl(f,
+                            System.Security.AccessControl.AccessControlSections.Owner)
+                            .GetOwner(typeof(System.Security.Principal.SecurityIdentifier));
+                        if (owner != null && owner.Value == me) File.Delete(f);
+                    }
+                    catch { }
+                }
             }
             catch { }
         }
@@ -561,32 +632,65 @@ namespace LoadView
         public static void SetWideSensors(bool on) { SetFlag(WideSensorsFlagPath(), on); }
 
         // The two jobs. The helper looks at these on every pass, so they take effect within seconds.
-        // Re-applied with every heartbeat: setup wipes the whole tree, flags included.
+        // Re-applied with every heartbeat: a setup that replaces an older in\ starts it empty.
         public static void SetWants(bool temperature, bool net)
         {
             SetFlag(TempFlagPath(), temperature);
             SetFlag(NetFlagPath(), net);
         }
 
+        // A flag is its presence alone, so it is made as a new, empty file - CreateNew never opens a
+        // name that already exists, whatever it is - and taken away by deleting the entry, which for a
+        // link removes the link. This account's own (see Mine).
         private static void SetFlag(string p, bool on)
         {
+            p = Mine(p);
             try
             {
                 if (on)
                 {
                     if (!Directory.Exists(InDir())) return;   // provisioned by the elevated setup
-                    if (!File.Exists(p)) File.WriteAllText(p, "1");
+                    if (!File.Exists(p))
+                        using (new FileStream(p, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
                 }
                 else if (File.Exists(p)) File.Delete(p);
             }
             catch { }
         }
 
-        // The helper's side: metadata only, like the heartbeat.
+        // The helper's side: a plain file by that name, of any account, judged by its metadata alone
+        // through a handle that does not follow links (SecureDir.ProbeFile). A folder or a link is no
+        // flag.
         public static bool FlagSet(string p)
         {
-            try { return File.Exists(p); }
-            catch { return false; }
+            return NewestOf(Path.GetFileName(p)) >= 0;
+        }
+
+        // Looked at, at most, per name: whoever fills in\ with names is not owed an unbounded look by a
+        // SYSTEM process.
+        private const int MaxPerName = 64;
+
+        // The newest last-write time among the plain files in in\ called `name` or `name.<anything>`
+        // (one per account), or -1 when there is none. Listed by name, then each looked at by its
+        // metadata alone, by a handle that does not follow a link - never opened for its content.
+        private static long NewestOf(string name)
+        {
+            long newest = -1;
+            try
+            {
+                string dir = InDir();
+                if (!Directory.Exists(dir)) return -1;
+                long stamp;
+                if (SecureDir.ProbeFile(Path.Combine(dir, name), out stamp)) newest = stamp;
+                int n = 0;
+                foreach (string f in Directory.EnumerateFiles(dir, name + ".*"))
+                {
+                    if (++n > MaxPerName) break;
+                    if (SecureDir.ProbeFile(f, out stamp) && stamp > newest) newest = stamp;
+                }
+            }
+            catch { }
+            return newest;
         }
 
         public static void ClearHeartbeat()
@@ -594,17 +698,14 @@ namespace LoadView
             try { if (File.Exists(HeartbeatPath())) File.Delete(HeartbeatPath()); } catch { }
         }
 
-        // Metadata-only read: never opens the file, so a hard link planted in the user-writable
-        // in\ folder gains nothing.
-        public static bool HeartbeatFresh(double maxAgeSec)
+        // The helper's side of the heartbeat: the newest heartbeat's last-write time, of any account, or
+        // -1 when there is none. Read like a flag, by metadata alone; HeartbeatWatch decides from how it
+        // changes, in awake time, whether an overlay is still there. (So while two people use LoadView
+        // at once, one closing it - or restarting the helper for a new setting - leaves the helper to
+        // the other.)
+        public static long HeartbeatStamp()
         {
-            try
-            {
-                string p = HeartbeatPath();
-                if (!File.Exists(p)) return false;
-                return (DateTime.UtcNow - File.GetLastWriteTimeUtc(p)).TotalSeconds < maxAgeSec;
-            }
-            catch { return false; }
+            return NewestOf(HeartbeatName);
         }
 
         // ---- diagnostics ----
@@ -614,10 +715,11 @@ namespace LoadView
         //
         // Deliberately never creates the directory. Users may create subfolders under
         // C:\ProgramData and CREATOR OWNER gets full control there, so a non-elevated caller
-        // creating out\ would leave a user-owned folder with no hardened DACL — the exact starting
-        // state SecureDir.Harden exists to defeat. Only the elevated setup makes these folders (via
-        // Harden), which keeps "the feature off touches nothing under C:\ProgramData" a property of
-        // the code rather than of which log lines happen to be reachable today.
+        // creating out\ would leave a user-owned folder with no hardened DACL — a folder the setup
+        // would then have to refuse as not LoadView's own. Only the elevated setup makes these
+        // folders (SecureDir.Create), which keeps "the feature off touches nothing under
+        // C:\ProgramData" a property of the code rather than of which log lines happen to be
+        // reachable today.
         public static void HelperLog(string msg)
         {
             string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)

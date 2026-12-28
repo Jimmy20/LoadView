@@ -226,12 +226,12 @@ T = {
 "Overall width of the overlay panel.": ("Celková šířka panelu.", "Ancho total del panel.", "Gesamtbreite des Overlays.", "Largeur totale du panneau.", "Larghezza totale del pannello."),
 "Read chipset + fan sensors": ("Číst čipset a ventilátory", "Leer chipset y ventiladores", "Chipsatz & Lüfter lesen", "Lire chipset et ventilos", "Leggi chipset e ventole"),
 "Reading size (pt)": ("Velikost hodnot (pt)", "Tamaño de lectura (pt)", "Wertgröße (pt)", "Taille des valeurs (pt)", "Dim. valori (pt)"),
-"Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt) and works even with Windows Memory Integrity on. After that it starts silently — no more prompts. Off = no driver.": (
-  "Čte skutečnou teplotu jader CPU. Při prvním zapnutí nainstaluje bezplatný podepsaný ovladač PawnIO (jeden dotaz na správce) a funguje i se zapnutou integritou paměti Windows. Pak už se spouští potichu, bez dalších dotazů. Vypnuto = bez ovladače.",
-  "Lee la temperatura real de los núcleos de la CPU. La primera vez instala el controlador PawnIO, gratuito y firmado (una solicitud de administrador), y funciona incluso con la Integridad de memoria de Windows activada. Después se inicia sin preguntar. Desactivado = sin controlador.",
-  "Liest die echte Kerntemperatur der CPU. Beim ersten Einschalten wird der kostenlose, signierte PawnIO-Treiber installiert (eine Administratorabfrage); funktioniert auch mit aktivierter Speicher-Integrität. Danach startet er still, ohne weitere Abfragen. Aus = kein Treiber.",
-  "Lit la vraie température des cœurs du CPU. À la première activation, installe le pilote PawnIO, gratuit et signé (une demande administrateur), et fonctionne même avec l'intégrité de la mémoire de Windows activée. Ensuite il démarre en silence, sans autre demande. Désactivé = aucun pilote.",
-  "Legge la vera temperatura dei core della CPU. Alla prima attivazione installa il driver PawnIO, gratuito e firmato (una richiesta di amministratore), e funziona anche con l'Integrità della memoria di Windows attiva. Poi parte in silenzio, senza altre richieste. Disattivato = nessun driver."),
+"Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt, and one again after each LoadView update) and works even with Windows Memory Integrity on. Otherwise it starts silently. Off = no driver.": (
+  "Čte skutečnou teplotu jader CPU. Při prvním zapnutí nainstaluje bezplatný podepsaný ovladač PawnIO (jeden dotaz na správce a pak znovu po každé aktualizaci LoadView) a funguje i se zapnutou integritou paměti Windows. Jinak se spouští potichu. Vypnuto = bez ovladače.",
+  "Lee la temperatura real de los núcleos de la CPU. La primera vez instala el controlador PawnIO, gratuito y firmado (una solicitud de administrador, y otra tras cada actualización de LoadView), y funciona incluso con la Integridad de memoria de Windows activada. Por lo demás se inicia sin preguntar. Desactivado = sin controlador.",
+  "Liest die echte Kerntemperatur der CPU. Beim ersten Einschalten wird der kostenlose, signierte PawnIO-Treiber installiert (eine Administratorabfrage, nach jedem LoadView-Update noch einmal); funktioniert auch mit aktivierter Speicher-Integrität. Sonst startet er still. Aus = kein Treiber.",
+  "Lit la vraie température des cœurs du CPU. À la première activation, installe le pilote PawnIO, gratuit et signé (une demande administrateur, puis une après chaque mise à jour de LoadView), et fonctionne même avec l'intégrité de la mémoire de Windows activée. Sinon il démarre en silence. Désactivé = aucun pilote.",
+  "Legge la vera temperatura dei core della CPU. Alla prima attivazione installa il driver PawnIO, gratuito e firmato (una richiesta di amministratore, e un'altra dopo ogni aggiornamento di LoadView), e funziona anche con l'Integrità della memoria di Windows attiva. Per il resto parte in silenzio. Disattivato = nessun driver."),
 "red alert": ("výstraha", "alerta", "Alarm", "alerte", "allarme"),
 "Refresh WAN now": ("Obnovit WAN teď", "Actualizar WAN ahora", "WAN jetzt aktualisieren", "Actualiser le WAN", "Aggiorna WAN ora"),
 "Reserve screen space": ("Rezervovat místo na obrazovce", "Reservar espacio en pantalla", "Bildschirmbereich reservieren", "Réserver l'espace à l'écran", "Riserva spazio sullo schermo"),
@@ -346,12 +346,12 @@ T = {
 "Window": ("Okno", "Ventana", "Fenster", "Fenêtre", "Finestra"),
 "Window width (px)": ("Šířka okna (px)", "Ancho de ventana (px)", "Fensterbreite (px)", "Largeur fenêtre (px)", "Larghezza finestra (px)"),
 "Windows regional format": ("Formát oblasti Windows", "Formato regional de Windows", "Windows-Regionalformat", "Format régional de Windows", "Formato regionale di Windows"),
-"Windows will ask for administrator permission once. After that the temperature appears silently on every launch, with no further prompts, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on.": (
-  "Windows jednou požádá o oprávnění správce. Potom se teplota zobrazí potichu při každém spuštění, bez dalších dotazů, a funguje i tehdy, když váš účet Windows není správce. Funguje také se zapnutou integritou paměti Windows.",
-  "Windows pedirá permiso de administrador una vez. Después la temperatura aparecerá sin avisos en cada inicio, y seguirá funcionando aunque tu cuenta de Windows no sea de administrador. También funciona con la Integridad de memoria de Windows activada.",
-  "Windows fragt einmal nach Administratorrechten. Danach erscheint die Temperatur bei jedem Start ohne weitere Abfragen, auch wenn Ihr Windows-Konto kein Administrator ist. Es funktioniert auch mit aktivierter Speicher-Integrität.",
-  "Windows demandera une fois l'autorisation administrateur. Ensuite, la température s'affichera sans demande à chaque lancement, même si votre compte Windows n'est pas administrateur. Cela fonctionne aussi avec l'intégrité de la mémoire de Windows activée.",
-  "Windows chiederà una volta l'autorizzazione di amministratore. Poi la temperatura comparirà in silenzio a ogni avvio, senza altre richieste, anche se il tuo account Windows non è amministratore. Funziona anche con l'Integrità della memoria di Windows attiva."),
+"Windows will ask for administrator permission once, and again after each LoadView update. Otherwise the temperature appears silently on every launch, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on.": (
+  "Windows jednou požádá o oprávnění správce a pak znovu po každé aktualizaci LoadView. Jinak se teplota zobrazí potichu při každém spuštění a funguje i tehdy, když váš účet Windows není správce. Funguje také se zapnutou integritou paměti Windows.",
+  "Windows pedirá permiso de administrador una vez, y de nuevo tras cada actualización de LoadView. Por lo demás, la temperatura aparecerá sin avisos en cada inicio y seguirá funcionando aunque tu cuenta de Windows no sea de administrador. También funciona con la Integridad de memoria de Windows activada.",
+  "Windows fragt einmal nach Administratorrechten und nach jedem LoadView-Update erneut. Ansonsten erscheint die Temperatur bei jedem Start ohne Abfrage, auch wenn Ihr Windows-Konto kein Administrator ist. Es funktioniert auch mit aktivierter Speicher-Integrität.",
+  "Windows demandera une fois l'autorisation administrateur, puis de nouveau après chaque mise à jour de LoadView. Le reste du temps, la température s'affichera sans demande à chaque lancement, même si votre compte Windows n'est pas administrateur. Cela fonctionne aussi avec l'intégrité de la mémoire de Windows activée.",
+  "Windows chiederà l'autorizzazione di amministratore una volta, e di nuovo dopo ogni aggiornamento di LoadView. Per il resto la temperatura comparirà in silenzio a ogni avvio, anche se il tuo account Windows non è amministratore. Funziona anche con l'Integrità della memoria di Windows attiva."),
 "Windows will ask for administrator permission once. Run it now?": (
   "Windows jednou požádá o oprávnění správce. Spustit to teď?", "Windows pedirá permiso de administrador una vez. ¿Ejecutarlo ahora?",
   "Windows fragt einmal nach Administratorrechten. Jetzt ausführen?", "Windows demandera une fois l'autorisation administrateur. Lancer maintenant ?",
@@ -855,6 +855,85 @@ T = {
 "charging": ("nabíjí se", "cargando", "lädt", "en charge", "in carica"),
 "charged": ("nabito", "cargado", "geladen", "chargé", "carico"),
 "PHONE": ("TEL", "MÓVIL", "HANDY", "TÉL", "TEL"),
+# 4.1.3: the helper's starts, its trouble and the work-computer warning.
+"On a work or managed computer, security software may treat this as an attack. Ask your IT department first.": (
+  "Na pracovním nebo spravovaném počítači to bezpečnostní software může považovat za útok. Nejdřív se zeptejte svého oddělení IT.",
+  "En un equipo del trabajo o administrado, el software de seguridad puede tomar esto por un ataque. Pregunta antes a tu departamento de TI.",
+  "Auf einem Arbeits- oder verwalteten Computer kann Sicherheitssoftware das für einen Angriff halten. Fragen Sie zuerst Ihre IT-Abteilung.",
+  "Sur un ordinateur professionnel ou géré, un logiciel de sécurité peut prendre cela pour une attaque. Demandez d'abord à votre service informatique.",
+  "Su un computer di lavoro o gestito, il software di sicurezza può scambiarlo per un attacco. Chiedi prima al reparto IT."),
+"Try starting the helper again": (
+  "Zkusit znovu spustit pomocníka",
+  "Intentar iniciar de nuevo el asistente",
+  "Helfer erneut starten",
+  "Réessayer de démarrer l'assistant",
+  "Riprova ad avviare l'assistente"),
+"Try again": (
+  "Zkusit znovu",
+  "Reintentar",
+  "Erneut versuchen",
+  "Réessayer",
+  "Riprova"),
+"The helper could not start - probably blocked by your antivirus.": (
+  "Pomocník se nespustil – nejspíš ho blokuje antivirus.",
+  "El asistente no pudo iniciarse; probablemente lo bloquea tu antivirus.",
+  "Der Helfer konnte nicht starten – vermutlich blockiert ihn Ihr Virenschutz.",
+  "L'assistant n'a pas pu démarrer – probablement bloqué par votre antivirus.",
+  "L'assistente non è riuscito ad avviarsi: probabilmente lo blocca l'antivirus."),
+"The helper could not start.": (
+  "Pomocník se nespustil.",
+  "El asistente no pudo iniciarse.",
+  "Der Helfer konnte nicht starten.",
+  "L'assistant n'a pas pu démarrer.",
+  "L'assistente non è riuscito ad avviarsi."),
+"The setup stopped: {0} already exists, and LoadView did not make it. Delete that folder as an administrator, then try again.": (
+  "Nastavení se zastavilo: {0} už existuje a nevytvořil ji LoadView. Smažte tuto složku jako správce a zkuste to znovu.",
+  "La configuración se detuvo: {0} ya existe y no la creó LoadView. Elimina esa carpeta como administrador y vuelve a intentarlo.",
+  "Die Einrichtung wurde abgebrochen: {0} existiert bereits und stammt nicht von LoadView. Löschen Sie diesen Ordner als Administrator und versuchen Sie es erneut.",
+  "La configuration s'est arrêtée : {0} existe déjà et n'a pas été créé par LoadView. Supprimez ce dossier en tant qu'administrateur, puis réessayez.",
+  "La configurazione si è fermata: {0} esiste già e non l'ha creata LoadView. Elimina quella cartella come amministratore, poi riprova."),
+"LoadView cannot set this up from where it is: {0} sits next to LoadView.exe, and Windows could load it with administrator rights. Move LoadView.exe to a folder of its own, then try again.": (
+  "LoadView to odsud nemůže nastavit: vedle LoadView.exe leží {0} a Windows by ho mohl načíst s právy správce. Přesuňte LoadView.exe do vlastní složky a zkuste to znovu.",
+  "LoadView no puede configurarlo desde donde está: {0} está junto a LoadView.exe, y Windows podría cargarlo con derechos de administrador. Mueve LoadView.exe a una carpeta propia y vuelve a intentarlo.",
+  "LoadView kann das von hier aus nicht einrichten: {0} liegt neben LoadView.exe, und Windows könnte es mit Administratorrechten laden. Verschieben Sie LoadView.exe in einen eigenen Ordner und versuchen Sie es erneut.",
+  "LoadView ne peut pas le configurer depuis cet emplacement : {0} se trouve à côté de LoadView.exe, et Windows pourrait le charger avec les droits d'administrateur. Déplacez LoadView.exe dans un dossier à lui, puis réessayez.",
+  "LoadView non può configurarlo da qui: {0} si trova accanto a LoadView.exe e Windows potrebbe caricarlo con i diritti di amministratore. Sposta LoadView.exe in una cartella tutta sua, poi riprova."),
+"LoadView will not start it again by itself until you click Try again or LoadView is updated.": (
+  "LoadView ho sám znovu nespustí, dokud nekliknete na Zkusit znovu nebo dokud se LoadView neaktualizuje.",
+  "LoadView no volverá a iniciarlo por sí solo hasta que pulses Reintentar o se actualice LoadView.",
+  "LoadView startet ihn nicht von selbst neu, bis Sie auf „Erneut versuchen“ klicken oder LoadView aktualisiert wird.",
+  "LoadView ne le relancera pas de lui-même tant que vous n'aurez pas cliqué sur Réessayer ou que LoadView n'aura pas été mis à jour.",
+  "LoadView non lo riavvierà da solo finché non fai clic su Riprova o LoadView non viene aggiornato."),
+"LoadView has stopped trying for now. Try again starts it once more.": (
+  "LoadView to zatím přestal zkoušet. Zkusit znovu ho spustí ještě jednou.",
+  "LoadView ha dejado de intentarlo por ahora. Reintentar lo inicia una vez más.",
+  "LoadView versucht es vorerst nicht mehr. „Erneut versuchen“ startet ihn noch einmal.",
+  "LoadView a cessé d'essayer pour l'instant. Réessayer le relance une fois de plus.",
+  "Per ora LoadView ha smesso di provarci. Riprova lo avvia un'altra volta."),
+"The setup did not finish. What happened is in C:\\ProgramData\\LoadView\\out\\helper.log.": (
+  "Nastavení se nedokončilo. Co se stalo, najdete v C:\\ProgramData\\LoadView\\out\\helper.log.",
+  "La configuración no terminó. Lo ocurrido está en C:\\ProgramData\\LoadView\\out\\helper.log.",
+  "Die Einrichtung wurde nicht abgeschlossen. Was passiert ist, steht in C:\\ProgramData\\LoadView\\out\\helper.log.",
+  "La configuration ne s'est pas terminée. Ce qui s'est passé est dans C:\\ProgramData\\LoadView\\out\\helper.log.",
+  "La configurazione non è terminata. Cosa è successo è in C:\\ProgramData\\LoadView\\out\\helper.log."),
+"Try again offers the setup once more.": (
+  "Zkusit znovu nabídne nastavení ještě jednou.",
+  "Reintentar vuelve a ofrecer la configuración.",
+  "„Erneut versuchen“ bietet die Einrichtung noch einmal an.",
+  "Réessayer propose de nouveau la configuration.",
+  "Riprova propone di nuovo la configurazione."),
+"Starting the helper again…": (
+  "Pomocník se znovu spouští…",
+  "Iniciando de nuevo el asistente…",
+  "Der Helfer wird erneut gestartet…",
+  "Redémarrage de l'assistant…",
+  "Riavvio dell'assistente…"),
+"Starts the helper once more. If it needs its setup again, LoadView offers it once Settings closes.": (
+  "Spustí pomocníka ještě jednou. Pokud potřebuje znovu nastavit, LoadView to nabídne po zavření Nastavení.",
+  "Inicia el asistente una vez más. Si necesita configurarse de nuevo, LoadView lo ofrecerá al cerrar Configuración.",
+  "Startet den Helfer noch einmal. Muss er neu eingerichtet werden, bietet LoadView das an, sobald die Einstellungen geschlossen sind.",
+  "Relance l'assistant une fois de plus. S'il doit être reconfiguré, LoadView le proposera à la fermeture des Paramètres.",
+  "Avvia l'assistente un'altra volta. Se deve essere riconfigurato, LoadView lo proporrà alla chiusura delle Impostazioni."),
 }
 
 # Deliberately the same in every language.
