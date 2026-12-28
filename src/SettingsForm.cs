@@ -1654,7 +1654,11 @@ namespace LoadView
             _ruleIp = AddCheck("Public IP changed", _working.NotifyIpChange,
                 "Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup "
                 + "of the IP section.");
+            // Only while there is something to say: with the lookups on, the CONNECTION rules follow at once
+            // rather than after an empty line (see Reflow).
+            int ipTop = _y;
             _ruleIpNeeds = RawHint(IpNeedsText(), 1);
+            Foldable(_ruleIpNeeds, ipTop);
             UpdateIpNeeds();
             if (_extIp != null) _extIp.CheckedChanged += delegate { UpdateIpNeeds(); };
 
@@ -1766,6 +1770,8 @@ namespace LoadView
             bool off = !_extIp.Checked;
             _ruleIpNeeds.Text = off ? IpNeedsText() : "";
             _ruleIpNeeds.ForeColor = off ? Theme.Alert : Dim;
+            ShowRow(_ruleIpNeeds, off);
+            Reflow();
         }
 
         // How many lines a hint of this text takes.
