@@ -113,6 +113,14 @@ namespace LoadView
         private CheckBox _syncOn;
         private TextBox _syncBox;
         private string _syncPath = "";
+        // The data limit's rule (Notifications page), and its remark while there is no limit to watch.
+        private CheckBox _ruleData;
+        private Label _ruleDataNeeds;
+
+        // Data usage (Network & IP page): the period, the limit, what counts and what the DATA section shows.
+        private NumericUpDown _dataDay, _dataCap, _dataApps, _dataSize;
+        private CheckBox _dataCapOn, _dataToday, _dataProjection, _dataLast;
+        private ComboBox _dataCount;
         private int _ruleNumX;   // where every rule's number starts, so they stand in one column
 
         // Set by the overlay: shows a sample notification from its tray icon and says how it went (see
@@ -1158,6 +1166,70 @@ namespace LoadView
                 "Show the country of your public IP beneath it (one extra online lookup, ipwho.is).");
             _showWanFlag = AddCheck("Show flag", _working.ShowWanFlag,
                 "Show the country's flag next to it (downloads a small image from flagcdn.com once).");
+
+            BuildDataUsage();
+        }
+
+        // The DATA section's options. Its notification is on the Notifications page, with the others.
+        private void BuildDataUsage()
+        {
+            GroupHeader("Data usage");
+            Hint("The DATA section (switch it on under Sections) shows how much data this computer has used in "
+                + "the billing period, against your plan's limit if it has one, and which apps used it.", 2);
+            _dataDay = AddNum("Period starts on day", DataPeriods.MinDay, DataPeriods.MaxDay, _working.DataStartDay,
+                "The day of the month your plan's data starts again. Up to the 28th, which every month has; "
+                + "1 is the calendar month.");
+
+            // A tick and a number, like the graphs' red alert: unticked is no limit.
+            string capTip = "Your plan's data for the period. The bar under the figure turns amber at 80% and red at the limit.";
+            RowLabel("Data limit");
+            bool capOn = _working.DataCapGb > 0;
+            _dataCapOn = new CheckBox();
+            _dataCapOn.Checked = capOn;
+            _dataCapOn.ForeColor = Ink;
+            _dataCapOn.FlatStyle = FlatStyle.Flat;
+            _dataCapOn.SetBounds(CtrlX, _y + 1, 22, 22);
+            Tip(_dataCapOn, capTip);
+            _panel.Controls.Add(_dataCapOn);
+            _dataCap = new NumericUpDown();
+            _dataCap.DecimalPlaces = 1;
+            _dataCap.Minimum = (decimal)Settings.MinDataCapGb;
+            _dataCap.Maximum = (decimal)Settings.MaxDataCapGb;
+            _dataCap.Increment = 1;
+            _dataCap.Value = (decimal)Math.Max(Settings.MinDataCapGb, Math.Min(Settings.MaxDataCapGb, capOn ? _working.DataCapGb : 10.0));
+            _dataCap.BackColor = FieldBg; _dataCap.ForeColor = Ink; _dataCap.BorderStyle = BorderStyle.FixedSingle;
+            _dataCap.SetBounds(CtrlX + 26, _y, 90, 24);
+            _dataCap.Enabled = capOn;
+            _dataCap.ValueChanged += delegate { OnChanged(); };
+            Tip(_dataCap, capTip);
+            _panel.Controls.Add(_dataCap);
+            RawLabel(_dataCap.Right + 6, _y + 3, TextRenderer.MeasureText("GB", Font).Width + 8, "GB", Dim);
+            _dataCapOn.CheckedChanged += delegate
+            {
+                _dataCap.Enabled = _dataCapOn.Checked;
+                UpdateDataNeeds();
+                OnChanged();
+            };
+            _y += 30;
+
+            _dataCount = AddChoice("Count", new string[] { "All connections", "Metered connections only" },
+                _working.DataMeteredOnly ? 1 : 0,
+                "Metered: the connections Windows treats as metered - a phone's hotspot, a mobile connection, or "
+                + "any network you set as metered in the Windows settings for that network.");
+            _dataApps = AddNum("Apps shown", 0, Settings.MaxDataApps, _working.DataApps,
+                "How many of the apps that used the most data this period to list. 0 = none.");
+            _dataToday = AddCheck("Show today", _working.DataToday, "The data used since midnight, under the period's.");
+            _dataProjection = AddCheck("Show the projection", _working.DataProjection,
+                "Where the period is heading if the rest of it goes like the days so far: \"on track for 560 GB\". "
+                + "From the third day of the period; amber when that is over the limit.");
+            _dataLast = AddCheck("Show the last period", _working.DataLast, "The whole of the period before this one.");
+            _dataSize = AddNum("Text size (pt)", (int)Settings.MinSmallPt, (int)Settings.MaxSmallPt, (int)_working.DataSize,
+                "Text size of the DATA section.");
+            Hint("Windows counts the data of every connection, also while LoadView is closed, and keeps about two "
+                + "months of it. LoadView reads those figures - only reads them - when it starts, when the computer joins "
+                + "a network, and otherwise every few hours, and counts the time in between itself. Where Windows has no "
+                + "figures, LoadView's own count is all there is.", 3);
+            Hint("A VPN's traffic also goes through the real network adapter, so it is counted once, there.", 1);
         }
 
         // Connection quality: what is pinged and how often, what counts as bad, what else the section
@@ -1756,13 +1828,22 @@ namespace LoadView
             _ruleIp = AddCheck("Public IP changed", _working.NotifyIpChange,
                 "Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup "
                 + "of the IP section.");
-            // Only while there is something to say: with the lookups on, the CONNECTION rules follow at once
-            // rather than after an empty line (see Reflow).
+            // Only while there is something to say: with the lookups on, the next rule follows at once rather
+            // than after an empty line (see Reflow).
             int ipTop = _y;
             _ruleIpNeeds = RawHint(IpNeedsText(), 1);
             Foldable(_ruleIpNeeds, ipTop);
             UpdateIpNeeds();
             if (_extIp != null) _extIp.CheckedChanged += delegate { UpdateIpNeeds(); };
+            _ruleData = AddCheck("Data limit", _working.NotifyDataCap,
+                "When the data used this period reaches 80% of the limit set on the Network & IP page, and when it "
+                + "reaches the limit: each once per period.");
+            _ruleData.CheckedChanged += delegate { UpdateRuleControls(); };
+            // Only while there is no limit for it to watch (see Reflow).
+            int dataTop = _y;
+            _ruleDataNeeds = RawHint(DataNeedsText(), 1);
+            Foldable(_ruleDataNeeds, dataTop);
+            UpdateDataNeeds();
 
             GroupHeader("Connection");
             _ruleConnLost = RuleRow("Connection lost", "For", _working.NotifyConnLost, _working.NotifyConnLostSec,
@@ -1836,6 +1917,7 @@ namespace LoadView
             RuleEnabled(_ruleHighPing, _ruleHighPingSec, on);
             RuleEnabled(_ruleMic, null, on);
             RuleEnabled(_ruleCam, null, on);
+            RuleEnabled(_ruleData, null, on);
         }
 
         private static void RuleEnabled(CheckBox rule, NumericUpDown number, bool master)
@@ -1882,6 +1964,22 @@ namespace LoadView
             _ruleIpNeeds.Text = off ? IpNeedsText() : "";
             _ruleIpNeeds.ForeColor = off ? Theme.Alert : Dim;
             ShowRow(_ruleIpNeeds, off);
+            Reflow();
+        }
+
+        // The data limit's rule has nothing to watch without a limit.
+        private static string DataNeedsText()
+        {
+            return Lang.F("Needs a data limit, under \"{0}\" on the {1} page.", Lang.T("Data usage"), Lang.T("Network & IP"));
+        }
+
+        // A remark, not a warning: having no limit is the usual case, and the rule simply waits for one.
+        private void UpdateDataNeeds()
+        {
+            if (_ruleDataNeeds == null || _ruleDataNeeds.IsDisposed || _dataCapOn == null) return;
+            _ruleDataNeeds.Text = _dataCapOn.Checked ? "" : DataNeedsText();
+            _ruleDataNeeds.ForeColor = Dim;
+            ShowRow(_ruleDataNeeds, !_dataCapOn.Checked);
             Reflow();
         }
 
@@ -1997,9 +2095,9 @@ namespace LoadView
             // In the options' own words, as the pages name them (see Settings.PerPcKeys).
             Hint("Stays on each PC, either way: where the window sits and its docks (Use on every display setup); which "
                 + "temperature, fan and battery tiles show; Accurate CPU temperature, Read chipset + fan sensors and Wake it "
-                + "to read it; Ask Logitech devices and Ask these devices; Rest of the PC (W); the taskbar meter's Which "
-                + "display and PING; Show public (WAN) IP, Show country, Show flag and Check for new versions; whether "
-                + "CONNECTION is on; and the sync folder itself.", 5);
+                + "to read it; Ask Logitech devices and Ask these devices; Rest of the PC (W); Period starts on day, Data "
+                + "limit and Count under Data usage; the taskbar meter's Which display and PING; Show public (WAN) IP, Show "
+                + "country, Show flag and Check for new versions; whether CONNECTION is on; and the sync folder itself.", 6);
         }
 
         private void SetSyncTick(bool on)
@@ -2459,6 +2557,14 @@ namespace LoadView
             _working.IpWanRefreshSec = (int)_ipWanSec.Value;
             _working.ShowWanCountry = _showWanCountry.Checked;
             _working.ShowWanFlag = _showWanFlag.Checked;
+            _working.DataStartDay = (int)_dataDay.Value;
+            _working.DataCapGb = _dataCapOn.Checked ? (double)_dataCap.Value : 0;
+            _working.DataMeteredOnly = _dataCount.SelectedIndex == 1;
+            _working.DataApps = (int)_dataApps.Value;
+            _working.DataToday = _dataToday.Checked;
+            _working.DataProjection = _dataProjection.Checked;
+            _working.DataLast = _dataLast.Checked;
+            _working.DataSize = (float)_dataSize.Value;
 
             _working.ShowSeconds = _seconds.Checked;
             _working.ClockSize = (float)_clockSize.Value;
@@ -2541,6 +2647,7 @@ namespace LoadView
             _working.MicClickMute = _micClick.Checked;
             _working.MicIgnoreAlways = _micIgnoreAlways.Checked;
             _working.MicIgnore = Settings.CleanList(_micIgnore.Text);
+            _working.NotifyDataCap = _ruleData.Checked;
 
             _working.Theme = _theme.SelectedIndex == 1 ? ThemeMode.Dark
                 : (_theme.SelectedIndex == 2 ? ThemeMode.Light : ThemeMode.System);

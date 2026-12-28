@@ -56,6 +56,11 @@ namespace LoadView
         private ClockPanel _clock;
         private GraphPanel _cpu, _gpu, _ram, _disk, _net, _power;
         private NetTotalsPanel _netTotals;
+        // DATA: the data used this billing period (see DataUsage), which reads nothing while nothing
+        // shows it - the section, the meter's reading or the data limit's notification.
+        private DataPanel _dataPanel;
+        private readonly DataUsage _data = new DataUsage(DataStore.DefaultPath());
+        private string _dataLayout = "";
         private ListPanel _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet;
         private VramKind _vramShown = VramKind.Unknown;   // what TOP VRAM was last laid out for (see VramVisible)
         // "Is the RAM enough?" (see RamVerdict), fed every tick, worded every few seconds.
@@ -276,6 +281,7 @@ namespace LoadView
             _power.MinScale = 10;   // watts: an idle laptop's 3 W should not fill the graph
 
             _netTotals = new NetTotalsPanel();
+            _dataPanel = new DataPanel();
             _topCpu = new ListPanel(); _topCpu.Header = "TOP CPU"; _topCpu.Kind = ListValue.Percent;
             _topRam = new ListPanel(); _topRam.Header = "TOP RAM"; _topRam.Kind = ListValue.Bytes;
             _topGpu = new ListPanel(); _topGpu.Header = "TOP GPU"; _topGpu.Kind = ListValue.Percent;
@@ -306,7 +312,7 @@ namespace LoadView
             Control[] all = new Control[]
             {
                 _clock, _micPanel, _tempTiles, _fanTiles, _battery, _cpu, _gpu, _ram, _disk, _net, _power,
-                _netTotals, _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet, _drives, _ip, _connPanel, _footer
+                _netTotals, _dataPanel, _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet, _drives, _ip, _connPanel, _footer
             };
             foreach (Control c in all)
             {
@@ -335,6 +341,7 @@ namespace LoadView
                 case Settings.SecNet: return _net;
                 case Settings.SecPower: return _power;
                 case Settings.SecNetTotals: return _netTotals;
+                case Settings.SecData: return _dataPanel;
                 case Settings.SecTopCpu: return _topCpu;
                 case Settings.SecTopRam: return _topRam;
                 case Settings.SecTopGpu: return _topGpu;
@@ -961,6 +968,12 @@ namespace LoadView
             _netTotals.TextSize = _settings.NetTotalsSize;
             _netTotals.DownColor = _settings.NetDownColor;
             _netTotals.UpColor = _settings.NetUpColor;
+
+            _dataPanel.TextSize = _settings.DataSize;
+            _dataPanel.Accent = _settings.NetDownColor;
+            _dataPanel.AppRows = _settings.DataApps;
+            _data.Configure(_settings);
+            _dataLayout = "";   // the section's height follows its options: measured again on the next tick
 
             if (_lastNetUnitBytes != _settings.NetUnitBytes)
             {
@@ -1730,6 +1743,7 @@ namespace LoadView
                     case Settings.SecMic: cw = _micPanel.BandWidth(w); break;
                     case Settings.SecDrives: cw = _drives.BandWidth(h, driveCount, w); break;
                     case Settings.SecTopVram: if (!VramVisible(_vramShown)) cw = 0; break;
+                    case Settings.SecData: if (_dataPanel.ContentHeight() <= 0) cw = 0; break;
                 }
                 if (cw <= 0) { c.Visible = false; continue; }   // nothing to show, like a zero height
                 cs.Add(c);
@@ -1806,6 +1820,7 @@ namespace LoadView
                     if (!_powerShown) return 0;
                     return _power.Collapsed ? _power.CollapsedHeight(w) : graphH;
                 case Settings.SecNetTotals: return _netTotals.PreferredHeight();
+                case Settings.SecData: return _dataPanel.ContentHeight();   // 0 while there is nothing to show
                 case Settings.SecTopCpu:
                 case Settings.SecTopRam:
                 case Settings.SecTopGpu:
@@ -2054,6 +2069,10 @@ namespace LoadView
             _conn.Dispose();   // the pings stop, and an outage still running goes into the log as far as it went
             SaveSettings();
             if (_ledger != null) _ledger.Save(DateTime.UtcNow);
+            // What LoadView counted itself since its last save - and whether Windows is ending the session
+            // with it running, so nothing goes unseen until its next start (see DataUsage.Activate).
+            if (e.CloseReason == CloseReason.WindowsShutDown) _data.SessionEnding();
+            else _data.Save();
             ReleaseScreen();
             if (_helperEngaged) TempIpc.ClearHeartbeat(); // let the elevated helper exit (and its trace stop)
             if (_tray != null) _tray.Visible = false;
@@ -2082,6 +2101,7 @@ namespace LoadView
                 _micWatch.Changed -= OnMicChanged;
                 _micWatch.Dispose();
                 if (_sync != null) _sync.Dispose();
+                _data.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -2479,7 +2499,24 @@ namespace LoadView
             MicState mic = _micWatch.State;
             if (WantMic()) n.Mic = mic.Mic;
             if (WantCam()) n.Cam = mic.Cam;
+            n.Data = DataCapInputs();
             return n;
+        }
+
+        // The data limit's rule, while there is a limit and a figure for it.
+        private DataCapInput DataCapInputs()
+        {
+            DataSnapshot d = _data.Snapshot;
+            if (!d.Ready || d.Cap <= 0 || !_data.Active) return null;
+            DataCapInput c = new DataCapInput();
+            c.Used = d.Used;
+            c.Cap = d.Cap;
+            c.DaysLeft = d.DaysLeft;
+            string period = d.PeriodKey;
+            double gb = _settings.DataCapGb;
+            c.Told = delegate(int at) { return _data.Told(period, at, gb); };
+            c.MarkTold = delegate(int at) { _data.MarkTold(period, at, gb); };
+            return c;
         }
 
         // ---------- drive health ----------
@@ -2609,6 +2646,7 @@ namespace LoadView
             _netTotals.DownText = "↓ " + Volume(_totalDownBytes);
             _netTotals.UpText = "↑ " + Volume(_totalUpBytes);
             _netTotals.Invalidate();
+            RefreshData();
 
             _topCpu.Rows = _procs.TopCpu(); _topCpu.Invalidate();
             _topRam.Rows = _procs.TopRam(); _topRam.Invalidate();
@@ -2752,6 +2790,37 @@ namespace LoadView
             string w = "";
             foreach (string s in words) if (s.Length > w.Length) w = s;
             return w;
+        }
+
+        // ---------- data used this period ----------
+
+        // Repainted when a figure it shows has moved, laid out again when its lines have come or gone.
+        private void RefreshData()
+        {
+            bool wanted = DataUsage.Wanted(_settings);
+            bool changed = _data.Tick(DateTime.UtcNow, DateTime.Now, wanted);
+            if (!wanted)
+            {
+                // Switched off: the section forgets what it showed, so switching it on again starts afresh.
+                if (_dataPanel.Data.Ready || _dataPanel.Data.Message != null)
+                {
+                    _dataPanel.Data = _data.Snapshot;
+                    SetTip(_dataPanel, null);
+                    _dataLayout = "";
+                }
+                return;
+            }
+            if (!changed) return;
+            DataSnapshot d = _data.Snapshot;
+            _dataPanel.Data = d;
+            SetTip(_dataPanel, DataPanel.Tip(d));
+            string layout = _dataPanel.LayoutKey();
+            if (layout != _dataLayout)
+            {
+                _dataLayout = layout;
+                if (_settings.GetShow(Settings.SecData)) DoLayout();
+            }
+            _dataPanel.Invalidate();
         }
 
         // ---------- who really uses the memory ----------
@@ -3065,6 +3134,18 @@ namespace LoadView
                     break;
                 // The internet's latest ping, red over the line.
                 case TaskbarMeter.Ping: PingCell(); break;
+                // The data used this period, as the DATA section has it: against the limit as a pie in the
+                // NET graph's colour, amber from 80 % and red at the limit; without one, the amount.
+                case TaskbarMeter.Data:
+                    DataSnapshot ds = _data.Snapshot;
+                    if (!ds.Ready) break;
+                    string dv = ds.Cap > 0 ? DataText.OfCap(ds.Used, ds.Cap, true) : DataText.Amount(ds.Used);
+                    DataLevel dl = ds.Level;
+                    if (ds.Cap > 0)
+                        Cell(Lang.T("DATA"), dv, Zeros(dv), dl == DataLevel.Over, Color.Empty, MeterShape.Pie,
+                            Math.Min(1.0, ds.Fraction), dl == DataLevel.Warn ? MeterAmber : _settings.NetDownColor);
+                    else Cell(Lang.T("DATA"), dv, Zeros(dv), false, Color.Empty);
+                    break;
                 // Every drive of the DRIVES section, red from 90 % as there.
                 case TaskbarMeter.Drives:
                     DriveLine[] drives = _drives.Drives ?? new DriveLine[0];
@@ -3090,6 +3171,18 @@ namespace LoadView
             }
             bool failing = ps.RunLost >= 2 || _conn.Judge.Down;
             Cell("PING", failing ? "\u2013" : ConnText.Ms(ps.LastRtt), "9999 ms", failing || ps.LastRtt > _settings.ConnRedMs, Color.Empty);
+        }
+
+        // Amber on either taskbar, dark or light (the pies' colours do not follow the theme either).
+        private static readonly Color MeterAmber = Color.FromArgb(0xF0, 0xA0, 0x20);
+
+        // A value's widest form at its length: the same text with every digit a 0, which is as wide as
+        // any digit in the meter's font - so the column holds still while the number moves.
+        private static string Zeros(string s)
+        {
+            char[] c = s.ToCharArray();
+            for (int i = 0; i < c.Length; i++) if (c[i] >= '1' && c[i] <= '9') c[i] = '0';
+            return new string(c);
         }
 
         // Short, like CPU and RAM: what kind of battery it is.

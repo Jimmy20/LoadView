@@ -19,6 +19,7 @@ namespace LoadView
         public const string SecDisk = "disk";
         public const string SecNet = "net";
         public const string SecNetTotals = "nettotals";
+        public const string SecData = "data";
         public const string SecTopCpu = "topcpu";
         public const string SecTopRam = "topram";
         public const string SecTopGpu = "topgpu";
@@ -38,7 +39,7 @@ namespace LoadView
         public static readonly string[] AllSections = new string[]
         {
             SecClock, SecMic, SecTemps, SecFans, SecBattery, SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecPower,
-            SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopVram, SecTopDisk, SecTopNet, SecDrives, SecIp, SecConn, SecFooter
+            SecNetTotals, SecData, SecTopCpu, SecTopRam, SecTopGpu, SecTopVram, SecTopDisk, SecTopNet, SecDrives, SecIp, SecConn, SecFooter
         };
 
         // Sections added after a release: an existing settings.ini has an order= line without them,
@@ -55,6 +56,8 @@ namespace LoadView
         private static readonly string[] AfterNet = new string[] { SecPower };
         // CONNECTION (4.2.0) goes in after the IP addresses, the other section about the network itself.
         private static readonly string[] AfterIp = new string[] { SecConn };
+        // DATA (4.4.0) goes in right after NET totals, with the other figures of what the network moved.
+        private static readonly string[] AfterNetTotals = new string[] { SecData };
 
         // window / position
         public bool HasPosition;
@@ -164,6 +167,22 @@ namespace LoadView
         public bool ShowRamVerdict = true;
         public float IpSize = 11f;
         public float NetTotalsSize = 12f;
+
+        // Data used this billing period (see DataUsage), shown by the DATA section, which is off by
+        // default (see ShowData). The period starts on this day of the month, 1 to 28 so that every month
+        // has it; 1 is a calendar month, which is what a plan without a stated day means. No limit by
+        // default (0): most connections have none, and with none the section just counts. Every
+        // connection counts by default; metered only is for a phone's hotspot or a mobile plan beside an
+        // ordinary home connection. Today and the projection are on - two short figures on one line;
+        // the last period is off, being history rather than something to act on.
+        public int DataStartDay = 1;
+        public double DataCapGb = 0;
+        public bool DataMeteredOnly = false;
+        public int DataApps = 3;
+        public bool DataToday = true;
+        public bool DataProjection = true;
+        public bool DataLast = false;
+        public float DataSize = 11f;
 
         // network
         public bool NetUnitBytes = true;       // true: MB/s & kB/s ; false: Mbps & Kbps
@@ -334,6 +353,9 @@ namespace LoadView
         // whenever anything starts listening.
         public bool NotifyMic = false;
         public bool NotifyCam = false;
+        // At 80 % and at 100 % of the data limit, once per period each. On: it only has something to
+        // watch once a limit is set, which is a request to be told.
+        public bool NotifyDataCap = true;
 
         // The microphone and camera section (see MicWatch, MicPanel), and the meter's reading of it. The
         // camera too by default: a call is both. The mute state always, even with nothing listening, is
@@ -364,6 +386,9 @@ namespace LoadView
         // would also make everyone's overlay taller after the update.
         public bool ShowTopVram = false;
         public bool ShowTopDisk = true;
+        // Off by default: a new section showing up uninvited would make everyone's overlay taller after
+        // the update, and the figure matters most to people on a metered plan, who will look for it.
+        public bool ShowData = false;
         // Off by default: it needs the helper that runs with system rights, so it is switched on
         // knowingly, and switching it on is what asks for the one-time setup. Off also stops the trace.
         public bool ShowTopNet = false;
@@ -445,6 +470,7 @@ namespace LoadView
                 case SecDisk: return ShowDisk;
                 case SecNet: return ShowNet;
                 case SecNetTotals: return ShowNetTotals;
+                case SecData: return ShowData;
                 case SecTopCpu: return ShowTopCpu;
                 case SecTopRam: return ShowTopRam;
                 case SecTopGpu: return ShowTopGpu;
@@ -475,6 +501,7 @@ namespace LoadView
                 case SecDisk: ShowDisk = v; break;
                 case SecNet: ShowNet = v; break;
                 case SecNetTotals: ShowNetTotals = v; break;
+                case SecData: ShowData = v; break;
                 case SecTopCpu: ShowTopCpu = v; break;
                 case SecTopRam: ShowTopRam = v; break;
                 case SecTopGpu: ShowTopGpu = v; break;
@@ -509,6 +536,7 @@ namespace LoadView
                 case SecDisk: return "DISK graph";
                 case SecNet: return "NET graph";
                 case SecNetTotals: return "Net totals";
+                case SecData: return "Data usage";
                 case SecTopCpu: return "Top CPU";
                 case SecTopRam: return "Top RAM";
                 case SecTopGpu: return "Top GPU";
@@ -648,6 +676,14 @@ namespace LoadView
             s.ShowRamVerdict = GetBool(kv, "ramverdict", s.ShowRamVerdict);
             s.IpSize = GetFloat(kv, "ipsize", s.IpSize);
             s.NetTotalsSize = GetFloat(kv, "nettotalssize", s.NetTotalsSize);
+            s.DataStartDay = GetInt(kv, "datastartday", s.DataStartDay);
+            s.DataCapGb = GetDouble(kv, "datacapgb", s.DataCapGb);
+            s.DataMeteredOnly = GetBool(kv, "datameteredonly", s.DataMeteredOnly);
+            s.DataApps = GetInt(kv, "dataapps", s.DataApps);
+            s.DataToday = GetBool(kv, "datatoday", s.DataToday);
+            s.DataProjection = GetBool(kv, "dataprojection", s.DataProjection);
+            s.DataLast = GetBool(kv, "datalast", s.DataLast);
+            s.DataSize = GetFloat(kv, "datasize", s.DataSize);
 
             s.NetUnitBytes = GetBool(kv, "netunitbytes", s.NetUnitBytes);
             s.ExternalIpEnabled = GetBool(kv, "externalip", s.ExternalIpEnabled);
@@ -749,6 +785,7 @@ namespace LoadView
             s.NotifyHighPingSec = GetInt(kv, "notifyhighpingsec", s.NotifyHighPingSec);
             s.NotifyMic = GetBool(kv, "notifymic", s.NotifyMic);
             s.NotifyCam = GetBool(kv, "notifycam", s.NotifyCam);
+            s.NotifyDataCap = GetBool(kv, "notifydatacap", s.NotifyDataCap);
             s.MicCamera = GetBool(kv, "miccamera", s.MicCamera);
             s.MicAlways = GetBool(kv, "micalways", s.MicAlways);
             s.MicClickMute = GetBool(kv, "micclickmute", s.MicClickMute);
@@ -824,6 +861,10 @@ namespace LoadView
         // pings time out by then). Loss over half the pings is no longer "a bit lossy".
         public const int MinConnRedMs = 10, MaxConnRedMs = 2000;
         public const int MinConnLossPct = 1, MaxConnLossPct = 50;
+        // The data limit: a tenth of a GB at the least (a small prepaid plan) and 100 000 GB at the most;
+        // 0 = none. Apps listed: up to five, like the room the section is given.
+        public const double MinDataCapGb = 0.1, MaxDataCapGb = 100000;
+        public const int MaxDataApps = 5;
 
         private void ClampAll()
         {
@@ -864,6 +905,10 @@ namespace LoadView
             ConnRedMs = C(ConnRedMs, MinConnRedMs, MaxConnRedMs);
             ConnRedLossPct = C(ConnRedLossPct, MinConnLossPct, MaxConnLossPct);
             ConnSize = C(ConnSize, MinSmallPt, MaxSmallPt);
+            DataStartDay = C(DataStartDay, DataPeriods.MinDay, DataPeriods.MaxDay);
+            DataCapGb = Cap(DataCapGb);
+            DataApps = C(DataApps, 0, MaxDataApps);
+            DataSize = C(DataSize, MinSmallPt, MaxSmallPt);
 
             if (Opacity < 0.30) Opacity = 0.30; else if (Opacity > 1.0) Opacity = 1.0;
 
@@ -874,6 +919,15 @@ namespace LoadView
             TempHotGpuC = Hot(TempHotGpuC);
             TempHotDiskC = Hot(TempHotDiskC);
             TempHotOtherC = Hot(TempHotOtherC);
+        }
+
+        // 0 (or anything that is not a positive number) is no limit; the dialog has a tenth of a GB as its
+        // step, and the notifications remember the limit they were told for, so a hand-edited 1.2345 is
+        // 1.2 here too.
+        private static double Cap(double gb)
+        {
+            if (double.IsNaN(gb) || gb <= 0) return 0;
+            return Math.Round(C(gb, MinDataCapGb, MaxDataCapGb), 1);
         }
 
         private static double Hot(double v)
@@ -975,6 +1029,14 @@ namespace LoadView
             l.Add("ramverdict=" + B(ShowRamVerdict));
             l.Add("ipsize=" + F(IpSize));
             l.Add("nettotalssize=" + F(NetTotalsSize));
+            l.Add("datastartday=" + DataStartDay.ToString(CultureInfo.InvariantCulture));
+            l.Add("datacapgb=" + D(DataCapGb));
+            l.Add("datameteredonly=" + B(DataMeteredOnly));
+            l.Add("dataapps=" + DataApps.ToString(CultureInfo.InvariantCulture));
+            l.Add("datatoday=" + B(DataToday));
+            l.Add("dataprojection=" + B(DataProjection));
+            l.Add("datalast=" + B(DataLast));
+            l.Add("datasize=" + F(DataSize));
 
             l.Add("netunitbytes=" + B(NetUnitBytes));
             l.Add("externalip=" + B(ExternalIpEnabled));
@@ -1063,6 +1125,7 @@ namespace LoadView
             l.Add("notifyhighpingsec=" + NotifyHighPingSec.ToString(CultureInfo.InvariantCulture));
             l.Add("notifymic=" + B(NotifyMic));
             l.Add("notifycam=" + B(NotifyCam));
+            l.Add("notifydatacap=" + B(NotifyDataCap));
             l.Add("miccamera=" + B(MicCamera));
             l.Add("micalways=" + B(MicAlways));
             l.Add("micclickmute=" + B(MicClickMute));
@@ -1098,13 +1161,17 @@ namespace LoadView
         //    its country and flag, the update check - an answer given on one PC is no answer for another
         //    (a work PC, say), and a shared folder must not be a way round it. Likewise whether this PC
         //    pings: the CONNECTION section's switch here, and the taskbar meter's PING (see PortableLines);
-        //  - docking on every display setup, which is about this PC's screens like the per-setup docks.
+        //  - docking on every display setup, which is about this PC's screens like the per-setup docks;
+        //  - the data plan this PC's connections are on (see DataUsage): the day its period starts, its
+        //    limit and whether only metered connections count. A desktop on a home line and a laptop on a
+        //    phone's hotspot are on different plans; the DATA section's look (what it lists, its text) travels.
         internal static readonly string[] PerPcKeys =
         {
             "meterdisplay", "temptiles", "fantiles", "batterytiles", "widesensors", "accuratecputempdriver",
             "readsleepinggpu", "batterylogitech", "batteryvendors", "powerrestw",
             "externalip", "showwancountry", "showwanflag", "checkupdates", "dockeverywhere", "dockall",
-            "show_" + SecConn
+            "show_" + SecConn,
+            "datastartday", "datacapgb", "datameteredonly"
         };
 
         private static HashSet<string> _portable;
@@ -1415,6 +1482,13 @@ namespace LoadView
             }
             after = SecIp;
             foreach (string k in AfterIp)
+            {
+                int at = result.IndexOf(after);
+                if (!result.Contains(k) && at >= 0) result.Insert(at + 1, k);
+                if (result.Contains(k)) after = k;
+            }
+            after = SecNetTotals;
+            foreach (string k in AfterNetTotals)
             {
                 int at = result.IndexOf(after);
                 if (!result.Contains(k) && at >= 0) result.Insert(at + 1, k);

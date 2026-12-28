@@ -328,6 +328,17 @@ namespace LoadView
         public ConnReading Conn;                                    // null = the connection is not being watched
         // The apps using the microphone and the camera now (see MicWatch); null while not watched.
         public MicUser[] Mic, Cam;
+        public DataCapInput Data;                                   // null: no data limit, or no figure yet
+    }
+
+    // The data limit, as the DATA section has it (see DataUsage). Whether a notice was told this period
+    // is DataUsage's to remember: a period is a month, and LoadView restarts many times in one.
+    internal sealed class DataCapInput
+    {
+        public double Used, Cap;          // bytes this period, and the limit
+        public int DaysLeft;
+        public Func<int, bool> Told;      // the notice for 80 or 100 (%) was told this period, for this limit
+        public Action<int> MarkTold;
     }
 
     // LoadView's notifications: rules over the readings the overlay already has - nothing is read for
@@ -400,11 +411,16 @@ namespace LoadView
         // LoadView started.)
         private const double CaptureLateSec = 30;
 
+        // The data used only grows within a period; the minute's hold lets a start-up figure (LoadView's
+        // own count before Windows has answered) settle first.
+        private static readonly AlertTiming DataTiming = new AlertTiming(60, 60, 12 * 3600);
+
         // The hysteresis bands: told below/above the line, clearly over only this far past it.
         private const int DeviceMarginPct = 10;   // a device bounces around a coarse reading
         private const int LaptopMarginPct = 5;
         private const double HotMarginC = 5;
         private const double DriveMarginPct = 3;
+        private const double DataMarginPct = 5;   // a higher limit set meanwhile
         // A partition this small with a letter of its own (an EFI or recovery partition some tools
         // mount) is full by design, not running out of space.
         private const double MinDriveGb = 2;
@@ -553,6 +569,7 @@ namespace LoadView
             else ForgetCapture("mic:");
             if (s.NotifyCam && n.Cam != null) Capture("cam:", n.Cam, "Camera in use", "{0} is using the camera.", now);
             else ForgetCapture("cam:");
+            if (s.NotifyDataCap && n.Data != null) DataCap(n.Data, now);
             WanIp(s, n.WanIp, now);
             Connection(s, n.Conn, now);
             _engine.EndPass(now);
@@ -808,6 +825,44 @@ namespace LoadView
                 _onShown[key] = delegate { if (DiskMemory.Told(id) < count) DiskMemory.SetTold(id, count); };
                 Tell(say, key, "Drive health", LoadView.DiskHealth.ErrorsText(d, from), true, now);
             }
+        }
+
+        // The data limit: at 80 % (where the DATA section's bar turns amber) and at 100 %, each once per
+        // period and limit - a notice shown is remembered across restarts (see DataCapInput), and a higher
+        // limit set later can be told about again. Past the limit, the 80 % notice has nothing to add: it
+        // is not told, and dropped if it still waits. Remembered only once shown (see Release): one held
+        // through a game and LoadView then closed is still told next time.
+        private void DataCap(DataCapInput d, DateTime now)
+        {
+            if (d.Cap <= 0 || d.Used < 0 || d.Told == null || d.MarkTold == null) return;
+            double pct = 100.0 * d.Used / d.Cap;
+            bool over = pct >= 100;
+            DataRule(d, 100, over ? AlertLevel.Active : (pct < 100 - DataMarginPct ? AlertLevel.Clear : AlertLevel.Between), now);
+            AlertLevel warn = over ? AlertLevel.Clear : (pct >= DataPeriods.WarnPct ? AlertLevel.Active
+                : (pct < DataPeriods.WarnPct - DataMarginPct ? AlertLevel.Clear : AlertLevel.Between));
+            DataRule(d, DataPeriods.WarnPct, warn, now);
+        }
+
+        private void DataRule(DataCapInput d, int at, AlertLevel l, DateTime now)
+        {
+            string key = "data:" + at.ToString(CultureInfo.InvariantCulture);
+            // Told this period: nothing more to say, but a notice that still waits keeps its place.
+            if (d.Told(at) && !_engine.IsWaiting(key)) return;
+            Say say = Judge(key, l, DataTiming, now);
+            if (say == Say.Nothing) return;
+            Action<int> mark = d.MarkTold;
+            _onShown[key] = delegate { mark(at); };
+            Tell(say, key, "Data limit", DataCapText(d, at), true, now);
+        }
+
+        internal static string DataCapText(DataCapInput d, int at)
+        {
+            const double GiB = 1024.0 * 1024 * 1024;
+            string resets = DataText.ResetsSentence(d.DaysLeft);
+            if (at >= 100)
+                return Lang.F("Data limit of {0} reached: {1} used.", Size(d.Cap / GiB), Size(d.Used / GiB)) + " " + resets;
+            return Lang.F("{0} of your {1} data limit used ({2}).", Size(d.Used / GiB), Size(d.Cap / GiB),
+                Percent((int)Math.Floor(100.0 * d.Used / d.Cap), false)) + " " + resets;
         }
 
         // Followed whether the rule is on or not, so switching it on does not report a change from long

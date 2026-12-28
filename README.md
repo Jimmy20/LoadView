@@ -155,6 +155,8 @@ About shows the version and changelog.
   consent — a file never switches them on);
 - *Ask Logitech devices* and *Ask these devices* (battery requests to devices);
 - *Rest of the PC (W)* on the Power page;
+- the data plan under *Data usage*: *Period starts on day*, *Data limit* and *Count* (a desktop on a home line
+  and a laptop on a phone's hotspot are on different plans; what the **DATA** section shows travels);
 - the taskbar meter's *Which display*, and its `PING`;
 - the internet connections LoadView may make there: *Show public (WAN) IP*, *Show country*, *Show flag*,
   *Check for new versions*, and whether the **Connection** section is on (it pings) — what you allowed at home
