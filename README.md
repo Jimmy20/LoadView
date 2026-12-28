@@ -26,7 +26,7 @@ fan speeds, <strong>batteries</strong> (the laptop's, and your wireless mouse, k
 <li><strong>Connection quality</strong> (optional) — ping, jitter and loss to your router and to the internet, and whether an outage is <strong>on your side or your provider's</strong>, with a log of outages.</li>
 <li><strong>Who uses the microphone and the camera</strong> (optional) — a line that appears only while an app is listening or watching, and says when the microphone is muted.</li>
 <li><strong>SSD health</strong> — wear, data written and warnings for drives that report them, <strong>no administrator needed</strong>; a hard disk that has spun down is left asleep.</li>
-<li><strong>Memory by app</strong> — TOP RAM counts each app together with its helper processes (Teams, Outlook and other WebView2 apps), Windows' own background processes as one line, and says whether the RAM is enough.</li>
+<li><strong>Processes by app</strong> — every TOP list (CPU, RAM, GPU, disk, network) counts each app together with its helper processes under the app's own name — <em>Microsoft Teams</em>, not <code>msedgewebview2</code>; TOP RAM also puts Windows' own background processes on one line and says whether the RAM is enough.</li>
 <li><strong>Accurate CPU temperature</strong> (optional) — one administrator prompt (and one after each update), otherwise it starts silently on every launch, <strong>works with Windows Memory Integrity on</strong>, and keeps working <strong>even when your Windows account is not an administrator</strong>.</li>
 <li><strong>Drives &amp; IP</strong> — per-drive usage bars with free space, <strong>including mapped network drives</strong>, plus your <strong>LAN and public (WAN) IP</strong> with an optional country and flag.</li>
 <li><strong>Dark, light or follow-system theme</strong>; vendor-neutral and DPI-agnostic — the same counters Task Manager uses, crisp at any scaling, and it remembers its position per screen resolution.</li>
@@ -102,7 +102,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   sound, such as NVIDIA Broadcast or Krisp, are left out by default).
 - **Drives & processes** — drive row height, label size + bold; **drive health** (*Off*, *Only when there
   is a problem* — the default — or *Always*, with each drive's figures); how many processes the TOP lists
-  show, and their text size; **TOP RAM by app**, **Windows as one line**, **Is the RAM enough?**; **TOP
+  show, and their text size; **Group by app** (every TOP list), **Windows as one line** (TOP RAM and
+  TOP VRAM), **Is the RAM enough?**; **TOP
   VRAM** (off by default); **TOP NET** (off by default, see [TOP NET](#top-net-optional-helper)).
 - **Network & IP** — unit (**MB/s** bytes or **Mbps** bits); net-totals text size; IP text size;
   **LAN / WAN IP refresh** intervals (seconds); public IP on/off; **show WAN country** and
@@ -217,7 +218,7 @@ and `SIGN_PFX_PASSWORD`; otherwise that step is skipped.
 | NET         | down + up graph, in MB/s or Mbps                                      |
 | POWER       | watts: the processor package (Intel), the graphics card (NVIDIA, AMD) or, on battery, the whole laptop; optionally the running cost — on for new installs, off after an update; hidden where nothing can be read |
 | Net totals  | session download / upload volume, e.g. `Total ↓ 1.2 GB  ↑ 350 MB`     |
-| Top CPU     | top processes by CPU (aggregated by name; 5 by default, 1–15)         |
+| Top CPU     | top apps by CPU (each app with its helpers, see *Group by app*; by exe name with it off; 5 by default, 1–15) |
 | Top RAM     | top apps by memory (private working set, as Task Manager's Memory column), helpers counted under their app, Windows as one line; *enough* / *tight* beside the heading |
 | Top VRAM    | top apps by graphics memory — **off by default**                       |
 | Top GPU     | top processes by GPU, each by its busiest engine, as Task Manager counts it |
@@ -340,6 +341,11 @@ ordinary program cannot. So TOP NET is **off by default**, and switching it on (
 processes → Show TOP NET*, or *Top network* under *Sections*) sets up the same helper the accurate CPU
 temperature uses: **one administrator prompt**, and again after each update. LoadView itself keeps running
 without administrator rights.
+
+Like the other lists, TOP NET counts programs **by app** (*Group by app*, on by default): the traffic of
+the WebView2 helpers that Teams, Outlook or OneDrive go online through shows under *Microsoft Teams* or
+*Outlook*, not as one `msedgewebview2` line. Windows' own services show as `svchost` — in TOP NET they
+keep their own line, so a Windows Update download is easy to tell apart.
 
 - The helper starts a Windows **event trace** of the `Microsoft-Windows-Kernel-Network` provider (a session
   named *LoadView Net*), the source Resource Monitor reads too, and adds up the bytes each program sends and
