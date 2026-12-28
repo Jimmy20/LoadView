@@ -164,7 +164,7 @@ namespace LoadView
 
     // Drives as "This PC"-style rows: label (left) + free space (right) + usage bar. Under them, the
     // health lines the overlay hands over (see DiskHealth, OverlayForm.RefreshDiskHealth): dim while all
-    // is well, amber for wear, red for a fault, and everything the drive said on hover.
+    // is well, orange for wear, red for a fault, and everything the drive said on hover.
     internal sealed class DrivesPanel : InfoPanelBase
     {
         public DriveLine[] Drives = new DriveLine[0];
@@ -337,7 +337,7 @@ namespace LoadView
             }
         }
 
-        // "C:  wear 22 %" at the left - dim, amber for wear past 90 %, red for a fault the drive reports or
+        // "C:  wear 22 %" at the left - dim, orange for wear past 90 %, red for a fault the drive reports or
         // errors that have just risen - and at the right as many of the details as fit beside it:
         // "51.7 TB written  ·  3 210 h", then fewer, then none.
         private const TextFormatFlags HealthFlags = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
@@ -494,7 +494,7 @@ namespace LoadView
         // without readings.
         public Color HeaderInk = Color.Empty;
         // A word at the right end of the heading row - TOP RAM's "enough" or "tight", TOP VRAM's
-        // "shared" - dim, or amber with NoteWarn. Left out when folded, or when it would run into the
+        // "shared" - dim, or orange (Theme.Warn) with NoteWarn. Left out when folded, or when it would run into the
         // heading.
         public string Note;
         public bool NoteWarn;
@@ -563,7 +563,7 @@ namespace LoadView
 
             // The note in the heading's size, not bold, so it sits in the heading's row whatever the
             // rows' size - when it fits. A warning that does not (folded, or too narrow) is not lost:
-            // the heading itself turns amber instead.
+            // the heading itself turns orange instead.
             bool noteShown = false;
             if (!folded && Message == null && !string.IsNullOrEmpty(Note))
             {

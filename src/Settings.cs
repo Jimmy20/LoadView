@@ -155,7 +155,7 @@ namespace LoadView
         public bool GroupByApp = true;         // helpers under the app that started them, apps' own names
         public bool WindowsAsOne = true;       // Windows' own processes as one line in TOP RAM and TOP VRAM
         // "enough" / "tight" beside TOP RAM's heading (see RamVerdict). On by default: it is one dim
-        // word, and it only turns amber when Windows has really been short of memory.
+        // word, and it only turns orange when Windows has really been short of memory.
         public bool ShowRamVerdict = true;
         public float IpSize = 11f;
         public float NetTotalsSize = 12f;

@@ -905,7 +905,7 @@ namespace LoadView
             Hint("Read from the drive itself, without administrator rights, at start and then every 15 minutes, for "
                 + "the drives that have a temperature tile: NVMe drives, and SATA drives whose driver passes it on. "
                 + "Wear is the maker's estimate of the rated endurance used; 100 % means that is reached, not that "
-                + "the drive fails. Amber from 90 % wear; red when the drive reports a fault or its error count rose "
+                + "the drive fails. Orange from 90 % wear; red when the drive reports a fault or its error count rose "
                 + "in the last week.");
             RawHint(DiskHealthNowText(), 1);
 

@@ -35,7 +35,7 @@ namespace LoadView
         internal DiskHealthReading Copy() { return (DiskHealthReading)MemberwiseClone(); }
     }
 
-    // How a line looks: dim, amber for wear (time to plan a replacement), red for a fault the drive
+    // How a line looks: dim, orange for wear (time to plan a replacement), red for a fault the drive
     // reports or errors that have just risen.
     internal enum DiskHealthLevel { Fine, Worn, Fault }
 
@@ -104,7 +104,7 @@ namespace LoadView
         // The figures move by the month (a percent of wear takes weeks of heavy use), so at start and
         // every 15 minutes is plenty - and costs one IOCTL per drive.
         public const double EverySec = 15 * 60;
-        // Wear at which the line turns amber and the notification is told. 100 % is the maker's rated
+        // Wear at which the line turns orange and the notification is told. 100 % is the maker's rated
         // endurance reached - not a failure, but past it the drive runs on borrowed time.
         public const int WornPct = 90;
         // A rise in the error count stays red on the line for this long, then it is history.
@@ -383,7 +383,7 @@ namespace LoadView
             return i;
         }
 
-        // Wear alone is amber - a replacement to plan, not a fault; anything else the drive reports, and
+        // Wear alone is orange - a replacement to plan, not a fault; anything else the drive reports, and
         // errors that have just risen, are red.
         internal static DiskHealthLevel LevelOf(DiskIssue issues)
         {
