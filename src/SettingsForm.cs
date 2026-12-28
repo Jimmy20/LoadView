@@ -1663,17 +1663,24 @@ namespace LoadView
             {
                 if (TestNotification == null) return;
                 string result = TestNotification();
-                if (_notifyTestResult != null && !_notifyTestResult.IsDisposed) _notifyTestResult.Text = result ?? "";
+                if (_notifyTestResult == null || _notifyTestResult.IsDisposed) return;
+                _notifyTestResult.Text = result ?? "";
+                // Room for it only now that it says something, as much as it needs (see Reflow).
+                ShowRow(_notifyTestResult, _notifyTestResult.Text.Length > 0);
+                Reflow();
             };
             _panel.Controls.Add(test);
             _y += 36;
-            // What the test says once clicked: room for the longest of it.
+            // What the test says once clicked: built with room for the longest of it, then folded away
+            // until there is something to say, so the page has no empty band under the button.
             int lines = 1;
             foreach (int state in new int[] { Notifier.QunsAcceptsNotifications, Notifier.QunsNotPresent,
                                               Notifier.QunsD3dFullScreen, Notifier.QunsPresentationMode })
                 lines = Math.Max(lines, LinesFor(Notifier.TestResult(state)));
+            int resultTop = _y;
             _notifyTestResult = RawHint("", lines);
             _notifyTestResult.ForeColor = Ink;
+            Foldable(_notifyTestResult, resultTop);
             Hint("Nothing appears? Notifications may be off for LoadView in Windows Settings (System › "
                 + "Notifications; on Windows 10, System › Notifications & actions), or Do not disturb (Focus "
                 + "assist on Windows 10) is on.", 3);
