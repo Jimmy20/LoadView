@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 
 namespace LoadView
@@ -72,6 +73,12 @@ namespace LoadView
         private BatteryReading[] _shownBatteries = new BatteryReading[0];
         private IpPanel _ip;
         private readonly Dictionary<string, Image> _flagCache = new Dictionary<string, Image>();
+        // Connection quality (see ConnectionMonitor): pinged only while the section, or the meter's PING,
+        // shows it. _connSig: which of the section's lines there are, to lay out again only when that
+        // changes.
+        private readonly ConnectionMonitor _conn = new ConnectionMonitor();
+        private ConnPanel _connPanel;
+        private string _connSig = "";
         private FooterPanel _footer;
 
         private ContextMenuStrip _menu;
@@ -265,6 +272,7 @@ namespace LoadView
             _topNet = new ListPanel(); _topNet.Header = "TOP NET"; _topNet.Kind = ListValue.Net;
             _drives = new DrivesPanel();
             _ip = new IpPanel();
+            _connPanel = new ConnPanel();
             _footer = new FooterPanel();
             foreach (string key in Settings.FoldableSections)
             {
@@ -282,7 +290,7 @@ namespace LoadView
             Control[] all = new Control[]
             {
                 _clock, _tempTiles, _fanTiles, _battery, _cpu, _gpu, _ram, _disk, _net, _power,
-                _netTotals, _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet, _drives, _ip, _footer
+                _netTotals, _topCpu, _topRam, _topGpu, _topVram, _topDisk, _topNet, _drives, _ip, _connPanel, _footer
             };
             foreach (Control c in all)
             {
@@ -323,6 +331,7 @@ namespace LoadView
                 case Settings.SecTemps: return _tempTiles;
                 case Settings.SecFans: return _fanTiles;
                 case Settings.SecBattery: return _battery;
+                case Settings.SecConn: return _connPanel;
             }
             return null;
         }
@@ -504,6 +513,7 @@ namespace LoadView
                 {
                     _openSettings = f;
                     f.TestNotification = _notifier.ShowTest;
+                    f.ShowOutages = ShowOutageLog;
                     if (f.ShowDialog(this) == DialogResult.OK)
                     {
                         PreviewSettings(f.Result);
@@ -548,6 +558,13 @@ namespace LoadView
         {
             if (_openSettings == null || _openSettings.IsDisposed || !_settings.CheckUpdates) return;
             _openSettings.ShowUpdate(UpdateCheck.Available);
+        }
+
+        // "Show outage log..." in Settings: the log as it is on disk, with what has ended so far.
+        private void ShowOutageLog(IWin32Window owner)
+        {
+            using (OutageLogForm f = new OutageLogForm(_conn.Outages.Entries(DateTime.UtcNow), _conn.Outages.FilePath))
+                f.ShowDialog(owner);
         }
 
         private void OpenAbout()
@@ -615,6 +632,7 @@ namespace LoadView
         {
             _settings.MeterOn = !_settings.MeterOn;
             ApplyMeter();
+            ApplyConnection();   // the meter's PING may be all that wants the pings
             UpdateMeter(_lastSnapshot);
             ApplyOverlayVisibility();
             SaveSettings();
@@ -858,6 +876,7 @@ namespace LoadView
             _topVram.Header = Lang.T("TOP VRAM");
             _topDisk.Header = Lang.T("TOP DISK");
             _topNet.Header = Lang.T("TOP NET");
+            _connPanel.Header = Lang.T("CONNECTION");
             _cpu.Title = Lang.T("CPU");
             _gpu.Title = Lang.T("GPU");
             _ram.Title = Lang.T("MEM");
@@ -901,6 +920,8 @@ namespace LoadView
             }
             ApplyMemoryOptions();
             _ip.TextSize = _settings.IpSize;
+            _connPanel.TextSize = _settings.ConnSize;
+            ApplyConnection();
 
             _cpu.Accent = _settings.CpuColor;  _cpu.FixedMax = _settings.CpuMax;  _cpu.AlertThreshold = _settings.CpuAlert;
             _gpu.Accent = _settings.GpuColor;  _gpu.FixedMax = _settings.GpuMax;  _gpu.AlertThreshold = _settings.GpuAlert;
@@ -1775,6 +1796,7 @@ namespace LoadView
                 case Settings.SecTemps: return _tempTiles.ContentHeight(w);   // 0 when nothing is readable
                 case Settings.SecFans: return _fanTiles.ContentHeight(w);
                 case Settings.SecBattery: return _battery.ContentHeight(w);   // 0 with no battery at all
+                case Settings.SecConn: return _connPanel.PreferredHeight();
             }
             return graphH;
         }
@@ -2000,6 +2022,7 @@ namespace LoadView
         {
             _timer.Stop();
             _beatTimer.Stop();
+            _conn.Dispose();   // the pings stop, and an outage still running goes into the log as far as it went
             SaveSettings();
             if (_ledger != null) _ledger.Save(DateTime.UtcNow);
             ReleaseScreen();
@@ -2026,6 +2049,7 @@ namespace LoadView
                 _tips.Dispose();
                 if (_sysinfo != null) _sysinfo.Dispose();
                 if (_batteries != null) _batteries.Dispose();
+                _conn.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -2233,13 +2257,180 @@ namespace LoadView
             }
         }
 
+        // ---------- connection ----------
+
+        // Pinged while the section shows it, or the meter shows the ping.
+        private bool WantConnection()
+        {
+            return _settings.GetShow(Settings.SecConn)
+                || (_settings.MeterOn && _settings.MeterItems.Contains(TaskbarMeter.Ping));
+        }
+
+        private void ApplyConnection()
+        {
+            _conn.Apply(WantConnection(), _settings.ConnTarget, _settings.ConnIntervalSec, _settings.ConnLog, _settings.ConnLink);
+            _connSig = "";   // the words are translated and the size may have changed: lay out again
+        }
+
+        // Fills the section from the monitor. Its height changes only when one of its lines comes or goes
+        // (no router known, the link details, the status line), so that alone lays the overlay out again.
+        private void RefreshConnection()
+        {
+            if (!_conn.On || !_settings.GetShow(Settings.SecConn)) return;
+            SetTip(_connPanel, FillConnection(_connPanel, _conn, _settings, DateTime.UtcNow));
+            string sig = _connPanel.LinesKey();
+            if (sig != _connSig)
+            {
+                _connSig = sig;
+                DoLayout();
+            }
+            _connPanel.Invalidate();
+        }
+
+        // The section's rows and lines as the monitor has them now; returns what its tooltip says. The
+        // status line says the one thing that matters most: an outage, being offline, a target that
+        // cannot be reached at all (its name not found, no IPv4 route), Windows finding no internet, a
+        // target that does not answer pings - or, when all is well, today's outages.
+        internal static string FillConnection(ConnPanel p, ConnectionMonitor m, Settings s, DateTime utc)
+        {
+            ConnJudge j = m.Judge;
+            NetEnv env = m.Env;
+            ConnVerdict v = j.Verdict;
+            bool offline = v == ConnVerdict.Offline;
+            bool routerDown = j.Down && j.Kind == OutageKind.Router;
+
+            FillConnRow(p.Router, j.Router, s, !offline && env != null && env.Router != null, Lang.T("Router"), true, routerDown);
+            FillConnRow(p.Internet, j.Internet, s, !offline, Lang.T("Internet"), false, j.Down);
+            double top = 10;
+            for (int i = 0; i < p.Router.Count; i++) top = Math.Max(top, p.Router.Rtt[i]);
+            for (int i = 0; i < p.Internet.Count; i++) top = Math.Max(top, p.Internet.Rtt[i]);
+            p.GraphTopMs = NiceMs(top);
+            p.Vpn = s.ConnVpn && !offline && env != null && env.Vpn;
+            p.Link = s.ConnLink && !offline ? ConnText.Link(env) : null;
+            Frugal frugal = offline ? Frugal.None : m.Frugal;
+            p.Note = frugal == Frugal.Metered ? Lang.F("metered: every {0} s", ConnectionMonitor.FrugalSec)
+                : (frugal == Frugal.Saver ? Lang.F("battery saver: every {0} s", ConnectionMonitor.FrugalSec) : null);
+
+            p.StatusRight = null;
+            p.StatusInk = Theme.Warn;
+            string why = null;
+            if (v == ConnVerdict.Down)
+            {
+                p.Status = ConnText.KindShort(j.Kind);
+                p.StatusRight = ConnText.Duration((utc - j.DownSinceUtc).TotalSeconds);
+                p.StatusInk = Theme.Alert;
+                why = ConnText.KindLong(j.Kind);
+            }
+            else if (offline)
+            {
+                p.Status = Lang.T("Not connected to a network");
+                p.StatusInk = Color.Empty;
+            }
+            else if (m.ResolveFailed)
+            {
+                p.Status = Lang.F("{0}: name not found", m.Target);
+                why = Lang.F("Windows could not look up {0}. The name can be checked on the Connection page in Settings.", m.Target);
+            }
+            else if (m.NoIpv4Route)
+            {
+                p.Status = Lang.F("No IPv4 route to {0}", m.Target);
+                why = Lang.T("This network reaches the internet over IPv6 only, so an IPv4 address cannot be pinged. A host name "
+                    + "or an IPv6 address as the target can.");
+            }
+            else if (v == ConnVerdict.Limited)
+            {
+                p.Status = Lang.T("No internet - sign-in page?");
+                why = Lang.T("Windows' own check finds no internet on this network, and has not found it here before: often a "
+                    + "sign-in page (a hotel, a train) or a network that lets nothing out. Not counted as an outage.");
+            }
+            else if (v == ConnVerdict.NoReply)
+            {
+                p.Status = Lang.F("{0} does not answer pings", m.Target);
+                why = Lang.F("Windows says the internet works, so pings to {0} are probably blocked on this network. "
+                    + "Another target can be set on the Connection page in Settings.", m.Target);
+                if (m.Quiet(PingTarget.Internet, utc))
+                {
+                    // The slower pace at the right of the line, short enough for any language.
+                    p.StatusRight = "1/min";
+                    why += " " + Lang.T("It has not answered a single ping here for 3 minutes, so it is pinged once a minute until it does.");
+                }
+            }
+            else if (s.ConnLog)
+            {
+                int count;
+                double secs;
+                m.Outages.Today(utc, null, out count, out secs);
+                p.Status = count == 0 ? Lang.T("No outages today")
+                    : Lang.F("Outages today: {0} ({1})", count, ConnText.Duration(secs));
+                p.StatusInk = Color.Empty;
+            }
+            else p.Status = null;
+            return ConnTip(m, env, utc, why);
+        }
+
+        // One target's row. The router's ping is never red for being slow (routers answer pings to
+        // themselves last); its "no reply" is news only while the connection is down because of it.
+        // Loss turns red only once there are enough pings for a share to mean something.
+        private static void FillConnRow(ConnRow row, PingSeries ps, Settings s, bool shown, string label, bool router, bool down)
+        {
+            row.Shown = shown;
+            if (!shown) return;
+            row.Label = label;
+            row.Count = ps.CopyTo(row.Rtt);
+            row.ValueRed = row.LossRed = row.Quiet = row.Word = false;
+            if (ps.Count == 0) { row.Value = "\u2026"; row.Jitter = row.Loss = ""; row.Quiet = true; return; }
+            if (!ps.Answered || ps.RunLost >= 2)
+            {
+                row.Value = Lang.T("no reply");
+                row.Word = true;
+                row.ValueRed = down;
+                row.Quiet = !down;
+            }
+            else
+            {
+                row.Value = ConnText.Ms(ps.LastRtt);
+                row.ValueRed = !router && ps.LastRtt > s.ConnRedMs;
+            }
+            double jitter = ps.JitterMs(), loss = ps.LossPct();
+            row.Jitter = jitter >= 0 ? "\u00B1" + Math.Round(jitter).ToString("0", CultureInfo.InvariantCulture) : "";
+            row.Loss = loss >= 0 ? Pct(loss) : "";
+            row.LossRed = ps.Count >= 10 && loss > s.ConnRedLossPct;
+        }
+
+        // The graphs' top: 10, 20, 50, 100 ... ms.
+        internal static double NiceMs(double ms)
+        {
+            double top = 10;
+            while (top < ms) top *= top.ToString(CultureInfo.InvariantCulture).StartsWith("2") ? 2.5 : 2;
+            return top;
+        }
+
+        // What the section measures, and why it says what it says when something is wrong.
+        private static string ConnTip(ConnectionMonitor m, NetEnv env, DateTime utc, string why)
+        {
+            StringBuilder sb = new StringBuilder();
+            string router = env != null && env.Router != null ? env.Router.ToString() : null;
+            int inet = (int)Math.Round(m.Period(PingTarget.Internet, utc));
+            sb.Append(router != null
+                ? Lang.F("Router {0} pinged every {1} s, {2} every {3} s.", router, (int)Math.Round(m.Period(PingTarget.Router, utc)), m.Target, inet)
+                : Lang.F("{0} pinged every {1} s. No router found to compare with.", m.Target, inet));
+            if (router != null && m.Quiet(PingTarget.Router, utc))
+                sb.Append(" ").Append(Lang.T("The router does not answer pings, so it is asked once a minute."));
+            sb.Append("\n").Append(Lang.T("The latest ping, ± how much it varies (jitter), and the share of the last 60 pings that got no reply."));
+            if (env != null && env.Vpn && !string.IsNullOrEmpty(env.Internet.Description))
+                sb.Append("\n").Append(Lang.F("VPN: {0}", env.Internet.Description));
+            if (why != null) sb.Append("\n\n").Append(why);
+            return sb.ToString();
+        }
+
         // ---------- notifications ----------
 
         // What the rules look at, as this tick has already read it for the sections: the wireless
         // devices as the BATTERIES section picks them, and only while it or the meter shows them; the
         // laptop's battery from all of them (so unticking its tile does not silence a rule switched on
         // for it - with nothing shown, it is the one battery read); the sensors only when Too hot has
-        // something to watch. Called by the Notifier every couple of seconds, not every tick.
+        // something to watch; the connection only while its pings are being sent anyway (the section or
+        // the meter's PING). Called by the Notifier every couple of seconds, not every tick.
         private NotifyInputs ReadNotifyInputs()
         {
             NotifyInputs n = new NotifyInputs();
@@ -2250,6 +2441,7 @@ namespace LoadView
             n.Drives = _drives.Drives ?? new DriveLine[0];
             n.WanIp = _ip.Wan ?? "";
             if (Notifier.WantsDiskHealth(_settings)) n.Disks = _health;
+            n.Conn = _conn.On ? _conn.Reading() : null;
             return n;
         }
 
@@ -2325,6 +2517,7 @@ namespace LoadView
 
             RefreshTiles();
             RefreshBatteries();
+            RefreshConnection();
 
             _clock.TimeText = now.ToString(_settings.ShowSeconds ? "HH:mm:ss" : "HH:mm", CultureInfo.CurrentCulture);
             _clock.Invalidate();
@@ -2734,6 +2927,8 @@ namespace LoadView
                         Cell(Lang.T("PWR"), PowerText.Watts(_powerNow.TotalW), "999 W",
                             Over(_powerNow.TotalW, _settings.PowerAlert), Color.Empty);
                     break;
+                // The internet's latest ping, red over the line.
+                case TaskbarMeter.Ping: PingCell(); break;
                 // Every drive of the DRIVES section, red from 90 % as there.
                 case TaskbarMeter.Drives:
                     DriveLine[] drives = _drives.Drives ?? new DriveLine[0];
@@ -2742,6 +2937,22 @@ namespace LoadView
                             MeterShape.Pie, drives[i].Pct / 100.0, _drives.Accent);
                     break;
             }
+        }
+
+        // The internet's latest ping; a dash in its place until there is one, red while it does not answer.
+        private void PingCell()
+        {
+            if (!_conn.On) return;
+            PingSeries ps = _conn.Judge.Internet;
+            if (ps.Count == 0 || !ps.Answered)
+            {
+                // Nothing to show yet, or a target that never answers here (the section says why): a dash,
+                // so that the meter does not change size when a ping arrives.
+                Cell("PING", "\u2013", "9999 ms", false, Color.Empty);
+                return;
+            }
+            bool failing = ps.RunLost >= 2 || _conn.Judge.Down;
+            Cell("PING", failing ? "\u2013" : ConnText.Ms(ps.LastRtt), "9999 ms", failing || ps.LastRtt > _settings.ConnRedMs, Color.Empty);
         }
 
         // Short, like CPU and RAM: what kind of battery it is.

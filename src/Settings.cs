@@ -32,11 +32,12 @@ namespace LoadView
         public const string SecFans = "fans";
         public const string SecBattery = "battery";
         public const string SecPower = "power";
+        public const string SecConn = "conn";
 
         public static readonly string[] AllSections = new string[]
         {
             SecClock, SecTemps, SecFans, SecBattery, SecCpu, SecGpu, SecMem, SecDisk, SecNet, SecPower,
-            SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopVram, SecTopDisk, SecTopNet, SecDrives, SecIp, SecFooter
+            SecNetTotals, SecTopCpu, SecTopRam, SecTopGpu, SecTopVram, SecTopDisk, SecTopNet, SecDrives, SecIp, SecConn, SecFooter
         };
 
         // Sections added after a release: an existing settings.ini has an order= line without them,
@@ -50,6 +51,8 @@ namespace LoadView
         // POWER (after 4.1.2) goes in right after NET, wherever the user has put that, rather than at the
         // bottom. An existing settings.ini also gets it switched off (see LoadFrom).
         private static readonly string[] AfterNet = new string[] { SecPower };
+        // CONNECTION (4.2.0) goes in after the IP addresses, the other section about the network itself.
+        private static readonly string[] AfterIp = new string[] { SecConn };
 
         // window / position
         public bool HasPosition;
@@ -168,6 +171,23 @@ namespace LoadView
         public bool ShowWanCountry = false;    // show the country of the WAN IP under WAN
         public bool ShowWanFlag = false;       // show the country flag next to it
 
+        // Connection quality (see ConnectionMonitor): what is pinged, how often, and what counts as bad.
+        // The internet target every 5 s: a third party's server, and data on a metered line (about 2 MB
+        // a day), so not more often than it takes to see an outage well inside the half minute before
+        // "connection lost" is told; the router, local and free, every 2 s regardless. 100 ms and 2 %
+        // are where a call or a game starts to suffer; the router's own ping is never judged by its
+        // time (routers answer pings to themselves last). The extras are cheap - the link details are a
+        // look at the network every 10 s, the badge comes with it - so they are on; the log writes a
+        // line only when an outage ends.
+        public string ConnTarget = ConnectionMonitor.DefaultTarget;
+        public int ConnIntervalSec = 5;
+        public int ConnRedMs = 100;
+        public int ConnRedLossPct = 2;
+        public bool ConnLink = true;
+        public bool ConnVpn = true;
+        public bool ConnLog = true;
+        public float ConnSize = 10f;
+
         // temperatures
         public bool TempFahrenheit = false;        // false: show °C, true: show °F
         // (ShowCpuTemp / ShowGpuTemp are gone: temperatures had been appended to the CPU and GPU graph
@@ -284,6 +304,13 @@ namespace LoadView
         public int NotifyThrottleSec = 60;
         public bool NotifyDiskHealth = true;         // a drive reports a problem itself, or 90 % wear
         public bool NotifyDiskErrors = true;         // a drive counts more media / uncorrectable errors
+        // The connection rules watch the CONNECTION section's pings, so they have nothing to watch until
+        // it (or the meter's PING) is switched on. Lost is on: it is the one Windows only shows as a
+        // changed tray icon. High ping is off: a slow evening is something to see, not to be told.
+        public bool NotifyConnLost = true;
+        public int NotifyConnLostSec = 30;
+        public bool NotifyHighPing = false;
+        public int NotifyHighPingSec = 60;
 
         // section visibility
         public bool ShowClock = true;
@@ -319,6 +346,10 @@ namespace LoadView
         // the key gets it off (see LoadFrom), so an update does not grow someone's arranged overlay by a
         // whole graph unasked.
         public bool ShowPower = true;
+        // Off by default: it is the one section that sends something on the network by itself all the
+        // time - pings to the router and to the internet target - so it is switched on knowingly, and
+        // switching it off stops the pings.
+        public bool ShowConn = false;
 
         public Settings Clone()
         {
@@ -388,6 +419,7 @@ namespace LoadView
                 case SecFans: return ShowFans;
                 case SecBattery: return ShowBattery;
                 case SecPower: return ShowPower;
+                case SecConn: return ShowConn;
             }
             return false;
         }
@@ -416,6 +448,7 @@ namespace LoadView
                 case SecFans: ShowFans = v; break;
                 case SecBattery: ShowBattery = v; break;
                 case SecPower: ShowPower = v; break;
+                case SecConn: ShowConn = v; break;
             }
         }
 
@@ -448,6 +481,7 @@ namespace LoadView
                 case SecFans: return "Fans";
                 case SecBattery: return "Batteries";
                 case SecPower: return "POWER graph";
+                case SecConn: return "Connection";
             }
             return key;
         }
@@ -623,6 +657,14 @@ namespace LoadView
             s.IpWanRefreshSec = GetInt(kv, "ipwanrefreshsec", s.IpWanRefreshSec);
             s.ShowWanCountry = GetBool(kv, "showwancountry", s.ShowWanCountry);
             s.ShowWanFlag = GetBool(kv, "showwanflag", s.ShowWanFlag);
+            s.ConnTarget = ConnectionMonitor.CleanTarget(GetString(kv, "conntarget", s.ConnTarget));
+            s.ConnIntervalSec = GetInt(kv, "conninterval", s.ConnIntervalSec);
+            s.ConnRedMs = GetInt(kv, "connredms", s.ConnRedMs);
+            s.ConnRedLossPct = GetInt(kv, "connredloss", s.ConnRedLossPct);
+            s.ConnLink = GetBool(kv, "connlink", s.ConnLink);
+            s.ConnVpn = GetBool(kv, "connvpn", s.ConnVpn);
+            s.ConnLog = GetBool(kv, "connlog", s.ConnLog);
+            s.ConnSize = GetFloat(kv, "connsize", s.ConnSize);
 
             s.NotifyOn = GetBool(kv, "notify", s.NotifyOn);
             s.NotifyDeviceBattery = GetBool(kv, "notifydevicebattery", s.NotifyDeviceBattery);
@@ -641,6 +683,10 @@ namespace LoadView
             s.NotifyThrottleSec = GetInt(kv, "notifythrottlesec", s.NotifyThrottleSec);
             s.NotifyDiskHealth = GetBool(kv, "notifydiskhealth", s.NotifyDiskHealth);
             s.NotifyDiskErrors = GetBool(kv, "notifydiskerrors", s.NotifyDiskErrors);
+            s.NotifyConnLost = GetBool(kv, "notifyconnlost", s.NotifyConnLost);
+            s.NotifyConnLostSec = GetInt(kv, "notifyconnlostsec", s.NotifyConnLostSec);
+            s.NotifyHighPing = GetBool(kv, "notifyhighping", s.NotifyHighPing);
+            s.NotifyHighPingSec = GetInt(kv, "notifyhighpingsec", s.NotifyHighPingSec);
 
             foreach (string key in AllSections)
                 s.SetShow(key, GetBool(kv, "show_" + key, s.GetShow(key)));
@@ -707,6 +753,10 @@ namespace LoadView
         public const int MaxPowerRestW = 2000;
         public const double MaxPowerPrice = 10000;
         public const int MaxCurrencyChars = 8;
+        // The connection's thresholds: below 10 ms every ping is "high"; past 2 s it is lost anyway (the
+        // pings time out by then). Loss over half the pings is no longer "a bit lossy".
+        public const int MinConnRedMs = 10, MaxConnRedMs = 2000;
+        public const int MinConnLossPct = 1, MaxConnLossPct = 50;
 
         private void ClampAll()
         {
@@ -741,6 +791,12 @@ namespace LoadView
             PowerMax = PowerMax < 0 ? 0 : Math.Min(PowerMax, 100000);
             PowerAlert = PowerAlert < 0 ? 0 : Math.Min(PowerAlert, 100000);
             if (PowerCurrency.Length > MaxCurrencyChars) PowerCurrency = PowerCurrency.Substring(0, MaxCurrencyChars);
+            NotifyConnLostSec = C(NotifyConnLostSec, MinNotifySec, MaxNotifySec);
+            NotifyHighPingSec = C(NotifyHighPingSec, MinNotifySec, MaxNotifySec);
+            ConnIntervalSec = C(ConnIntervalSec, ConnectionMonitor.MinIntervalSec, ConnectionMonitor.MaxIntervalSec);
+            ConnRedMs = C(ConnRedMs, MinConnRedMs, MaxConnRedMs);
+            ConnRedLossPct = C(ConnRedLossPct, MinConnLossPct, MaxConnLossPct);
+            ConnSize = C(ConnSize, MinSmallPt, MaxSmallPt);
 
             if (Opacity < 0.30) Opacity = 0.30; else if (Opacity > 1.0) Opacity = 1.0;
 
@@ -896,6 +952,14 @@ namespace LoadView
                 l.Add("ipwanrefreshsec=" + IpWanRefreshSec.ToString(CultureInfo.InvariantCulture));
                 l.Add("showwancountry=" + B(ShowWanCountry));
                 l.Add("showwanflag=" + B(ShowWanFlag));
+                l.Add("conntarget=" + ConnTarget);
+                l.Add("conninterval=" + ConnIntervalSec.ToString(CultureInfo.InvariantCulture));
+                l.Add("connredms=" + ConnRedMs.ToString(CultureInfo.InvariantCulture));
+                l.Add("connredloss=" + ConnRedLossPct.ToString(CultureInfo.InvariantCulture));
+                l.Add("connlink=" + B(ConnLink));
+                l.Add("connvpn=" + B(ConnVpn));
+                l.Add("connlog=" + B(ConnLog));
+                l.Add("connsize=" + F(ConnSize));
 
                 l.Add("notify=" + B(NotifyOn));
                 l.Add("notifydevicebattery=" + B(NotifyDeviceBattery));
@@ -914,6 +978,10 @@ namespace LoadView
                 l.Add("notifythrottlesec=" + NotifyThrottleSec.ToString(CultureInfo.InvariantCulture));
                 l.Add("notifydiskhealth=" + B(NotifyDiskHealth));
                 l.Add("notifydiskerrors=" + B(NotifyDiskErrors));
+                l.Add("notifyconnlost=" + B(NotifyConnLost));
+                l.Add("notifyconnlostsec=" + NotifyConnLostSec.ToString(CultureInfo.InvariantCulture));
+                l.Add("notifyhighping=" + B(NotifyHighPing));
+                l.Add("notifyhighpingsec=" + NotifyHighPingSec.ToString(CultureInfo.InvariantCulture));
 
                 foreach (string key in AllSections)
                     l.Add("show_" + key + "=" + B(GetShow(key)));
@@ -1100,6 +1168,13 @@ namespace LoadView
             }
             after = SecNet;
             foreach (string k in AfterNet)
+            {
+                int at = result.IndexOf(after);
+                if (!result.Contains(k) && at >= 0) result.Insert(at + 1, k);
+                if (result.Contains(k)) after = k;
+            }
+            after = SecIp;
+            foreach (string k in AfterIp)
             {
                 int at = result.IndexOf(after);
                 if (!result.Contains(k) && at >= 0) result.Insert(at + 1, k);

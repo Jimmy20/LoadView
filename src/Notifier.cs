@@ -318,6 +318,7 @@ namespace LoadView
         public DriveLine[] Drives = new DriveLine[0];
         public string WanIp = "";                                   // "" = lookups off, "—" = the last one failed
         public DiskHealthReading[] Disks = new DiskHealthReading[0];   // each drive's health, at its last reading
+        public ConnReading Conn;                                    // null = the connection is not being watched
     }
 
     // LoadView's notifications: rules over the readings the overlay already has - nothing is read for
@@ -372,6 +373,14 @@ namespace LoadView
         private const double HotReArmSec = 300, HotCooldownSec = 1800;
         private const double ThrottleReArmSec = 120, ThrottleCooldownSec = 1800;
         private const double IpCooldownSec = 60;
+        // Connection lost: told as soon as the outage has lasted the chosen time (it is dated back to its
+        // first lost ping, so the hold is in the condition, not here); at most every 10 minutes however
+        // it flaps. High ping: like a temperature - held for the chosen time, re-armed after two
+        // minutes clearly below the line, at most every half hour.
+        private static readonly AlertTiming ConnLostTiming = new AlertTiming(0, 0, 600);
+        private const double PingReArmSec = 120, PingCooldownSec = 1800;
+        // Clearly below the line: under 80 % of it.
+        private const double PingClearShare = 0.8;
 
         // The hysteresis bands: told below/above the line, clearly over only this far past it.
         private const int DeviceMarginPct = 10;   // a device bounces around a coarse reading
@@ -414,6 +423,11 @@ namespace LoadView
         // What to remember once a notice has really gone out, by notice key (see Release): a notice held
         // through a game and then dropped, or LoadView closed before it could show it, is still news.
         private readonly Dictionary<string, Action> _onShown = new Dictionary<string, Action>(StringComparer.Ordinal);
+        // When the outage began that "connection lost" was queued for (MinValue: none), so that "back
+        // again" is said for that outage and no other. And how many outages had ended at the last look
+        // (-1: not watching), so that a new end is noticed once.
+        private DateTime _connTold = DateTime.MinValue;
+        private int _connPeriods = -1;
 
         public Notifier(NotifyIcon tray) { _tray = tray; }
 
@@ -509,6 +523,7 @@ namespace LoadView
             if (s.NotifyDiskHealth && n.Disks != null) DiskProblems(n.Disks, now);
             if (s.NotifyDiskErrors && n.Disks != null) DiskErrors(n.Disks, now);
             WanIp(s, n.WanIp, now);
+            Connection(s, n.Conn, now);
             _engine.EndPass(now);
         }
 
@@ -727,6 +742,65 @@ namespace LoadView
             n.Event = true;
             _engine.Queue(n, now);
             _toldWan = ip;
+        }
+
+        // The connection, while the CONNECTION section or the meter's PING watches it: lost for the chosen
+        // time (dated from its first lost ping, see ConnJudge); back again, only after a "lost" was
+        // queued for that outage and only when the connection really came back - not when the network
+        // went away or changed, or the watching stopped; and, if wanted, a ping over the red line for
+        // the chosen time.
+        private void Connection(Settings s, ConnReading c, DateTime now)
+        {
+            if (c == null) { _connPeriods = -1; _connTold = DateTime.MinValue; return; }
+            if (s.NotifyConnLost)
+            {
+                double down = c.Down ? (now - c.DownSinceUtc).TotalSeconds : 0;
+                AlertLevel l = !c.Down ? AlertLevel.Clear : (down >= s.NotifyConnLostSec ? AlertLevel.Active : AlertLevel.Between);
+                Say say = Judge("conn:lost", l, ConnLostTiming, now);
+                if (say == Say.New) _connTold = c.DownSinceUtc;
+                if (say != Say.Nothing) Tell(say, "conn:lost", "Internet connection lost", LostText(c.Kind, down), true, now);
+            }
+            if (_connPeriods >= 0 && c.Periods != _connPeriods && _connTold != DateTime.MinValue
+                && c.LastPeriod.StartUtc == _connTold)
+            {
+                if (s.NotifyConnLost && c.LastPeriod.End == OutageEnd.Recovered && _engine.EventDue("conn:back", 0, now))
+                {
+                    Notice n = Make("conn:back", "Connection restored",
+                        Lang.F("The internet connection is back after {0}.", ConnText.Duration(c.LastPeriod.Seconds)), false);
+                    n.Event = true;
+                    _engine.Queue(n, now);
+                }
+                _connTold = DateTime.MinValue;
+            }
+            _connPeriods = c.Periods;
+
+            if (s.NotifyHighPing)
+            {
+                double r = c.RecentRttMs;
+                AlertLevel l = c.Down || r < 0 ? AlertLevel.Clear
+                    : (c.Failing ? AlertLevel.Between
+                    : (r > s.ConnRedMs ? AlertLevel.Active : (r <= s.ConnRedMs * PingClearShare ? AlertLevel.Clear : AlertLevel.Between)));
+                AlertTiming t = new AlertTiming(s.NotifyHighPingSec, PingReArmSec, PingCooldownSec);
+                Say say = Judge("conn:ping", l, t, now);
+                if (say != Say.Nothing)
+                    Tell(say, "conn:ping", "High ping", Lang.F("Ping to {0} over {1} for {2} s (now {3}).", c.Target,
+                        ConnText.Ms(s.ConnRedMs), s.NotifyHighPingSec, ConnText.Ms(r)), true, now);
+            }
+        }
+
+        internal static string LostText(OutageKind k, double seconds)
+        {
+            string d = ConnText.Duration(seconds);
+            switch (k)
+            {
+                case OutageKind.Router:
+                    return Lang.F("No connection to the router for {0}. The problem is at home: the Wi-Fi, a cable or the router.", d);
+                case OutageKind.Provider:
+                    return Lang.F("No internet for {0}, but the router answers: the problem is at the provider.", d);
+                case OutageKind.Vpn:
+                    return Lang.F("No internet through the VPN for {0}, but the router answers: the VPN or the provider.", d);
+            }
+            return Lang.F("No internet connection for {0}.", d);
         }
 
         // ---------- texts ----------

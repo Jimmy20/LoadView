@@ -56,10 +56,20 @@ namespace LoadView
         // their pages was put at build time.
         private readonly List<FlexRow> _flexRows = new List<FlexRow>();
         private readonly Dictionary<Control, int> _builtTop = new Dictionary<Control, int>();
-        private CheckBox _checkUpdates, _tilesFill, _topNet;
+        private CheckBox _checkUpdates, _tilesFill;
+        // TOP NET's switch on its page: a section switch (see SectionSwitch), and the helper's job as well.
+        private CheckBox _topNet;
         private CheckBox _byApp, _windowsAsOne, _ramVerdict;
         private ComboBox _diskHealth;
-        private bool _syncingTopNet;   // the TOP NET checkbox and its row under Sections follow each other
+        // Sections with a switch of their own on their page as well (TOP NET, CONNECTION): the switch and
+        // the section's row under Sections follow each other.
+        private readonly Dictionary<string, CheckBox> _sectionSwitches = new Dictionary<string, CheckBox>();
+        private bool _syncingSections;
+        // Connection (see BuildConnection). The target is taken when the box is left, not at each key:
+        // half-typed, "8.8" is an address too, and the overlay would start pinging it.
+        private CheckBox _connLink, _connVpn, _connLog;
+        private TextBox _connTarget;
+        private NumericUpDown _connInterval, _connRedMs, _connRedLoss, _connSize;
         // A newer release to show on a page of its own, first and selected (null: no such page).
         private UpdateInfo _update;
         private bool _navTouched;   // the user has picked a page; a late update must not take over
@@ -90,15 +100,18 @@ namespace LoadView
 
         // Notifications: the master switch, then each rule's tick and number (see BuildNotifications).
         private CheckBox _notifyOn, _ruleDevice, _ruleLaptopFull, _ruleLaptopLow, _ruleHot, _ruleThrottle,
-            _ruleDrive, _ruleDiskHealth, _ruleDiskErrors, _ruleIp;
+            _ruleDrive, _ruleDiskHealth, _ruleDiskErrors, _ruleIp, _ruleConnLost, _ruleHighPing;
         private NumericUpDown _ruleDevicePct, _ruleLaptopFullPct, _ruleLaptopLowPct, _ruleHotSec,
-            _ruleThrottleSec, _ruleDrivePct, _ruleDriveGb;
+            _ruleThrottleSec, _ruleDrivePct, _ruleDriveGb, _ruleConnLostSec, _ruleHighPingSec;
         private Label _ruleHotNow, _ruleIpNeeds, _notifyTestResult;
         private int _ruleNumX;   // where every rule's number starts, so they stand in one column
 
         // Set by the overlay: shows a sample notification from its tray icon and says how it went (see
         // Notifier.ShowTest). Null in tests.
         internal Func<string> TestNotification { get; set; }
+
+        // Set by the overlay: opens the outage log over the dialog (see OutageLogForm). Null in tests.
+        internal Action<IWin32Window> ShowOutages { get; set; }
 
         // The "hot" thresholds, one row per kind of component, in the order they are shown.
         private static readonly SensorClass[] HotClasses =
@@ -216,6 +229,7 @@ namespace LoadView
         // so each page here owns everything about one thing, and nothing else.
         private void BuildAllPages()
         {
+            _sectionSwitches.Clear();
             if (_update != null) AddPage("New version", BuildUpdate);   // first, so it is what opens
             AddPage("Window", BuildWindow);
             AddPage("Taskbar", BuildTaskbar);
@@ -225,6 +239,7 @@ namespace LoadView
             AddPage("Clock & date", BuildClockDate);
             AddPage("Drives & processes", BuildDrivesProcesses);
             AddPage("Network & IP", BuildNetwork);
+            AddPage("Connection", BuildConnection);
             AddPage("Temperatures", BuildTemperatures);
             AddPage("Fans", BuildFans);
             AddPage("Batteries", BuildBatteries);
@@ -697,7 +712,7 @@ namespace LoadView
                 _order.SetItemChecked(idx, _working.GetShow(key));
             }
             _order.ItemCheck += delegate { BeginInvoke(new MethodInvoker(OnChanged)); };
-            _order.ItemCheck += delegate { BeginInvoke(new MethodInvoker(TopNetFromSections)); };
+            _order.ItemCheck += delegate { BeginInvoke(new MethodInvoker(SectionsToSwitches)); };
             _panel.Controls.Add(_order);
 
             Button up = SmallButton("▲", _order.Right + 10, _y);
@@ -935,9 +950,8 @@ namespace LoadView
 
             // The same switch as "Top network" under Sections, here with what it takes.
             GroupHeader("TOP NET");
-            _topNet = AddCheck("Show TOP NET", _working.ShowTopNet,
-                "The programs using the network most, the way Resource Monitor shows it.");
-            _topNet.CheckedChanged += delegate { TopNetToSections(); };
+            _topNet = SectionSwitch(Settings.SecTopNet, AddCheck("Show TOP NET", _working.ShowTopNet,
+                "The programs using the network most, the way Resource Monitor shows it."));
             Hint("Windows tells which program uses the network only to programs with administrator rights. "
                 + "So TOP NET asks for administrator permission once (and again after each update) to set up "
                 + "a small helper that runs with system rights while LoadView is open. LoadView itself keeps "
@@ -1057,33 +1071,40 @@ namespace LoadView
             return string.Join("\n", lines.ToArray());
         }
 
-        private void TopNetToSections()
+        // A section's own switch on its page, kept in step with its row under Sections.
+        private CheckBox SectionSwitch(string key, CheckBox box)
         {
-            if (_syncingTopNet || _order == null || _topNet == null) return;
-            _syncingTopNet = true;
+            _sectionSwitches[key] = box;
+            box.CheckedChanged += delegate { SwitchToSections(key, box); };
+            return box;
+        }
+
+        private void SwitchToSections(string key, CheckBox box)
+        {
+            if (_syncingSections || _order == null) return;
+            _syncingSections = true;
             try
             {
                 for (int i = 0; i < _order.Items.Count; i++)
-                    if (((SecItem)_order.Items[i]).Key == Settings.SecTopNet
-                        && _order.GetItemChecked(i) != _topNet.Checked)
-                        _order.SetItemChecked(i, _topNet.Checked);
+                    if (((SecItem)_order.Items[i]).Key == key && _order.GetItemChecked(i) != box.Checked)
+                        _order.SetItemChecked(i, box.Checked);
             }
-            finally { _syncingTopNet = false; }
+            finally { _syncingSections = false; }
         }
 
         // Runs after the list has applied the click (ItemCheck fires before it does).
-        private void TopNetFromSections()
+        private void SectionsToSwitches()
         {
-            if (_syncingTopNet || _order == null || _topNet == null) return;
+            if (_syncingSections || _order == null) return;
             for (int i = 0; i < _order.Items.Count; i++)
             {
-                if (((SecItem)_order.Items[i]).Key != Settings.SecTopNet) continue;
+                CheckBox box;
+                if (!_sectionSwitches.TryGetValue(((SecItem)_order.Items[i]).Key, out box) || box.IsDisposed) continue;
                 bool on = _order.GetItemChecked(i);
-                if (_topNet.Checked == on) return;
-                _syncingTopNet = true;
-                try { _topNet.Checked = on; }
-                finally { _syncingTopNet = false; }
-                return;
+                if (box.Checked == on) continue;
+                _syncingSections = true;
+                try { box.Checked = on; }
+                finally { _syncingSections = false; }
             }
         }
 
@@ -1110,6 +1131,66 @@ namespace LoadView
                 "Show the country of your public IP beneath it (one extra online lookup, ipwho.is).");
             _showWanFlag = AddCheck("Show flag", _working.ShowWanFlag,
                 "Show the country's flag next to it (downloads a small image from flagcdn.com once).");
+        }
+
+        // Connection quality: what is pinged and how often, what counts as bad, what else the section
+        // shows, and the outage log.
+        private void BuildConnection()
+        {
+            GroupHeader("Connection quality");
+            Hint("Is it you or your provider? LoadView pings your router and a server on the internet in turn and "
+                + "compares them: when the router answers and the internet does not, the problem is at the provider; "
+                + "when the router does not answer either, it is at home.", 3);
+            SectionSwitch(Settings.SecConn, AddCheck("Show the section", _working.ShowConn,
+                "The same switch as Connection under Sections. Off, nothing is pinged - unless the taskbar meter "
+                + "shows the ping."));
+            _connTarget = AddText("Internet target", _working.ConnTarget,
+                "An IP address or a host name that answers pings. 1.1.1.1 is Cloudflare's public DNS server, made to "
+                + "be reachable from everywhere. The router is found by itself.");
+            _connInterval = AddNum("Ping every (s)", ConnectionMonitor.MinIntervalSec, ConnectionMonitor.MaxIntervalSec,
+                _working.ConnIntervalSec, "How often the internet target is pinged. The router, on your own network, every "
+                + "2 s (or as often as this, if that is shorter).");
+            Hint("What is sent: Windows' own ping (32 bytes, as ping.exe sends) to the internet target every 5 s at the "
+                + "default - about 2 MB a day of your connection - and to the router every 2 s, on your own network. On a "
+                + "metered connection or with battery saver on, at most every 10 s; a target that never answers, once a "
+                + "minute. No administrator rights; nothing at all while the section and the meter's PING are both off.", 4);
+            _connSize = AddNum("Text size (pt)", (int)Settings.MinSmallPt, (int)Settings.MaxSmallPt, (int)_working.ConnSize,
+                "Text size of the section's lines.");
+
+            GroupHeader("Red when");
+            _connRedMs = AddNum("Ping over (ms)", Settings.MinConnRedMs, Settings.MaxConnRedMs, _working.ConnRedMs,
+                "The internet's latest ping turns red above this.");
+            _connRedLoss = AddNum("Loss over (%)", Settings.MinConnLossPct, Settings.MaxConnLossPct, _working.ConnRedLossPct,
+                "The share of the last 60 pings that got no reply.");
+            Hint("100 ms and 2 % are where a video call or an online game starts to suffer. The router's ping is never "
+                + "red for being slow: many routers answer pings to themselves last, after everything they pass on.", 2);
+
+            GroupHeader("Also show");
+            _connLink = AddCheck("Link details", _working.ConnLink,
+                "The link to the router: the Wi-Fi standard, band, signal and speed, or the Ethernet speed. Asked of "
+                + "Windows every 10 s.");
+            // Only where it explains something missing: Windows refused part of the Wi-Fi details.
+            if (ConnectionMonitor.WifiDenied)
+                Hint("Windows tells the Wi-Fi standard and band only to apps allowed to use the location (Settings › "
+                    + "Privacy & security › Location). LoadView shows what it can read without it, and never the "
+                    + "network's name.", 2);
+            _connVpn = AddCheck("VPN badge", _working.ConnVpn,
+                "VPN beside the heading while the internet traffic goes through a VPN rather than straight to the router.");
+
+            GroupHeader("Outages");
+            _connLog = AddCheck("Keep an outage log", _working.ConnLog,
+                "Each outage - when it began and ended, and whether the router or the provider failed - for the "
+                + "last 90 days. Shows today's outages in the section.");
+            Button show = new Button();
+            show.Text = Lang.T("Show outage log...");
+            show.SetBounds(LabelX, _y, Math.Max(180, TextRenderer.MeasureText(show.Text, Font).Width + 24), 30);
+            StyleButton(show);
+            Tip(show, "The outages of the last 90 days, with Copy to clipboard - for a message to your provider.");
+            show.Click += delegate { if (ShowOutages != null) ShowOutages(this); };
+            _panel.Controls.Add(show);
+            _y += 40;
+            Hint("Sleep, the first seconds after waking up and a change of network do not count as outages. The log "
+                + "is outages.txt in %APPDATA%\\LoadView.", 2);
         }
 
         private void BuildTemperatures()
@@ -1576,6 +1657,16 @@ namespace LoadView
             _ruleIpNeeds = RawHint(IpNeedsText(), 1);
             UpdateIpNeeds();
             if (_extIp != null) _extIp.CheckedChanged += delegate { UpdateIpNeeds(); };
+
+            GroupHeader("Connection");
+            _ruleConnLost = RuleRow("Connection lost", "For", _working.NotifyConnLost, _working.NotifyConnLostSec,
+                Settings.MinNotifySec, Settings.MaxNotifySec, "s",
+                "The internet does not answer for this long - with where it fails: at home or at the provider. When "
+                + "it is back, that is told too, with how long it was down.", out _ruleConnLostSec);
+            _ruleHighPing = RuleRow("High ping", "For", _working.NotifyHighPing, _working.NotifyHighPingSec,
+                Settings.MinNotifySec, Settings.MaxNotifySec, "s",
+                "The ping to the internet stays over the red line set on the Connection page this long.", out _ruleHighPingSec);
+            Hint("Watched while the CONNECTION section or the taskbar meter's PING is on.");
             UpdateRuleControls();
         }
 
@@ -1628,6 +1719,8 @@ namespace LoadView
             RuleEnabled(_ruleDiskHealth, null, on);
             RuleEnabled(_ruleDiskErrors, null, on);
             RuleEnabled(_ruleIp, null, on);
+            RuleEnabled(_ruleConnLost, _ruleConnLostSec, on);
+            RuleEnabled(_ruleHighPing, _ruleHighPingSec, on);
         }
 
         private static void RuleEnabled(CheckBox rule, NumericUpDown number, bool master)
@@ -2032,6 +2125,19 @@ namespace LoadView
             _working.NotifyDiskHealth = _ruleDiskHealth.Checked;
             _working.NotifyDiskErrors = _ruleDiskErrors.Checked;
             _working.NotifyIpChange = _ruleIp.Checked;
+            _working.NotifyConnLost = _ruleConnLost.Checked;
+            _working.NotifyConnLostSec = (int)_ruleConnLostSec.Value;
+            _working.NotifyHighPing = _ruleHighPing.Checked;
+            _working.NotifyHighPingSec = (int)_ruleHighPingSec.Value;
+
+            _working.ConnTarget = ConnectionMonitor.CleanTarget(_connTarget.Text);
+            _working.ConnIntervalSec = (int)_connInterval.Value;
+            _working.ConnRedMs = (int)_connRedMs.Value;
+            _working.ConnRedLossPct = (int)_connRedLoss.Value;
+            _working.ConnLink = _connLink.Checked;
+            _working.ConnVpn = _connVpn.Checked;
+            _working.ConnLog = _connLog.Checked;
+            _working.ConnSize = (float)_connSize.Value;
 
             _working.Theme = _theme.SelectedIndex == 1 ? ThemeMode.Dark
                 : (_theme.SelectedIndex == 2 ? ThemeMode.Light : ThemeMode.System);
@@ -2139,6 +2245,30 @@ namespace LoadView
             _panel.Controls.Add(n);
             _y += 30;
             return n;
+        }
+
+        // The internet target. Taken when the box is left (Enter is OK, which takes it too), and shown back
+        // as it was understood: an address in its usual form, and the default for anything that is neither
+        // an address nor a host name.
+        private TextBox AddText(string label, string val, string tip)
+        {
+            RowLabel(label);
+            TextBox t = new TextBox();
+            t.Text = val ?? "";
+            t.BackColor = FieldBg; t.ForeColor = Ink; t.BorderStyle = BorderStyle.FixedSingle;
+            t.SetBounds(CtrlX, _y, 200, 24);
+            t.Leave += delegate { TargetTaken(t); };
+            if (tip != null) Tip(t, tip);
+            _panel.Controls.Add(t);
+            _y += 30;
+            return t;
+        }
+
+        private void TargetTaken(TextBox t)
+        {
+            string clean = ConnectionMonitor.CleanTarget(t.Text);
+            if (t.Text != clean) t.Text = clean;
+            OnChanged();
         }
 
         private NumericUpDown GraphNum(int x, double val)

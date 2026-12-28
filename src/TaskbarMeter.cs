@@ -78,10 +78,10 @@ namespace LoadView
         public const string Cpu = "cpu", Mem = "mem", Gpu = "gpu", Disk = "disk",
             CpuTemp = "cputemp", GpuTemp = "gputemp", Down = "netdown", Up = "netup",
             DiskRead = "diskread", DiskWrite = "diskwrite", Drives = "drives", Battery = "battery",
-            CpuClock = "cpuclock", Power = "power";
+            CpuClock = "cpuclock", Power = "power", Ping = "ping";
 
         // The order Settings lists them in.
-        public static readonly string[] AllItems = { Cpu, Mem, Gpu, CpuTemp, Down, Up, Disk, GpuTemp, DiskRead, DiskWrite, Drives, Battery, CpuClock, Power };
+        public static readonly string[] AllItems = { Cpu, Mem, Gpu, CpuTemp, Down, Up, Disk, GpuTemp, DiskRead, DiskWrite, Drives, Battery, CpuClock, Power, Ping };
 
         // Two rows, filled column by column: CPU over RAM, GPU over the CPU temperature, download over
         // upload.
@@ -107,6 +107,7 @@ namespace LoadView
                 case Battery: return "Batteries";
                 case CpuClock: return "CPU clock speed";
                 case Power: return "Power draw";
+                case Ping: return "Ping to the internet";
             }
             return item;
         }

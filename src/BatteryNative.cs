@@ -189,6 +189,13 @@ namespace LoadView
             return true;
         }
 
+        // Battery saver on (Windows 10 and later): what does not have to run that often, should not.
+        public static bool SaverOn()
+        {
+            bool onBattery, saver;
+            return PowerStatus(out onBattery, out saver) && saver;
+        }
+
         public static bool Read(out BatteryReading reading, out SystemPower power)
         {
             reading = new BatteryReading();
