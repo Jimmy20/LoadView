@@ -44,6 +44,14 @@ namespace LoadView
             { "pdh.dll", "nvml.dll", "atiadlxx.dll", "ControlLib.dll",
               "setupapi.dll", "hid.dll", "BluetoothApis.dll", "xinput1_4.dll", "powrprof.dll" };
 
+        // Libraries the .NET Framework itself loads by bare name, which a check here cannot keep it from:
+        // iphlpapi.dll, for Ping (the connection section) and NetworkInterface (the LAN IP). They are
+        // loaded from System32 at the start whatever sits next to the exe, and Windows then hands that
+        // copy to every later load by bare name. LoadView's own imports of them name System32 alone
+        // (DefaultDllImportSearchPaths), so for those the exe's folder is never looked in at all.
+        private static readonly string[] Pinned = { "iphlpapi.dll" };
+        private const uint LoadLibrarySearchSystem32 = 0x00000800;   // and its dependencies from there too
+
         private static readonly HashSet<string> _blocked =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -75,6 +83,18 @@ namespace LoadView
 
                     string fromSystem = Path.Combine(sys, name);
                     if (File.Exists(fromSystem)) LoadLibraryEx(fromSystem, IntPtr.Zero, 0);
+                }
+                catch (Exception ex) { Log.Write("native guard " + name, ex); }
+            }
+
+            foreach (string name in Pinned)
+            {
+                try
+                {
+                    string fromSystem = Path.Combine(sys, name);
+                    if (File.Exists(fromSystem)) LoadLibraryEx(fromSystem, IntPtr.Zero, LoadLibrarySearchSystem32);
+                    if (File.Exists(Path.Combine(exeDir, name)))
+                        Log.Write("native guard: ignoring " + name + " next to the exe - the System32 copy is in use");
                 }
                 catch (Exception ex) { Log.Write("native guard " + name, ex); }
             }

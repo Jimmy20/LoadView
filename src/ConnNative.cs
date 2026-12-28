@@ -71,11 +71,16 @@ namespace LoadView
     // UI thread - the Network List Manager and the WLAN service are calls into other processes.
     internal static class ConnEnv
     {
+        // iphlpapi.dll and wlanapi.dll are not KnownDLLs: they are taken from System32 alone, never from
+        // the folder LoadView.exe sits in (see NativeGuard).
         [DllImport("iphlpapi.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int GetBestInterface(uint destAddr, out uint bestIfIndex);
         [DllImport("iphlpapi.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int GetIpForwardTable(IntPtr table, ref int size, bool order);
         [DllImport("iphlpapi.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int GetIfEntry2(IntPtr row);
 
         // MIB_IF_ROW2, read by offset (x64 and x86 alike: every field before the counters is 4-byte
@@ -365,13 +370,17 @@ namespace LoadView
         // ---------- Wi-Fi ----------
 
         [DllImport("wlanapi.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int WlanOpenHandle(int clientVersion, IntPtr reserved, out int negotiated, out IntPtr handle);
         [DllImport("wlanapi.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int WlanCloseHandle(IntPtr handle, IntPtr reserved);
         [DllImport("wlanapi.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int WlanQueryInterface(IntPtr handle, ref Guid iface, int opCode, IntPtr reserved,
             out int dataSize, out IntPtr data, out int valueType);
         [DllImport("wlanapi.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern void WlanFreeMemory(IntPtr p);
 
         private const int OpCurrentConnection = 7, OpChannel = 8, OpRealtimeQuality = 19, OpRssi = 0x10000102;

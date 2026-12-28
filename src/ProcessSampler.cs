@@ -55,6 +55,7 @@ namespace LoadView
         public volatile bool WantVram;
 
         [DllImport("ntdll.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int NtQuerySystemInformation(int infoClass, IntPtr info, int length, out int returnLength);
         private const int SystemProcessInformation = 5;
         private const int STATUS_INFO_LENGTH_MISMATCH = unchecked((int)0xC0000004);

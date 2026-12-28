@@ -103,8 +103,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
 - **Drives & processes** — drive row height, label size + bold; **drive health** (*Off*, *Only when there
   is a problem* — the default — or *Always*, with each drive's figures); how many processes the TOP lists
   show, and their text size; **Group by app** (every TOP list), **Windows as one line** (TOP RAM and
-  TOP VRAM), **Is the RAM enough?**; **TOP
-  VRAM** (off by default); **TOP NET** (off by default, see [TOP NET](#top-net-optional-helper)).
+  TOP VRAM), **Is the RAM enough?**; **TOP NET** (off by default, see [TOP NET](#top-net-optional-helper)).
+  TOP VRAM (off by default) is switched on under *Sections*.
 - **Network & IP** — unit (**MB/s** bytes or **Mbps** bits); net-totals text size; IP text size;
   **LAN / WAN IP refresh** intervals (seconds); public IP on/off; **show WAN country** and
   **flag** under the public IP (off by default).
@@ -221,9 +221,9 @@ and `SIGN_PFX_PASSWORD`; otherwise that step is skipped.
 | Top CPU     | top apps by CPU (each app with its helpers, see *Group by app*; by exe name with it off; 5 by default, 1–15) |
 | Top RAM     | top apps by memory (private working set, as Task Manager's Memory column), helpers counted under their app, Windows as one line; *enough* / *tight* beside the heading |
 | Top VRAM    | top apps by graphics memory — **off by default**                       |
-| Top GPU     | top processes by GPU, each by its busiest engine, as Task Manager counts it |
-| Top disk    | top processes by disk read + write (MB/s) — what each program reads and writes, cache hits included, so it can exceed the DISK graph |
-| Top network | top processes by network traffic, received + sent, `↓`/`↑` for the main direction — **off by default**, needs a one-time setup ([TOP NET](#top-net-optional-helper)) |
+| Top GPU     | top apps by GPU, each by its busiest engine, as Task Manager counts it |
+| Top disk    | top apps by disk read + write (MB/s) — what each program reads and writes, cache hits included, so it can exceed the DISK graph |
+| Top network | top apps by network traffic, received + sent, `↓`/`↑` for the main direction — **off by default**, needs a one-time setup ([TOP NET](#top-net-optional-helper)) |
 | Batteries   | a tile per battery: name, charge (red when low), a bar; the laptop's charge rate, time left and wear underneath ([Batteries](#batteries)) |
 | Drives      | per drive: usage bar (red ≥90%), used/total, **free space** on the right; includes mapped network drives; a **health** line for a drive that reports a problem (wear, data written and hours on hover) |
 | IP          | `LAN:` internal + `WAN:` public address, optionally with the WAN country + flag |
@@ -447,7 +447,7 @@ for all of them, a **test** notification, and each rule with its own switch and 
 | A wireless device's battery below 15 % (once per charge) | on |
 | A CPU, GPU or disk at its *Highlight when hot* temperature for 30 s | on |
 | The CPU throttled for 60 s (heat or a power limit, as the POWER badge says) | on, where the CPU reports it |
-| An internal drive below 10 % **and** 20 GB free | on |
+| A fixed drive (external USB disks included, not sticks, cards or network shares) below 10 % **and** 20 GB free | on |
 | A drive reports a problem, or 90 % wear; new drive errors | on |
 | The connection lost for 30 s, and back again (with *Connection quality* on) | on |
 | The laptop charged to 80 %; the laptop battery below 20 % | off |
