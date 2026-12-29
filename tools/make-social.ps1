@@ -9,7 +9,6 @@ $shot = Join-Path $repo 'docs\Screenshot.png'
 
 # Written as char codes so this script does not depend on how PowerShell guesses its own encoding.
 $dot = [string][char]0x00B7   # middle dot
-$deg = [string][char]0x00B0   # degree sign
 $sep = "  $dot  "
 
 $bg     = [System.Drawing.Color]::FromArgb(0x0E, 0x0E, 0x11)
@@ -44,22 +43,22 @@ $ty = 250
 $gfx.DrawString(('Live  CPU' + $sep + 'GPU' + $sep + 'RAM' + $sep + 'Disk' + $sep + 'Network  graphs'),
     $fLine, $bInk, ($tx + 4), $ty)
 $ty += 42
-$gfx.DrawString(('Taskbar meter' + $sep + 'Top processes, network too' + $sep + 'Temperatures' + $sep + 'Fans'),
+$gfx.DrawString(('Power in watts' + $sep + 'Top apps' + $sep + 'SSD health' + $sep + 'Connection quality'),
     $fLine, $bInk, ($tx + 4), $ty)
 $ty += 42
 $gfx.DrawString('Batteries: laptop, mouse, keyboard, headset, controller, phone', $fLine, $bInk, ($tx + 4), $ty)
 $ty += 42
-$gfx.DrawString(('Dock to any edge' + $sep + 'dark / light' + $sep +
-    $deg + 'C/' + $deg + 'F' + $sep + '6 languages'), $fLine, $bDim, ($tx + 4), $ty)
+$gfx.DrawString(('Taskbar meter' + $sep + 'Temperatures' + $sep + 'Dock to any edge' + $sep + '6 languages'),
+    $fLine, $bDim, ($tx + 4), $ty)
 
 $gfx.DrawString(('Single portable exe' + $sep + 'Windows 10 / 11' + $sep + 'Free & open-source (MIT)' + $sep + 'No telemetry'),
     $fFoot, $bDim, ($tx + 4), 470)
 $gfx.DrawString('github.com/Jimmy20/LoadView', $fFoot, $bAcc, ($tx + 4), 516)
 
-# The top of the overlay on the right - clock, temperatures, fans, batteries, CPU, GPU and RAM -
-# in a rounded frame: the whole of it would be too narrow to read at the card's height.
+# The top of the overlay on the right - clock, microphone and camera, temperatures, fans, batteries,
+# CPU, GPU and RAM - in a rounded frame: the whole of it would be too narrow to read at the card's height.
 $full = [System.Drawing.Image]::FromFile($shot)
-$cropH = [Math]::Min($full.Height, 612)   # just below the RAM graph
+$cropH = [Math]::Min($full.Height, 640)   # just below the RAM graph
 $img = New-Object System.Drawing.Bitmap($full.Width, $cropH)
 $cg = [System.Drawing.Graphics]::FromImage($img)
 $whole = New-Object System.Drawing.Rectangle(0, 0, $full.Width, $cropH)

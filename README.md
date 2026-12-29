@@ -17,7 +17,7 @@ fan speeds, <strong>batteries</strong> (the laptop's, and your wireless mouse, k
 <p><strong>⬇ <a href="https://github.com/Jimmy20/LoadView/releases/latest">Download the latest release</a></strong> &nbsp;·&nbsp; Windows 10/11 &nbsp;·&nbsp; free &amp; open-source</p>
 <h3>Highlights</h3>
 <ul>
-<li><strong>Everything at a glance</strong> — live CPU / GPU / RAM / disk / network graphs, plus <strong>session data-transfer totals</strong> (downloaded / uploaded), top-5 CPU &amp; RAM processes, and a clock, date &amp; weekday.</li>
+<li><strong>Everything at a glance</strong> — live CPU / GPU / RAM / disk / network graphs, plus <strong>session data-transfer totals</strong> (downloaded / uploaded), <strong>power in watts</strong>, the top apps by CPU, RAM, GPU, disk and network, and a clock, date &amp; weekday.</li>
 <li><strong>Temperature tiles</strong> — CPU, GPU and <strong>every disk that reports one</strong>, as labelled squares. <strong>Disk temperatures need no driver and no administrator</strong> (SATA drives included, read from SMART). Each kind of component has its own "too hot" threshold, because 70&nbsp;°C is an ordinary CPU and a worrying disk.</li>
 <li><strong>Fan speeds (RPM)</strong> — their own section on boards that expose them, next to a <strong>chipset temperature</strong>.</li>
 <li><strong>Batteries</strong> — the laptop's own with its <strong>charge rate, time left and wear</strong>, Bluetooth headphones, mice and keyboards, Xbox controllers, <strong>Logitech devices on their receivers</strong> and, experimentally, <strong>Razer, ASUS ROG, HyperX, Pulsar, VGN, Lamzu, Keychron and hundreds of other models</strong>, PlayStation and Switch controllers, earbuds (each bud and the case) and an Android phone. <strong>No G HUB, Synapse or iCUE needed</strong>, no administrator rights.</li>
@@ -35,7 +35,7 @@ fan speeds, <strong>batteries</strong> (the laptop's, and your wireless mouse, k
 </ul>
 </td>
 <td valign="top" width="260">
-<img src="docs/Screenshot.png" width="245" alt="LoadView overlay: clock, temperature tiles, fan speeds, battery tiles, CPU/GPU/RAM/disk/network graphs, top processes, drives and IP">
+<img src="docs/Screenshot.png" width="245" alt="LoadView overlay: clock, microphone and camera, temperature tiles, fan speeds, battery tiles, CPU/GPU/RAM/disk/network/power graphs, top apps, drives with SSD health, IP and connection quality">
 </td>
 </tr>
 </table>
@@ -141,8 +141,9 @@ key; see *Antivirus / Defender* below.)
 
 LoadView is a single **unsigned** exe, so Microsoft Defender's machine-learning heuristics may
 occasionally flag a freshly-downloaded build as a **false positive** — typically
-**`Trojan:Win32/Wacatac.B!ml`**, a *generic* ML "catch-all" for unknown, low-reputation
-executables. The `!ml` suffix means it's a heuristic guess, **not** a signature match, and the
+**`Trojan:Win32/Wacatac.B!ml`** or **`Trojan:Win32/Bearfoos.A!ml`**, *generic* ML "catch-alls" for
+unknown, low-reputation executables (4.2.0's `Bearfoos.A!ml` was submitted to Microsoft and cleared
+the day after release). The `!ml` suffix means it's a heuristic guess, **not** a signature match, and the
 Microsoft encyclopedia page for it is generic family boilerplate, not an analysis of this file.
 Because every new unsigned release starts with near-zero reputation, this can recur on new
 versions until reputation builds up (or the exe is signed).

@@ -68,31 +68,49 @@ internal static class Shot
             f.BackColor = Theme.WindowBack;
             f.ClientSize = new Size(W, 1400);
 
+            // In the default order (Settings.AllSections), on a desktop in a video call.
             List<Control> stack = new List<Control>();
             stack.Add(Clock());
+            stack.Add(Mic());
             stack.Add(Temps());
             stack.Add(Fans());
             stack.Add(BatteryTiles(Devices(), null, W));
-            stack.Add(Graph("CPU", "34%", Color.FromArgb(0x4F, 0x8C, 0xFF), Cpu()));
+            // The real clock beside the usage (4.2.0), as OverlayForm.CpuValue gives it.
+            GraphPanel cpu = (GraphPanel)Graph("CPU", "34%", Color.FromArgb(0x4F, 0x8C, 0xFF), Cpu());
+            cpu.ValueForms = new string[] { "34% \u00B7 " + CpuClock.Text(4210), "34%" };
+            stack.Add(cpu);
             // Folded to its one line with a pie (3.4.0): any graph or list can be.
             stack.Add(Folded((GraphPanel)Graph("GPU", "18%", Color.FromArgb(0x36, 0xC7, 0x9B), Gpu())));
             stack.Add(Graph("MEM", "21.4/31.7 GB (67%)", Color.FromArgb(0xB0, 0x7C, 0xFF), Mem()));
             stack.Add(Graph("DISK", "6%  R 1.2 / W 0.4 MB/s", Color.FromArgb(0x6F, 0xD0, 0x57), Disk()));
             stack.Add(Net());
+            stack.Add(Power());
             stack.Add(Totals());
-            // Three rows each, a choice under Drives & processes (5 by default).
-            stack.Add(MakeList("TOP CPU", ListValue.Percent, new string[] { "chrome", "Code", "explorer" },
+            // By app (4.2.0): the apps' own names, and in TOP RAM how many processes each line adds up -
+            // Microsoft Teams' nine being mostly msedgewebview2. Three rows each, a choice under Drives &
+            // processes (5 by default); TOP GPU and TOP DISK folded to their busiest app.
+            stack.Add(MakeList("TOP CPU", ListValue.Percent,
+                new string[] { "Google Chrome", "Visual Studio Code", "Microsoft Teams" },
                 new double[] { 9, 6, 3 }, null));
-            stack.Add(MakeList("TOP RAM", ListValue.Bytes, new string[] { "chrome", "Code", "firefox" },
-                new double[] { 3.7e9, 2.8e9, 1.6e9 }, null));
-            stack.Add(MakeList("TOP GPU", ListValue.Percent, new string[] { "Cyberpunk2077", "dwm", "chrome" },
-                new double[] { 14, 3, 1 }, null));
-            stack.Add(MakeList("TOP DISK", ListValue.Rate, new string[] { "MsMpEng", "OneDrive", "chrome" },
-                new double[] { 1.1e6, 240e3, 35e3 }, null));
-            stack.Add(MakeList("TOP NET", ListValue.Net, new string[] { "steam", "OneDrive", "chrome" },
+            ListPanel ram = MakeList("TOP RAM", ListValue.Bytes,
+                new string[] { "Google Chrome", "Windows", "Microsoft Teams" },
+                new double[] { 3.7e9, 2.9e9, 1.9e9 }, null);
+            ram.ShowCounts = true;
+            ram.Rows[0].Count = 23;
+            ram.Rows[1].Count = 112; ram.Rows[1].Aggregate = true;
+            ram.Rows[2].Count = 9;
+            stack.Add(ram);
+            stack.Add(FoldedList(MakeList("TOP GPU", ListValue.Percent,
+                new string[] { "Cyberpunk 2077", "Desktop Window Manager", "Google Chrome" },
+                new double[] { 14, 3, 1 }, null)));
+            stack.Add(FoldedList(MakeList("TOP DISK", ListValue.Rate,
+                new string[] { "Microsoft OneDrive", "Steam", "Google Chrome" },
+                new double[] { 1.1e6, 240e3, 35e3 }, null)));
+            stack.Add(MakeList("TOP NET", ListValue.Net, new string[] { "Steam", "Microsoft OneDrive", "Google Chrome" },
                 new double[] { 1.62e6, 205e3, 41e3 }, new double[] { 12e3, 190e3, 6e3 }));
             stack.Add(Drives());
             stack.Add(Ip());
+            stack.Add(Conn());
             stack.Add(Footer());
 
             int y = 0;
@@ -212,7 +230,100 @@ internal static class Shot
         return g;
     }
 
-    private static Control MakeList(string header, ListValue kind, string[] names, double[] values, double[] up)
+    private static Control FoldedList(ListPanel p)
+    {
+        p.Collapsible = true;
+        p.Collapsed = true;
+        p.Height = p.CollapsedHeight();
+        return p;
+    }
+
+    // The microphone and camera (4.2.0): one line with both badges for a video call, red while live.
+    private static Control Mic()
+    {
+        MicPanel p = new MicPanel();
+        p.Font = new Font("Segoe UI", 9f);
+        MicLine l = new MicLine();
+        l.Mic = true; l.Cam = true; l.Live = true;
+        l.Names = "Microsoft Teams";
+        p.Lines = new MicLine[] { l };
+        p.TextSize = 11f;
+        p.Width = W;
+        p.Height = p.ContentHeight();
+        return p;
+    }
+
+    // POWER (4.2.0): an Intel processor's and a graphics card's draw, and the running cost of the two
+    // (Settings -> Power), worded by the app's own PowerText.
+    private static Control Power()
+    {
+        Settings st = new Settings();
+        PowerFigures f = new PowerFigures();
+        f.CpuValid = true; f.CpuW = 28;
+        f.GpuValid = true; f.GpuW = 41;
+        f.Kind = PowerTotal.Parts;
+        f.TotalW = f.CpuW + f.GpuW;
+
+        GraphPanel g = new GraphPanel(false);
+        g.Title = "POWER";
+        g.Accent = st.PowerColor;
+        g.Percent = false;
+        g.MinScale = 10;
+        g.ValueForms = new string[] { PowerText.Header(f), PowerText.Short(f) };
+        g.ValueText = g.ValueForms[0];
+
+        st.PowerCostOn = true;
+        st.PowerPrice = 0.30;
+        st.PowerCurrency = "\u20AC";
+        System.Globalization.CultureInfo money = new System.Globalization.CultureInfo("en-IE");
+        g.SubText = PowerText.CostForms(f, 550, 13000, new DateTime(2026, 12, 21), st, money,
+            Lang.DayCulture(DayLanguage.App));
+
+        g.Height = 120;
+        g.Width = W;
+        double[] d = PowerData();
+        for (int i = 0; i < d.Length; i++) g.Add(d[i]);
+        return g;
+    }
+
+    // CONNECTION (4.2.0): the router and the internet pinged side by side, the link, today's outages.
+    private static Control Conn()
+    {
+        ConnPanel p = new ConnPanel();
+        p.Font = new Font("Segoe UI", 9f);
+        p.Header = "CONNECTION";
+        p.TextSize = 10f;
+        Pings(p.Router, "Router", 2.4, 1.2, 1);
+        Pings(p.Internet, "Internet", 13, 3, 2);
+        double top = 10;
+        for (int i = 0; i < p.Router.Count; i++) top = Math.Max(top, p.Router.Rtt[i]);
+        for (int i = 0; i < p.Internet.Count; i++) top = Math.Max(top, p.Internet.Rtt[i]);
+        // OverlayForm.NiceMs's steps (10, 20, 50, 100 ... ms), without touching the form's statics.
+        double nice = 10;
+        while (nice < top) nice *= nice.ToString(System.Globalization.CultureInfo.InvariantCulture).StartsWith("2") ? 2.5 : 2;
+        p.GraphTopMs = nice;
+        p.Link = string.Join(" \u00B7 ", new string[] { ConnEnv.WifiName(10, 5500), ConnEnv.Band(5500, 100, 10),
+            "\u221254 dBm", ConnEnv.Speed(1201000000L) });
+        p.Status = "No outages today";
+        p.StatusInk = Color.Empty;
+        p.Width = W;
+        p.Height = p.PreferredHeight();
+        return p;
+    }
+
+    private static void Pings(ConnRow row, string label, double baseMs, double spread, int seed)
+    {
+        row.Shown = true;
+        row.Label = label;
+        Random r = new Random(seed);
+        row.Count = row.Rtt.Length;
+        for (int i = 0; i < row.Count; i++) row.Rtt[i] = baseMs + r.NextDouble() * spread + (i == 41 ? 9 : 0);
+        row.Value = ConnText.Ms(row.Rtt[row.Count - 1]);
+        row.Jitter = "\u00B1" + Math.Round(spread / 2 + 0.5).ToString("0");
+        row.Loss = "0%";
+    }
+
+    private static ListPanel MakeList(string header, ListValue kind, string[] names, double[] values, double[] up)
     {
         ListPanel p = new ListPanel();
         p.Header = header;
@@ -254,6 +365,9 @@ internal static class Shot
         p.DriveRowPx = 50;
         p.LabelSize = 9f;
         p.Drives = new DriveLine[] { D("C:", 412, 931), D("D:", 690, 1863) };
+        // SSD health (4.2.0) with Drive health set to Always, worded by DiskHealth itself; dim, as all is well.
+        p.Health = new DiskHealthLine[] { DiskHealth.Line(H("C:", 3, 18.4e12, 2310), 0),
+                                          DiskHealth.Line(H("D:", 11, 61.2e12, 9870), 0) };
         p.Width = W;
         p.Height = p.ContentHeight(p.Drives.Length) + 8;
         return p;
@@ -378,6 +492,32 @@ internal static class Shot
         SensorReading s = new SensorReading();
         s.Id = id; s.Label = label; s.Kind = k; s.Value = v;
         return s;
+    }
+
+    private static DiskHealthReading H(string label, int wear, double written, long hours)
+    {
+        DiskHealthReading r = new DiskHealthReading();
+        r.Id = "disk:demo-" + label; r.Label = label; r.Model = "NVMe SSD"; r.Nvme = true;
+        r.Critical = 0; r.Spare = 100; r.SpareMin = 10; r.Wear = wear; r.Written = written;
+        r.Hours = hours; r.Errors = 0; r.UnsafeShutdowns = 14;
+        return r;
+    }
+
+    private static double[] PowerData()
+    {
+        double[] d = new double[60];
+        Random r = new Random(9);
+        double v = 48;
+        for (int i = 0; i < d.Length; i++)
+        {
+            v += r.Next(-6, 7);
+            if (i >= 30 && i < 38) v = 95 + r.Next(0, 18);
+            if (i == 38) v = 60;
+            if (v < 38) v = 38;
+            d[i] = v;
+        }
+        d[d.Length - 1] = 69;
+        return d;
     }
 
     private static DriveLine D(string label, double used, double total)

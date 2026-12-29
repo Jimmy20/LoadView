@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LoadView — free Windows system monitor overlay and taskbar meter</title>
-<meta name="description" content="Free, portable Windows system monitor: live CPU, GPU, RAM, disk and network graphs, temperatures, batteries, top processes (including network), a taskbar meter and docking to any screen edge. Single exe, no install, no telemetry.">
+<meta name="description" content="Free, portable Windows system monitor: live CPU, GPU, RAM, disk and network graphs, power in watts, temperatures, SSD health, batteries of wireless gear, the top apps by CPU, RAM and network, notifications and a taskbar meter. Single exe, no install, no telemetry.">
 <link rel="canonical" href="https://jimmy20.github.io/LoadView/">
 <link rel="icon" type="image/png" href="icon-256.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jimmy20.github.io/LoadView/">
 <meta property="og:title" content="LoadView — Windows system monitor overlay and taskbar meter">
-<meta property="og:description" content="Task Manager's performance graphs, pinned to your screen or right in your taskbar. CPU/GPU/RAM/disk/network, temperatures, top processes and the batteries of your wireless mouse, headset and controller, in a single portable exe.">
+<meta property="og:description" content="Task Manager's performance graphs, pinned to your screen or right in your taskbar. CPU/GPU/RAM/disk/network, power in watts, temperatures, SSD health, which apps really use your RAM and network, notifications and the batteries of your wireless mouse, headset and controller, in a single portable exe.">
 <meta property="og:image" content="https://raw.githubusercontent.com/Jimmy20/LoadView/main/docs/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -28,7 +28,7 @@
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "description": "Free, portable Windows system monitor: an always-on-top overlay or a taskbar meter with live CPU, GPU, RAM, disk and network graphs, temperatures, top processes and the batteries of wireless mice, keyboards, headsets, controllers and phones."
+  "description": "Free, portable Windows system monitor: an always-on-top overlay or a taskbar meter with live CPU, GPU, RAM, disk and network graphs, power draw in watts, temperatures, SSD health, connection quality, the top apps by CPU, RAM, GPU, disk and network, notifications and the batteries of wireless mice, keyboards, headsets, controllers and phones."
 }
 </script>
 <style>
@@ -83,9 +83,9 @@
       <h1>LoadView</h1>
       <p class="tag">Task Manager's performance graphs, pinned to your screen &mdash; or right in your taskbar.</p>
       <p>A lightweight Windows system monitor: live <strong>CPU, GPU, RAM, disk and network</strong> graphs,
-      temperatures and fan speeds, the <strong>top processes by CPU, RAM, GPU, disk and network</strong>,
-      the <strong>batteries of your wireless mouse, keyboard, headset and controller</strong>, drives, your IP
-      and a clock. Keep it as an always-on-top overlay, dock it to any edge of the screen,
+      <strong>power in watts</strong>, temperatures and fan speeds, the <strong>top apps by CPU, RAM, GPU, disk
+      and network</strong>, the <strong>batteries of your wireless mouse, keyboard, headset and
+      controller</strong>, drives with their <strong>SSD health</strong>, your IP and a clock. Keep it as an always-on-top overlay, dock it to any edge of the screen,
       or put a compact <strong>meter into the taskbar</strong>. One portable <code>.exe</code>: no install,
       no dependencies, no telemetry.</p>
       <div class="badges">
@@ -97,20 +97,27 @@
       </div>
       <p><a class="btn" href="https://github.com/Jimmy20/LoadView/releases/latest">&#x2B07; Download LoadView</a><a class="btn ghost" href="https://github.com/Jimmy20/LoadView">Source on GitHub</a></p>
       <p class="meta">A tiny, portable alternative to Rainmeter skins, Sidebar Diagnostics, XMeters and heavyweight
-      monitoring suites. English, Czech, Spanish, German, French and Italian.</p>
+      monitoring suites. English, Czech, Spanish, German, French and Italian.
+      <a href="https://github.com/Jimmy20/LoadView/releases/latest">What's new in 4.2 &rarr;</a></p>
       <ul class="hl">
         <li><strong>Live graphs</strong> of CPU, GPU, RAM, disk and network, with data totals</li>
-        <li><strong>Top processes</strong> by CPU, RAM, GPU, disk &mdash; and network</li>
+        <li><strong>Power in watts</strong>, the CPU's real clock and a badge when it is
+          throttled<span class="new">NEW</span></li>
+        <li><strong>Top apps, not processes</strong>: <em>Microsoft Teams</em> instead of a dozen
+          msedgewebview2 &mdash; by CPU, RAM, GPU, disk and network<span class="new">NEW</span></li>
+        <li><strong>Notifications</strong> when a battery runs low, something overheats, a drive fills up or
+          the connection drops<span class="new">NEW</span></li>
+        <li><strong>SSD health</strong>, and <strong>connection quality</strong>: is the outage yours or your
+          provider's?<span class="new">NEW</span></li>
         <li><strong>A taskbar meter that works on Windows 11</strong>: pies or text beside the clock</li>
         <li><strong>Batteries</strong> of wireless mice, keyboards, headsets, controllers and phones,
-          without the makers' apps<span class="new">NEW</span></li>
+          without the makers' apps</li>
         <li><strong>Temperatures</strong> of the CPU, GPU and every disk, and fan speeds</li>
         <li><strong>Dock to any edge</strong>, or a band of graphs right above the taskbar</li>
-        <li><strong>Update now</strong>: new versions in one click, checked against GitHub's SHA-256</li>
       </ul>
     </div>
     <div class="shot">
-      <img src="Screenshot.png" alt="The LoadView overlay: clock, temperature and fan tiles, battery tiles for a wireless mouse, headset, keyboard, controller and phone, CPU, GPU, RAM, disk and network graphs (GPU folded to one line with a pie), data totals, top processes by CPU, RAM, GPU, disk and network, drives, IP and date">
+      <img src="Screenshot.png" alt="The LoadView overlay: clock, a microphone and camera line for Microsoft Teams in a call, temperature and fan tiles, battery tiles for a wireless mouse, headset, keyboard, controller and phone, CPU graph with the real clock, GPU folded to one line with a pie, RAM, disk and network graphs, a power graph with CPU and GPU watts and the running cost, data totals, top apps by CPU, RAM, GPU, disk and network (Microsoft Teams adding up 9 processes), drives with SSD health, IP, connection quality and date">
     </div>
   </div>
 
@@ -177,21 +184,22 @@
       <div class="card"><h3>Live graphs</h3><p>CPU, GPU, RAM, disk and network, with <strong>session download
         and upload totals</strong>. Per-graph colour, scale and a red alert threshold; MB/s or Mbps. Fold any
         graph to a single line with a small pie of its value.</p></div>
-      <div class="card"><h3>Top processes</h3><p>The busiest programs by <strong>CPU, RAM, GPU and disk</strong>,
+      <div class="card"><h3>Top apps<span class="new">NEW</span></h3><p>The busiest programs by <strong>CPU, RAM, GPU and disk</strong>,
         with no administrator rights &mdash; counted <strong>by app</strong>, helpers included (<em>Microsoft
         Teams</em>, not msedgewebview2), and whether the RAM is enough &mdash; and, optionally, <strong>TOP NET</strong>: which programs use the network, the way
         Resource Monitor shows it. One to fifteen rows each.</p></div>
-      <div class="card"><h3>Power and the real clock</h3><p>The processor's and graphics card's draw in
-        <strong>watts</strong> (on battery, the whole laptop's), the CPU's <strong>real clock</strong> and a
+      <div class="card"><h3>Power and the real clock<span class="new">NEW</span></h3><p>The processor's (Intel) and
+        the graphics card's draw in <strong>watts</strong> (on battery, the whole laptop's), the CPU's
+        <strong>real clock</strong> and a
         badge when it is <strong>throttled</strong>; optionally what the PC costs to run per hour, day and
         month.</p></div>
-      <div class="card"><h3>Notifications</h3><p>A Windows notification when a device's battery runs low,
+      <div class="card"><h3>Notifications<span class="new">NEW</span></h3><p>A Windows notification when a device's battery runs low,
         something stays too hot, the CPU is throttled, a drive is almost full or reports a problem, or the
         connection drops. Each rule has its own switch.</p></div>
-      <div class="card"><h3>Connection quality</h3><p>Optional. Ping, jitter and loss to your router and to
+      <div class="card"><h3>Connection quality<span class="new">NEW</span></h3><p>Optional. Ping, jitter and loss to your router and to
         the internet, and whether an outage is <strong>yours or your provider's</strong>, with a log of
         outages.</p></div>
-      <div class="card"><h3>Microphone and camera</h3><p>Optional. Shows which apps use the microphone or the
+      <div class="card"><h3>Microphone and camera<span class="new">NEW</span></h3><p>Optional. Shows which apps use the microphone or the
         camera, only while one does, and whether the microphone is muted.</p></div>
       <div class="card"><h3>Temperatures and fans</h3><p>CPU, GPU and <strong>every disk that reports one</strong>
         as tiles &mdash; disk temperatures need no driver and no administrator. Fan speeds and chipset sensors
@@ -203,7 +211,7 @@
       <div class="card"><h3>Accurate CPU temperature</h3><p>Optional. One administrator prompt (again after
         each update), otherwise silent on every launch &mdash; also with <strong>Memory Integrity on</strong> and for accounts that are not
         administrators.</p></div>
-      <div class="card"><h3>Drives and IP</h3><p>Usage bars with free space, <strong>mapped network drives
+      <div class="card"><h3>Drives, SSD health and IP<span class="new">NEW</span></h3><p>Usage bars with free space, <strong>mapped network drives
         included</strong>, <strong>SSD health</strong> (wear and warnings) without administrator rights, your
         LAN and public IP, optionally with its country and flag.</p></div>
       <div class="card"><h3>Make it yours</h3><p>Reorder or hide any section, dark, light or system theme,
@@ -247,6 +255,19 @@
     <p>Yes, as tiles. Disk temperatures (NVMe and SATA) need <strong>no driver and no administrator</strong>;
     the GPU's comes from its driver (NVIDIA, AMD, Intel). An accurate CPU temperature is optional: one
     administrator prompt (and one after each update), otherwise it starts silently with LoadView.</p>
+    <h3>Which app are all those msedgewebview2 processes?</h3>
+    <p>Teams, Outlook, OneDrive and many other apps draw their windows with Microsoft Edge WebView2, and every
+    one of their helper processes is called <code>msedgewebview2.exe</code>. LoadView counts each app together
+    with its helpers, under the app's own name, in every top list: <strong>Microsoft Teams</strong>, not
+    msedgewebview2. TOP RAM counts memory the way Task Manager does and says whether your RAM is enough.</p>
+    <h3>How do I know whether my CPU is throttling?</h3>
+    <p>LoadView's CPU graph shows the <strong>real clock</strong>, the speed the cores actually run at, and a
+    <strong>&ldquo;limited&rdquo; badge</strong> while the CPU is held back: orange for heat or a power limit,
+    grey for the energy saver or the battery. A notification can tell you as well.</p>
+    <h3>Is my internet down, or is it my provider?</h3>
+    <p>Switch on the <strong>Connection</strong> section: LoadView pings your router and one internet address
+    and says whether an outage is <strong>on your side or your provider's</strong>, with a log of outages.
+    It sends about 2&nbsp;MB of pings a day.</p>
     <h3>Does it need installing or administrator rights?</h3>
     <p>No. It is one portable <code>LoadView.exe</code> that runs as you. Only two optional extras &mdash; the
     accurate CPU temperature and per-program network use &mdash; need a small helper, set up with your
