@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace LoadView
@@ -1065,10 +1066,18 @@ namespace LoadView
             Tip(again, "Starts the helper once more. If it needs its setup again, LoadView offers it once Settings closes.");
             again.Click += delegate
             {
+                HelperLink.SetupWaits = false;
                 HelperLink.RequestTryAgain();
                 again.Enabled = false;
                 note.ForeColor = Dim;
-                note.Text = Lang.T("Starting the helper again…");
+                // Its setup cannot run with Settings open: said, rather than "starting" with nothing happening.
+                if (HelperLink.SetupWaits)
+                {
+                    note.Text = Lang.T("The helper needs its setup again: it is offered as soon as Settings closes - click OK.");
+                    note.ForeColor = Ink;
+                    if (_ok != null) _ok.Focus();
+                }
+                else note.Text = Lang.T("Starting the helper again…");
             };
             _panel.Controls.Add(again);
             _y += 40;
@@ -2017,15 +2026,13 @@ namespace LoadView
         {
             CommitToWorking();
             string seen = "", pending = "";
-            string path = Path.Combine(folder, SettingsFile.FileName);
-            bool there = false;
-            try { there = File.Exists(path); } catch (Exception) { }
-            if (there)
+            SyncStart start = SyncStart.None;
+            string text = FolderFile(folder);
+            if (text != null)
             {
                 string why, saved;
                 Dictionary<string, string> kv;
-                string text = SettingsFile.Read(path, out why);
-                if (text != null && SettingsFile.TryParse(text, true, out kv, out saved, out why))
+                if (SettingsFile.TryParse(text, true, out kv, out saved, out why))
                 {
                     // A question Yes and No answer, in whatever language Windows words its buttons.
                     DialogResult r = MessageBox.Show(this, Lang.F("This folder already has LoadView's settings, saved {0}. "
@@ -2040,22 +2047,48 @@ namespace LoadView
                         m.SyncFolder = folder;
                         m.SyncSeen = saved;
                         m.SyncPending = "";
-                        m.SyncReset = true;
+                        m.SyncStart = SyncStart.Folder;
+                        m.SyncBase = SettingsFile.Normal(m);   // a change after this, before OK, is this PC's own
                         // Not from inside the handler of a control the rebuild disposes.
                         BeginInvoke(new MethodInvoker(delegate { TakeIn(m); }));
                         return true;
                     }
                     pending = SyncRules.Now();
+                    start = SyncStart.Mine;
                 }
             }
             _syncPath = folder;
             _working.SyncFolder = folder;
             _working.SyncSeen = seen;
             _working.SyncPending = pending;
-            _working.SyncReset = true;
+            _working.SyncStart = start;
+            _working.SyncBase = null;
             if (_syncBox != null) _syncBox.Text = folder;
             SetSyncTick(true);
             return true;
+        }
+
+        // The sync file's text in that folder, or null when there is none - or it cannot be told within a few
+        // seconds (a network folder that is away): read on a worker, so the dialog - and the overlay, on the
+        // same thread - waits that long at most.
+        private static string FolderFile(string folder)
+        {
+            string text = null;
+            ManualResetEvent done = new ManualResetEvent(false);
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    string path = Path.Combine(folder, SettingsFile.FileName);
+                    string why;
+                    if (File.Exists(path)) text = SettingsFile.Read(path, out why);
+                }
+                catch (Exception) { }
+                finally { try { done.Set(); } catch (ObjectDisposedException) { } }
+            });
+            bool inTime = done.WaitOne(3000);
+            if (inTime) done.Close();   // else the worker sets it later; left to the finalizer
+            return inTime ? text : null;
         }
 
         // A stamp for people: local time, in the Windows regional format.
@@ -2131,6 +2164,12 @@ namespace LoadView
         {
             if (IsDisposed) return;
             bool asked = _working.NetworkAsked;   // answered on this PC
+            if (s.SyncStart == SyncStart.None)
+            {
+                // A folder chosen earlier in this dialog stays chosen, as it was (an import does not undo it).
+                s.SyncStart = _working.SyncStart;
+                s.SyncBase = _working.SyncBase;
+            }
             _working = s;
             _working.NetworkAsked = asked;
             if (_preview != null) _preview(_working.Clone());
@@ -2293,7 +2332,8 @@ namespace LoadView
                 _working.SyncFolder = was.SyncFolder;
                 _working.SyncSeen = was.SyncSeen;
                 _working.SyncPending = was.SyncPending;
-                _working.SyncReset = was.SyncReset;
+                _working.SyncStart = was.SyncStart;
+                _working.SyncBase = was.SyncBase;
                 // The preview first: the overlay applies a new language itself, menus and all (see TakeIn).
                 if (_preview != null) _preview(_working.Clone());
                 Lang.Apply(_working.Language);

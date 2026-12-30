@@ -244,6 +244,9 @@ namespace LoadView
         public static event EventHandler Changed;
         // Try again was pressed in the dialog: the overlay acts on it.
         public static event EventHandler TryAgainRequested;
+        // Set by the overlay as it acts on Try again: the helper needs its setup, which waits for Settings to
+        // close (a setup's prompts do not go up over the open dialog) - so the dialog says to click OK.
+        public static bool SetupWaits { get; internal set; }
 
         public static void Publish(HelperTrouble t, string detail)
         {

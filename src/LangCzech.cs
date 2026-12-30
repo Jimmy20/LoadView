@@ -562,6 +562,7 @@ namespace LoadView
             d["The helper could not start - probably blocked by your antivirus."] = "Pomocník se nespustil – nejspíš ho blokuje antivirus.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Pomocník počítá jen bajty, které který program odešle a přijme: žádné adresy, žádný obsah. Vypnutím se zastaví.";
             d["The helper is not running."] = "Pomocník neběží.";
+            d["The helper needs its setup again: it is offered as soon as Settings closes - click OK."] = "Pomocník potřebuje znovu nastavit: LoadView to nabídne, jakmile zavřete Nastavení – klikněte na OK.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Pomocník jen počítá bajty, které který program odešle a přijme: žádné adresy, žádný obsah a nic se nikam neodesílá.";
             d["The internet connection is back after {0}."] = "Připojení k internetu je zpět po {0}.";
             d["The internet does not answer for this long - with where it fails: at home or at the provider. When it is back, that is told too, with how long it was down."] = "Internet takto dlouho neodpovídá – s tím, kde je chyba: doma, nebo u poskytovatele. Když se připojení vrátí, ohlásí se i to, s délkou výpadku.";

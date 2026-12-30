@@ -2035,6 +2035,12 @@ T = {
   "Die Datei konnte nicht gelesen werden.",
   "Impossible de lire le fichier.",
   "Impossibile leggere il file."),
+"The helper needs its setup again: it is offered as soon as Settings closes - click OK.": (
+  "Pomocník potřebuje znovu nastavit: LoadView to nabídne, jakmile zavřete Nastavení – klikněte na OK.",
+  "El asistente necesita configurarse de nuevo: LoadView lo ofrecerá en cuanto cierres Configuración; haz clic en OK.",
+  "Der Helfer muss neu eingerichtet werden: LoadView bietet das an, sobald die Einstellungen geschlossen sind – klicken Sie auf OK.",
+  "L'assistant doit être reconfiguré : LoadView le proposera dès la fermeture des Paramètres – cliquez sur OK.",
+  "L'assistente deve essere riconfigurato: LoadView lo proporrà appena chiudi le Impostazioni – fai clic su OK."),
 }
 
 # Deliberately the same in every language.

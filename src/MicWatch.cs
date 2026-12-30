@@ -1680,11 +1680,17 @@ namespace LoadView
                             if (s.GetState(out state) != 0) continue;
                             if (state == CoreAudio.AudioSessionStateExpired && inst != null)
                             {
-                                // Its program has ended: let go of it, so that holding it does not keep it
-                                // listed - nor a session of every program that ever used the microphone.
-                                WatchedSession w;
-                                if (ep.Watched.TryGetValue(inst, out w)) { w.Release(); ep.Watched.Remove(inst); }
-                                ep.Expired.Add(inst);
+                                // No streams left. While its program runs (a call over, Teams still open) it
+                                // stays watched: the next call may bring it back. Once the program has ended it
+                                // is let go, so that holding it does not keep it listed - nor a session of
+                                // every program that ever used the microphone.
+                                int epid;
+                                if (s.GetProcessId(out epid) >= 0 && epid > 0 && !Runs(epid))
+                                {
+                                    WatchedSession w;
+                                    if (ep.Watched.TryGetValue(inst, out w)) { w.Release(); ep.Watched.Remove(inst); }
+                                    ep.Expired.Add(inst);
+                                }
                                 continue;
                             }
                             if (state != CoreAudio.AudioSessionStateActive) continue;
@@ -1709,6 +1715,19 @@ namespace LoadView
                     }
                 ep.EventsOk = watchedAll;
                 return pids;
+            }
+
+            // Whether a process still runs - given the benefit of the doubt when it cannot be looked into.
+            private static bool Runs(int pid)
+            {
+                IntPtr h = CoreAudio.OpenProcess(CoreAudio.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+                if (h == IntPtr.Zero) return Marshal.GetLastWin32Error() != 87;   // ERROR_INVALID_PARAMETER: no such process
+                try
+                {
+                    int code;
+                    return !CoreAudio.GetExitCodeProcess(h, out code) || code == CoreAudio.STILL_ACTIVE;
+                }
+                finally { CoreAudio.CloseHandle(h); }
             }
 
             // The session's instance ID: one per program's use of the device, unlike the session ID.
@@ -1780,7 +1799,7 @@ namespace LoadView
                 public readonly Dictionary<string, WatchedSession> Watched =
                     new Dictionary<string, WatchedSession>(StringComparer.Ordinal);   // by instance ID
                 public bool EventsOk;          // every session it has, and new ones, tell of their changes
-                public readonly HashSet<string> Expired = new HashSet<string>(StringComparer.Ordinal);   // not watched again
+                public readonly HashSet<string> Expired = new HashSet<string>(StringComparer.Ordinal);   // their programs ended: not watched again
                 public bool InUse;
                 private volatile int _muted = -1;   // written by the audio engine's callback too
 
@@ -1942,7 +1961,8 @@ namespace LoadView
         public const int CLSCTX_ALL = 0x17;   // CLSCTX_INPROC_SERVER | INPROC_HANDLER | LOCAL_SERVER | REMOTE_SERVER
         public const int STGM_READ = 0;
         public const int AudioSessionStateActive = 1;
-        public const int AudioSessionStateExpired = 2;   // audiosessiontypes.h: no streams left (its program has ended)
+        public const int AudioSessionStateExpired = 2;   // audiosessiontypes.h: no streams left (for now)
+        public const int STILL_ACTIVE = 259;
         public const ushort VT_LPWSTR = 31;
         public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         public const uint SYNCHRONIZE = 0x00100000;
@@ -1996,6 +2016,8 @@ namespace LoadView
         public static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
         [DllImport("kernel32.dll")]
         public static extern bool CloseHandle(IntPtr h);
+        [DllImport("kernel32.dll")]
+        public static extern bool GetExitCodeProcess(IntPtr process, out int exitCode);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, EntryPoint = "QueryFullProcessImageNameW")]
         public static extern bool QueryFullProcessImageName(IntPtr process, int flags, StringBuilder name, ref int size);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]

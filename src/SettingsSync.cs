@@ -117,7 +117,14 @@ namespace LoadView
         {
             return string.Join("\n", s.PortableLines().ToArray());
         }
+
+        // ... as read back - what another PC would make of it - so a value written in a form of its own
+        // compares equal to the same value read from the file.
+        public static string Normal(Settings s) { return Portable(Settings.Merge(s, null)); }
     }
+
+    // Whose settings go on when Settings has just chosen the sync folder (see Settings.SyncStart).
+    internal enum SyncStart { None, Folder, Mine }
 
     // What one look at the sync folder leads to.
     internal enum SyncStep
@@ -176,6 +183,7 @@ namespace LoadView
         public Dictionary<string, string> Settings;
         public string Saved;
         internal int Generation;   // which folder, which start of syncing (see SettingsSync.Took)
+        internal string Pending;   // this PC's pending change when it was offered
     }
 
     // The sync folder (Settings > Advanced > Keep in sync through a folder): the portable part of the
@@ -187,32 +195,36 @@ namespace LoadView
     // which a network or cloud drive may not support) and, as a backstop, once a minute: then only its size
     // and time are asked, and it is read only when they changed. A folder that is not there (a cloud drive
     // not mounted yet, a NAS asleep) is waited for, never taken as empty; so is a file that is missing for a
-    // moment, or cannot be read.
+    // while, or cannot be read.
     //
-    // The overlay owns the settings: this tells it what to take in (Take) and what to remember (State),
-    // both on a worker thread, and is told of every save (Update, Differs, Took) on the UI thread. The
-    // folder is only ever touched on the worker - the watcher too - as a network path can keep a call
-    // waiting for long; the lock is never held while it is.
+    // How far the folder has got - Seen and Pending - is this class's alone: it is told of every save
+    // (Update), tells a change of this PC's own from one taken in, and hands the overlay what to take in
+    // (Take, which the overlay confirms with Took) and when to save Seen and Pending for the next start
+    // (State) - both on a worker thread. The folder is only ever touched on the worker, the watcher too,
+    // as a network path can keep a call waiting for long; the lock is never held while it is.
     internal sealed class SettingsSync : IDisposable
     {
         private const int CheckMs = 60000;      // the backstop
         private const int WaitMs = 30000;       // the folder not there, the file missing, unreadable or being written
         private const int SettleMs = 2000;      // after Windows says the file changed: the cloud drive writes in steps
         private const int StuckSec = 120;       // an incomplete file this long unchanged is a write cut off
-        private const int MissingSec = 90;      // a file missing this long is not merely on its way
+        private const int FirstMissingSec = 90; // no file yet in a folder never synced: this long, it is not on its way
+        private const int MissingSec = 600;     // a file that was there and is gone: a cloud drive re-syncing takes longer
+
+        private static readonly System.Diagnostics.Stopwatch Mono = System.Diagnostics.Stopwatch.StartNew();
 
         private readonly object _gate = new object();
         private bool _on;
         private string _folder = "";
         private int _gen;                        // a new one for each folder, and each time syncing starts afresh
         private Settings _local;                 // this PC's settings as last saved (a copy)
-        private string _localText;               // their portable part, as read back
+        private string _localText;               // their portable part, as read back (SettingsFile.Normal)
         private string _fileText;                // what the file holds, likewise; null: not known
         private string _seen = "", _pending = "";
-        private string _wrotePending = "";       // the change of this PC's own last written (see Update)
+        private bool _forceWrite;                // Settings chose this PC's settings for the folder
         private bool _running, _again, _disposed, _force;
         private Timer _timer;
-        private DateTime _due = DateTime.MinValue;
+        private long _dueMs = -1;                // when the timer is due (Mono), -1: not set
         private FileSystemWatcher _watcher;
         private string _watched;                 // the folder _watcher is on
         private bool _watcherBroken;
@@ -229,55 +241,57 @@ namespace LoadView
 
         // Another PC's settings to take in (see OverlayForm.TakeSynced); on a worker thread.
         public event Action<SyncTake> Take;
-        // Seen and Pending to remember in settings.ini; on a worker thread.
-        public event Action<string, string> State;
+        // Seen or Pending changed, to be saved for the next start; on a worker thread.
+        public event EventHandler State;
 
         public SettingsSync()
         {
-            _timer = new Timer(delegate { Request(false); }, null, Timeout.Infinite, Timeout.Infinite);
+            _timer = new Timer(delegate
+            {
+                lock (_gate) _dueMs = -1;
+                Request(false);
+            }, null, Timeout.Infinite, Timeout.Infinite);
         }
 
         public bool On { get { lock (_gate) return _on; } }
-
-        // The portable part as read back - what another PC would make of it - so a value written in a
-        // form of its own compares equal to the same value read from the file.
-        private static string Normal(Settings s) { return SettingsFile.Portable(Settings.Merge(s, null)); }
+        public string Seen { get { lock (_gate) return _seen; } }
+        public string Pending { get { lock (_gate) return _pending; } }
 
         // The settings as saved (a copy, UI thread): at start, and after every save. A different folder,
-        // sync switched on, or a folder chosen again in Settings (SyncReset) starts afresh; a change of the
-        // portable part goes to the folder.
+        // sync switched on, or a folder chosen in Settings (SyncStart) starts afresh, from the Seen and
+        // Pending these carry; otherwise a change of the portable part that is not what the file holds is a
+        // change of this PC's own, to go to the folder.
         public void Update(Settings s)
         {
             if (s == null) return;
             bool look, stop, onNow;
-            string text = Normal(s);
+            string text = SettingsFile.Normal(s);
             lock (_gate)
             {
                 if (_disposed) return;
                 string folder = (s.SyncFolder ?? "").Trim();
                 bool on = s.SyncOn && folder.Length > 0;
-                bool fresh = on != _on || s.SyncReset || !string.Equals(folder, _folder, StringComparison.OrdinalIgnoreCase);
-                _on = on;
-                _folder = folder;
-                _local = s.Clone();
-                _localText = text;
-                string seen = s.SyncSeen ?? "", pending = s.SyncPending ?? "";
+                bool fresh = on != _on || s.SyncStart != SyncStart.None
+                    || !string.Equals(folder, _folder, StringComparison.OrdinalIgnoreCase);
                 if (fresh)
                 {
                     _gen++;
-                    _seen = seen;
-                    _pending = pending;
-                    _wrotePending = "";
+                    _seen = s.SyncSeen ?? "";
+                    _pending = s.SyncPending ?? "";
                     _fileText = null;
+                    _forceWrite = s.SyncStart == SyncStart.Mine;
+                    if (_forceWrite && _pending.Length == 0) _pending = SyncRules.Now();
+                    // The folder's settings were taken in, and changed in the same dialog after that.
+                    if (s.SyncStart == SyncStart.Folder && s.SyncBase != null && text != s.SyncBase) _pending = SyncRules.Now();
                 }
-                else
-                {
-                    // What the overlay has may be a step behind what this has done meanwhile (State is
-                    // handed over to its thread): a later sync is taken, and a pending change unless it is
-                    // the one written already.
-                    if (SyncRules.Later(seen, _seen)) _seen = seen;
-                    if (pending.Length > 0 && pending != _wrotePending) _pending = pending;
-                }
+                else if (on && _localText != null && text != _localText && text != _fileText)
+                    _pending = SyncRules.Now();
+                _on = on;
+                _folder = folder;
+                _local = s.Clone();
+                _local.SyncStart = SyncStart.None;
+                _local.SyncBase = null;
+                _localText = text;
                 look = on && (fresh || _fileText == null || _localText != _fileText || _pending.Length > 0);
                 stop = !on && _watcher != null;
                 onNow = on;
@@ -286,47 +300,44 @@ namespace LoadView
             else if (onNow) Schedule(CheckMs);
         }
 
-        // Whether these settings, about to be saved, are a change of this PC's own that the folder has not
-        // had: their portable part is not what it was at the last save, nor what the file holds (UI thread).
-        public bool Differs(Settings s)
-        {
-            if (s == null) return false;
-            string text = Normal(s);
-            lock (_gate)
-            {
-                if (!_on) return false;
-                if (_localText != null && text == _localText) return false;
-                return _fileText == null || text != _fileText;
-            }
-        }
-
         // The overlay takes in another PC's settings (UI thread, before saving them): the file holds these
-        // now. False - not to be taken - when syncing has started afresh since (another folder, say).
+        // now, and nothing of this PC's own is pending. False - not to be taken, and looked at again - when
+        // syncing has started afresh since (another folder), or a change of this PC's own came in after the
+        // look that offered them: whose change wins is decided again, with it.
         public bool Took(SyncTake t, Settings merged)
         {
             if (t == null || merged == null) return false;
-            string text = Normal(merged);
+            string text = SettingsFile.Normal(merged);
+            bool ok;
             lock (_gate)
             {
-                if (_disposed || !_on || t.Generation != _gen) return false;
-                _fileText = text;
-                return true;
+                ok = !_disposed && _on && t.Generation == _gen && _pending == (t.Pending ?? "");
+                if (ok)
+                {
+                    _fileText = text;
+                    _seen = t.Saved ?? "";
+                    _pending = "";
+                }
             }
+            if (!ok) Request(true);
+            return ok;
         }
 
         // A look soon, the file read whatever its size and time (after Settings closes, say).
         public void LookSoon() { Request(true); }
 
-        // The timer set for ms from now - unless a look is due sooner already.
+        // The timer set for ms from now - unless a look is due sooner already. On a clock of its own, which
+        // the wall clock being set does not move.
         private void Schedule(int ms)
         {
+            ms = Math.Max(0, ms);
             lock (_gate)
             {
                 if (_disposed || _timer == null) return;
-                DateTime now = DateTime.UtcNow, at = now.AddMilliseconds(Math.Max(0, ms));
-                if (_due > now && _due <= at) return;
-                _due = at;
-                try { _timer.Change(Math.Max(0, ms), Timeout.Infinite); }
+                long now = Mono.ElapsedMilliseconds, at = now + ms;
+                if (_dueMs >= now && _dueMs <= at) return;
+                _dueMs = at;
+                try { _timer.Change(ms, Timeout.Infinite); }
                 catch (ObjectDisposedException) { }
             }
         }
@@ -371,10 +382,10 @@ namespace LoadView
             }
         }
 
-        // One look: returns when to look again (ms).
+        // One look: returns when to look again (ms; 0: not at all).
         private int Look()
         {
-            bool on, force;
+            bool on, force, forceWrite;
             string folder, seen, pending, localText, fileText;
             Settings local;
             int gen;
@@ -388,6 +399,7 @@ namespace LoadView
                 seen = _seen;
                 pending = _pending;
                 force = _force;
+                forceWrite = _forceWrite;
                 gen = _gen;
                 _force = false;
             }
@@ -430,7 +442,7 @@ namespace LoadView
             if (!fileThere)
             {
                 if (_missingSince == DateTime.MinValue) _missingSince = now;
-                missingLong = (now - _missingSince).TotalSeconds >= MissingSec;
+                missingLong = (now - _missingSince).TotalSeconds >= (seen.Length == 0 ? FirstMissingSec : MissingSec);
                 _incompleteSince = DateTime.MinValue;
             }
             else
@@ -442,7 +454,7 @@ namespace LoadView
                 if (readable)
                 {
                     whole = SettingsFile.TryParse(text, true, out kv, out saved, out why);
-                    if (whole) same = Normal(Settings.Merge(local, kv)) == localText;
+                    if (whole) same = SettingsFile.Normal(Settings.Merge(local, kv)) == localText;
                 }
                 if (!readable || whole) _incompleteSince = DateTime.MinValue;
                 else
@@ -455,7 +467,11 @@ namespace LoadView
                 _statLength = length;
             }
 
-            SyncStep step = SyncRules.Decide(true, fileThere, missingLong, readable, whole, stuck, same, saved, seen, pending);
+            SyncStep step;
+            // Settings chose this PC's settings for the folder: they go in, whatever the file says - once it
+            // can be read (or there is none), never over a file that cannot.
+            if (forceWrite && (!fileThere || readable)) step = SyncStep.Write;
+            else step = SyncRules.Decide(true, fileThere, missingLong, readable, whole, stuck, same, saved, seen, pending);
             switch (step)
             {
                 case SyncStep.Wait:
@@ -466,7 +482,7 @@ namespace LoadView
                         if (gen != _gen) return CheckMs;
                         _fileText = localText;
                     }
-                    if (seen != saved || pending.Length > 0) Remember(gen, saved, "", pending);
+                    if (seen != saved || pending.Length > 0) Remember(gen, saved, pending);
                     return CheckMs;
                 case SyncStep.Take:
                     Action<SyncTake> take = Take;
@@ -476,6 +492,7 @@ namespace LoadView
                         t.Settings = kv;
                         t.Saved = saved;
                         t.Generation = gen;
+                        t.Pending = pending;
                         take(t);
                     }
                     return CheckMs;
@@ -494,27 +511,34 @@ namespace LoadView
                     _incompleteSince = _missingSince = DateTime.MinValue;
                     lock (_gate)
                     {
-                        if (gen == _gen) { _fileText = localText; if (pending.Length > 0) _wrotePending = pending; }
+                        if (gen == _gen)
+                        {
+                            _fileText = localText;   // what went in; a change saved meanwhile goes in next
+                            _forceWrite = false;
+                        }
                     }
-                    Remember(gen, Settings.Stamp(stamp), "", pending);
+                    Remember(gen, Settings.Stamp(stamp), pending);
                     return CheckMs;
             }
         }
 
         private bool Current(int gen) { lock (_gate) return !_disposed && gen == _gen; }
 
-        // How far the folder has got. done: the pending change this was about; a newer one that came in
-        // meanwhile stays pending.
-        private void Remember(int gen, string seen, string pending, string done)
+        // How far the folder has got: seen; and the pending change this look was about is done - unless
+        // a newer one came in meanwhile, which stays pending (and is looked at next).
+        private void Remember(int gen, string seen, string done)
         {
+            bool again;
             lock (_gate)
             {
                 if (gen != _gen) return;
                 _seen = seen;
-                if (_pending == done) _pending = pending;
+                if (_pending == done) _pending = "";
+                again = _pending.Length > 0 || _localText != _fileText;
             }
-            Action<string, string> st = State;
-            if (st != null) st(seen, pending);
+            EventHandler st = State;
+            if (st != null) st(this, EventArgs.Empty);
+            if (again) Request(true);
         }
 
         // Windows told of the file changing: a look once the cloud drive is likely done writing it. Made

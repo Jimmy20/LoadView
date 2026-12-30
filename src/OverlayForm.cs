@@ -84,10 +84,8 @@ namespace LoadView
         // changes.
         private readonly ConnectionMonitor _conn = new ConnectionMonitor();
         // The sync folder (see SettingsSync): made once the window exists, so what it hands over can be
-        // brought to the UI thread. How far it has got is the overlay's to know, like HelperBlocked - not the
-        // Settings dialog's, whose copy is from when it opened (see PreviewSettings, SaveSettings).
+        // brought to the UI thread. How far it has got is its own to know; the overlay saves that.
         private SettingsSync _sync;
-        private string _syncSeen = "", _syncPending = "";
         private ConnPanel _connPanel;
         private string _connSig = "";
         private FooterPanel _footer;
@@ -193,8 +191,6 @@ namespace LoadView
         {
             _settings = Settings.Load();
             Log.Enabled = _settings.DebugLog;
-            _syncSeen = _settings.SyncSeen ?? "";
-            _syncPending = _settings.SyncPending ?? "";
             // The antivirus refused this very version's helper in an earlier session: no start, and no
             // setup, until Try again (see RememberBlocked). A refusal of another version is history.
             if (_settings.HelperBlocked == AppInfo.Version) _starts.RememberBlocked();
@@ -874,13 +870,6 @@ namespace LoadView
             // Whether the antivirus refused the helper is the overlay's to know, not the dialog's: its
             // copy is from when it opened.
             s.HelperBlocked = _settings.HelperBlocked;
-            // So is how far the sync folder has got - unless the dialog has just chosen the folder (again),
-            // and with that where to start from (SyncReset; taken in by SaveSettings on OK).
-            if (!s.SyncReset)
-            {
-                s.SyncSeen = _syncSeen;
-                s.SyncPending = _syncPending;
-            }
             _settings = s;
             ApplyVisuals();
             DoLayout();
@@ -1231,7 +1220,9 @@ namespace LoadView
             _lastReadyCheck = now;
             _readyChecks = 0;
             if (HelperUsable()) StartHelper(now);
-            if (NeedsSetup() && !_inSettings) PromptAndSetup();
+            bool setup = NeedsSetup();
+            HelperLink.SetupWaits = setup && _inSettings;
+            if (setup && !_inSettings) PromptAndSetup();
             PublishTrouble();
         }
 
@@ -3226,23 +3217,18 @@ namespace LoadView
                 _settings.Y = Location.Y;
             }
             _settings.Opacity = Opacity;
-            // A change of this PC's own, which the sync folder is to have: when it was made, for the last
-            // change to win (see SyncRules) - kept in settings.ini until the folder has it. A folder just
-            // chosen in Settings starts from where the dialog said.
-            if (_settings.SyncReset)
-            {
-                _syncSeen = _settings.SyncSeen ?? "";
-                _syncPending = _settings.SyncPending ?? "";
-            }
-            else if (_sync != null && _settings.SyncOn && _sync.Differs(_settings)) _syncPending = SyncRules.Now();
-            _settings.SyncSeen = _syncSeen;
-            _settings.SyncPending = _syncPending;
-            _settings.Save();
+            // The sync folder is told first: whether this is a change of this PC's own it is to have (or a
+            // folder just chosen in Settings, which starts it afresh) - and how far it has got goes into
+            // settings.ini with the rest, for the next start.
             if (_sync != null)
             {
                 _sync.Update(_settings.Clone());
-                _settings.SyncReset = false;
+                _settings.SyncStart = SyncStart.None;
+                _settings.SyncBase = null;
+                _settings.SyncSeen = _sync.Seen;
+                _settings.SyncPending = _sync.Pending;
             }
+            _settings.Save();
         }
 
         // ---------- the sync folder ----------
@@ -3251,7 +3237,7 @@ namespace LoadView
         {
             _sync = new SettingsSync();
             _sync.Take += delegate(SyncTake t) { OnUi(delegate { TakeSynced(t); }); };
-            _sync.State += delegate(string seen, string pending) { OnUi(delegate { RememberSync(seen, pending); }); };
+            _sync.State += delegate { OnUi(RememberSync); };
             _sync.Update(_settings.Clone());
         }
 
@@ -3267,27 +3253,23 @@ namespace LoadView
         private void TakeSynced(SyncTake t)
         {
             if (_inSettings || _sync == null || IsDisposed || t == null || t.Settings == null) return;
-            // A change of this PC's own made since the folder was looked at: decided again, with it.
-            if (_syncPending.Length > 0) { _sync.LookSoon(); return; }
             Settings merged = Settings.Merge(_settings, t.Settings);
-            if (!_sync.Took(t, merged)) return;   // syncing started afresh meanwhile (another folder)
-            _syncSeen = t.Saved ?? "";
-            _syncPending = "";
-            Log.Write("sync folder: took in the settings saved " + _syncSeen);
+            // Refused when a change of this PC's own came in since it was offered (decided again, with it),
+            // or syncing started afresh (another folder).
+            if (!_sync.Took(t, merged)) return;
+            Log.Write("sync folder: took in the settings saved " + t.Saved);
             PreviewSettings(merged);
             SaveSettings();
             ApplyOverlayVisibility();
         }
 
-        // How far the sync folder has got, remembered for the next start. A change of this PC's own made
-        // after the one just written stays pending.
-        private void RememberSync(string seen, string pending)
+        // How far the sync folder has got, saved for the next start - not while Settings is open, whose
+        // OK saves it anyway (see SaveSettings).
+        private void RememberSync()
         {
-            if (IsDisposed) return;
-            _syncSeen = seen ?? "";
-            if (!SyncRules.Later(_syncPending, _syncSeen)) _syncPending = pending ?? "";
-            _settings.SyncSeen = _syncSeen;
-            _settings.SyncPending = _syncPending;
+            if (IsDisposed || _sync == null) return;
+            _settings.SyncSeen = _sync.Seen;
+            _settings.SyncPending = _sync.Pending;
             if (!_inSettings) _settings.Save();
         }
 

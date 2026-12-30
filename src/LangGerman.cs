@@ -562,6 +562,7 @@ namespace LoadView
             d["The helper could not start - probably blocked by your antivirus."] = "Der Helfer konnte nicht starten – vermutlich blockiert ihn Ihr Virenschutz.";
             d["The helper counts only the bytes each program sends and receives: no addresses, no content. Off stops it."] = "Der Helfer zählt nur die Bytes, die jedes Programm sendet und empfängt: keine Adressen, keine Inhalte. Aus beendet ihn.";
             d["The helper is not running."] = "Der Helfer läuft nicht.";
+            d["The helper needs its setup again: it is offered as soon as Settings closes - click OK."] = "Der Helfer muss neu eingerichtet werden: LoadView bietet das an, sobald die Einstellungen geschlossen sind – klicken Sie auf OK.";
             d["The helper only counts the bytes each program sends and receives: no addresses, no content, and nothing is sent anywhere."] = "Der Helfer zählt nur die Bytes, die jedes Programm sendet und empfängt: keine Adressen, keine Inhalte, und nichts wird irgendwohin gesendet.";
             d["The internet connection is back after {0}."] = "Die Internetverbindung ist nach {0} wieder da.";
             d["The internet does not answer for this long - with where it fails: at home or at the provider. When it is back, that is told too, with how long it was down."] = "Das Internet antwortet so lange nicht – mit der Angabe, wo es hakt: zu Hause oder beim Anbieter. Ist es zurück, wird auch das gemeldet, mit der Dauer des Ausfalls.";

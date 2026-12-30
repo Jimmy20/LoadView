@@ -20,6 +20,8 @@ namespace LoadView
             "    NAS keeps the same on your PCs; the folder can be on another drive on each PC, and",
             "    the last change wins. Window positions and this PC's hardware choices (which tiles",
             "    show, the accurate CPU temperature) stay on each PC",
+            "  - Try again for the helper in Settings says so when its setup has to wait for Settings",
+            "    to close: click OK",
             "",
             "4.2.0",
             "  - POWER: a new graph with the processor's and the graphics card's draw in watts (on",

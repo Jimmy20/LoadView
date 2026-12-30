@@ -290,9 +290,12 @@ namespace LoadView
         public string SyncFolder = "";
         public string SyncSeen = "";
         public string SyncPending = "";
-        // Not saved: Settings has just chosen the sync folder (again), with Seen and Pending saying where to
-        // start from - whose settings go on. The overlay takes them as they are, once (see SaveSettings).
-        public bool SyncReset;
+        // Not saved: Settings has just chosen the sync folder (again), and whose settings go on - the folder's
+        // (Seen: their time; Base: their portable part as taken in, so that a change made after it in the
+        // same dialog still counts as this PC's own) or this PC's. The sync starts afresh from that, once
+        // (see SettingsSync.Update).
+        public SyncStart SyncStart = SyncStart.None;
+        public string SyncBase;
 
         // Notifications (see Notifier): a master switch, then a switch per rule with its number.
         // On by default are the ones Windows itself never tells: a wireless device running flat, a
@@ -1132,9 +1135,36 @@ namespace LoadView
             foreach (string line in Lines(false))
             {
                 int eq = line.IndexOf('=');
-                if (eq > 0 && PortableKeys.Contains(line.Substring(0, eq))) l.Add(line);
+                if (eq <= 0) continue;
+                string key = line.Substring(0, eq);
+                if (!PortableKeys.Contains(key)) continue;
+                Func<bool, Color> def = ThemeDefault(key);
+                if (def != null && IsThemeDefault(GetColor(ReadKv(new string[] { line }), key, Color.Empty), def))
+                    l.Add(key + "=" + Hex(def(true)));
+                else l.Add(line);
             }
             return l;
+        }
+
+        // The text colours that follow the theme while nobody has chosen one (see OverlayForm.ApplyTheme):
+        // either theme's default travels as the dark one's, and comes in as whatever default the PC has
+        // now - so a PC in the light theme and one in the dark do not hand each other white or black text.
+        private static Func<bool, Color> ThemeDefault(string key)
+        {
+            switch (key)
+            {
+                case "clockcolor": return global::LoadView.Theme.DefaultClock;
+                case "datecolor": return global::LoadView.Theme.DefaultDate;
+                case "daycolor": return global::LoadView.Theme.DefaultDay;
+            }
+            return null;
+        }
+
+        private static bool IsThemeDefault(Color c, Func<bool, Color> def)
+        {
+            if (c.IsEmpty) return false;
+            Color d = def(true), l = def(false);
+            return (c.R == d.R && c.G == d.G && c.B == d.B) || (c.R == l.R && c.G == l.G && c.B == l.B);
         }
 
         // This PC's settings with another PC's portable ones put in: its own positions, docks, sync folder
@@ -1145,7 +1175,17 @@ namespace LoadView
             Dictionary<string, string> kv = ReadKv(local.Lines(true));
             if (incoming != null)
                 foreach (KeyValuePair<string, string> e in incoming)
-                    if (PortableKeys.Contains(e.Key)) kv[e.Key] = e.Value;
+                {
+                    if (!PortableKeys.Contains(e.Key)) continue;
+                    Func<bool, Color> def = ThemeDefault(e.Key);
+                    if (def != null && IsThemeDefault(GetColor(incoming, e.Key, Color.Empty), def))
+                    {
+                        // A default colour: this PC keeps its own default, or goes back to it.
+                        if (!IsThemeDefault(GetColor(kv, e.Key, Color.Empty), def)) kv[e.Key] = Hex(def(global::LoadView.Theme.IsDark));
+                        continue;
+                    }
+                    kv[e.Key] = e.Value;
+                }
             return FromKv(kv);
         }
 
