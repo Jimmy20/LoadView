@@ -689,7 +689,9 @@ sent anywhere; with *Busiest apps (names)* ticked it holds the names of the apps
 administrators of the PC can read, and *Delete history* removes it. *Data used this period* (the DATA section,
 off by default) only reads Windows' own data usage figures, on the PC; what it keeps between runs — its own
 counts, and the apps Windows listed for each network under a hashed id, no network names — is in
-`%LOCALAPPDATA%\LoadView\datausage.ini`, which no export or sync folder carries. The sync folder
+`%LOCALAPPDATA%\LoadView\datausage.ini`, which no export or sync folder carries. For each app that file holds
+its program's path as Windows reports it, which can include your user folder's name
+(`…\users\<you>\appdata\…`), and Windows' name for it. The sync folder
 (off by default) is one file that LoadView reads and writes in the folder you choose; moving it between PCs
 is your cloud client's job.
 

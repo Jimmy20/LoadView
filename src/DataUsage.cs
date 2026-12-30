@@ -421,7 +421,7 @@ namespace LoadView
     //                    when asked (UTC ticks), then each app as bytes*id*name (an exe's path or a Store
     //                    app's package, and Windows' name for it), '|' between them - so that a start does not
     //                    ask again about every network's apps; only the latest period's, as many as fit
-    //                    MaxAppsChars (the rest are asked again)
+    //                    MaxAppsBytes (the rest are asked again)
     //   seen.<hash>      a network seen connected in a period: the period, metered when last seen (1/0),
     //                    when last, since when metered (UTC ticks, 0 = the whole period)
     //   cover            the period LoadView has watched, whether since its start (1/0), and since when
@@ -432,8 +432,9 @@ namespace LoadView
         public const double MaxBytes = 1e16;          // 10 PB: anything above is a damaged value
         private const int KeepPeriods = 3, KeepDays = 3, MaxAdapters = 256, MaxNets = 256;
         // A network's app list longer than this is not kept (asked again at the next start), nor one with a
-        // name too long; all of them together take at most MaxAppsChars of the file.
-        public const int MaxAppsPerNet = 64, MaxAppText = 512, MaxAppsChars = 96 * 1024;
+        // name too long; all of them together take at most MaxAppsBytes of the file (UTF-8, line ends
+        // included), which leaves well over half of MaxFileBytes for everything else.
+        public const int MaxAppsPerNet = 64, MaxAppText = 512, MaxAppsBytes = 96 * 1024;
 
         public string FilePath;    // null: kept in memory only (tests)
         public bool Existed;       // a file was there: LoadView has counted before
@@ -608,16 +609,25 @@ namespace LoadView
             foreach (OwnRecord r in Own.Values) if (r.SinceUtc > utc) r.SinceUtc = utc;
             foreach (NetFigures f in Nets.Values)
             {
+                DateTime was = f.AnsweredUtc;
                 if (f.AnsweredUtc < oldCover && f.AnsweredUtc >= CoverSinceUtc && CoverSinceUtc > DateTime.MinValue)
                     f.AnsweredUtc = CoverSinceUtc.AddTicks(-1);
                 if (f.AnsweredUtc > utc) f.AnsweredUtc = utc;
-                if (f.AppsUtc > utc) f.AppsUtc = utc;
+                // Its apps are good only while asked with the figure or after it (see WinUsage): times moved to
+                // now could make an older list pass for that, so the list goes, and is asked again.
+                if (f.AnsweredUtc != was || f.AppsUtc > utc) DropApps(f);
             }
             foreach (SeenNet n in Seen.Values)
             {
                 if (n.LastUtc > utc) n.LastUtc = utc;
                 if (n.MeteredSinceUtc > utc) n.MeteredSinceUtc = utc;
             }
+        }
+
+        internal static void DropApps(NetFigures f)
+        {
+            f.Apps = null;
+            f.AppsUtc = DateTime.MinValue;
         }
 
         // A figure, or -1 for "not known".
@@ -741,8 +751,9 @@ namespace LoadView
         private static string D(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
 
         // The app lists worth keeping: the latest period's (only this period's apps are ever asked about),
-        // the networks that moved the most first, as many as MaxAppsChars allows. A list that cannot be
-        // written whole is not written: that network's apps are asked again, never shown short.
+        // the networks that moved the most first, as many as MaxAppsBytes allows - counted as written, in
+        // UTF-8: a path in Japanese takes three bytes a character. A list that cannot be written whole is not
+        // written: that network's apps are asked again, never shown short.
         private List<string> AppsLines()
         {
             string latest = "";
@@ -756,7 +767,7 @@ namespace LoadView
                 return c != 0 ? c : string.CompareOrdinal(a.Key, b.Key);
             });
             List<string> l = new List<string>();
-            int left = MaxAppsChars;
+            int left = MaxAppsBytes;
             foreach (KeyValuePair<string, NetFigures> e in nets)
             {
                 StringBuilder sb = new StringBuilder("apps." + e.Key + "=" + e.Value.Period + "|"
@@ -770,9 +781,12 @@ namespace LoadView
                     if (id.Length > MaxAppText || name.Length > MaxAppText || id.IndexOfAny(Separators) >= 0) { ok = false; break; }
                     sb.Append('|').Append(D(a.Bytes)).Append('*').Append(id).Append('*').Append(name);
                 }
-                if (!ok || sb.Length > left) continue;
-                left -= sb.Length;
-                l.Add(sb.ToString());
+                if (!ok) continue;
+                string line = sb.ToString();
+                int bytes = Encoding.UTF8.GetByteCount(line) + 2;   // and its line end
+                if (bytes > left) continue;
+                left -= bytes;
+                l.Add(line);
             }
             return l;
         }
@@ -1587,7 +1601,7 @@ namespace LoadView
             q.Prev = new Dictionary<string, NetFigures>(StringComparer.Ordinal);
             foreach (KeyValuePair<string, NetFigures> e in _store.Nets)
             {
-                if (e.Value.AnsweredUtc > utc) e.Value.AnsweredUtc = utc;
+                if (e.Value.AnsweredUtc > utc) { e.Value.AnsweredUtc = utc; DataStore.DropApps(e.Value); }   // see DataStore.Clamp
                 if (e.Value.Period == key) q.Known[e.Key] = e.Value;
                 else if (e.Value.Period == prevKey) q.Prev[e.Key] = e.Value;
             }

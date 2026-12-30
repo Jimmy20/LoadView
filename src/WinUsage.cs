@@ -167,6 +167,7 @@ namespace LoadView
                     _cache[nets[i].Id] = c;
                 }
                 NetFigures k;
+                bool appsOlder = c.Apps != null && c.AppsUtc < c.AnsweredUtc;   // this run's apps, from before its figure
                 if (q.Known != null && q.Known.TryGetValue(nets[i].Id, out k) && k.Period == pk)
                 {
                     if (!c.Known)
@@ -189,6 +190,9 @@ namespace LoadView
                 }
                 if (c.AnsweredUtc > q.NowUtc) c.AnsweredUtc = q.NowUtc;
                 if (c.AppsUtc > q.NowUtc) c.AppsUtc = q.NowUtc;
+                // Times moved by a clock gone back must not make apps older than the figure pass for as new as
+                // it (kept for the next start, see DataStore.AppsLines): asked again instead.
+                if (appsOlder && c.AppsUtc >= c.AnsweredUtc) { c.Apps = null; c.AppsUtc = DateTime.MinValue; }
                 cs[i] = c;
             }
             List<string> gone = new List<string>();
