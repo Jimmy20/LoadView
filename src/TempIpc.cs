@@ -170,11 +170,11 @@ namespace LoadView
             catch { return false; }
         }
 
-        // Put the pinned LibreHardwareMonitor build into the admin-only lib dir. The zip is either
-        // downloaded here or handed over by the overlay (see OverlayForm.PreDownloadLhm: the user's
-        // own process is the one that has the corporate proxy's credentials). Either way it is
-        // copied into the hardened staging dir FIRST and the *copy* is hashed, so a user-supplied
-        // path can't be swapped between the check and the extract.
+        // Put the pinned LibreHardwareMonitor build into the admin-only lib dir. The zip is the one the
+        // overlay downloaded as the logged-on user (see DownloadLhmZipAsUser): the elevated setup makes
+        // no network connection at all. It is checked where it is (only the pinned release is copied
+        // anywhere), copied into the hardened staging dir, and the *copy* is hashed again, so a
+        // user-supplied path can't be swapped between the check and the extract.
         public static bool EnsureLibraryElevated(string suppliedZip)
         {
             try
@@ -187,27 +187,13 @@ namespace LoadView
                 string zip = Path.Combine(stage, "lhm-" + LhmVersion + ".zip");
                 try { if (File.Exists(zip)) File.Delete(zip); } catch { }
 
-                if (SuppliedZipAcceptable(suppliedZip))
+                if (!SuppliedFileAcceptable(suppliedZip, LhmSha256, MaxLhmZipBytes, "sensor library zip"))
                 {
-                    File.Copy(suppliedZip, zip, true);
-                    HelperLog("lib: using the zip the overlay downloaded");
+                    HelperLog("lib: no zip handed over (the overlay could not download it?)");
+                    return false;
                 }
-                else
-                {
-                    try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch { }
-                    using (WebClient wc = new WebClient())
-                    {
-                        try
-                        {
-                            // Proxy credentials only — see the note in PawnIoSetup.EnsureDriver.
-                            IWebProxy px = WebRequest.GetSystemWebProxy();
-                            px.Credentials = CredentialCache.DefaultCredentials;
-                            wc.Proxy = px;
-                        }
-                        catch { }
-                        wc.DownloadFile(LhmUrl, zip);
-                    }
-                }
+                File.Copy(suppliedZip, zip, true);
+                HelperLog("lib: using the zip the overlay downloaded");
 
                 if (!HashEquals(zip, LhmSha256))
                 {
@@ -236,60 +222,126 @@ namespace LoadView
             catch (Exception ex) { HelperLog("EnsureLibraryElevated: " + ex.Message); return false; }
         }
 
-        // Decide whether the path handed to "--temp-setup <path>" may be copied into the staging
-        // folder — and hash it BEFORE copying, not after.
+        // Decide whether a path handed to "--temp-setup" (the sensor library's zip, the PawnIO
+        // installer) may be copied into the staging folder — and hash it BEFORE copying, not after.
         //
         // This runs elevated with a caller-supplied path, so it is the one place where an
         // unprivileged (or merely careless) caller picks a file a privileged process will read. With
         // the copy happening first, naming something like C:\Windows\System32\config\SAM put its
         // bytes into stage\ until the hash check removed them again. Checking the source first means
         // a file that isn't the pinned release is never copied anywhere; the copy is then re-hashed
-        // by the caller, which closes the swap-in-between window.
-        private static bool SuppliedZipAcceptable(string path)
+        // by the caller, which closes the swap-in-between window. Only a file on a local fixed drive:
+        // a share or a device path would have this elevated process sign in to another computer, or
+        // read from somewhere nobody looked.
+        internal static bool SuppliedFileAcceptable(string path, string sha256, long maxBytes, string what)
         {
             if (string.IsNullOrEmpty(path)) return false;
             try
             {
+                if (!OnLocalFixedDrive(path))
+                { HelperLog("setup: supplied " + what + " is not on a local drive -> ignoring it"); return false; }
                 FileInfo fi = new FileInfo(path);
                 if (!fi.Exists) return false;
                 // A reparse point could point anywhere, including somewhere only SYSTEM can read.
                 if ((fi.Attributes & FileAttributes.ReparsePoint) != 0)
-                { HelperLog("lib: supplied zip is a reparse point -> ignoring it"); return false; }
-                if (fi.Length > MaxLhmZipBytes)
-                { HelperLog("lib: supplied zip is " + fi.Length + " bytes -> ignoring it"); return false; }
-                if (!HashEquals(path, LhmSha256))
-                { HelperLog("lib: supplied zip is not the pinned release -> ignoring it"); return false; }
+                { HelperLog("setup: supplied " + what + " is a reparse point -> ignoring it"); return false; }
+                if (fi.Length > maxBytes)
+                { HelperLog("setup: supplied " + what + " is " + fi.Length + " bytes -> ignoring it"); return false; }
+                if (!HashEquals(path, sha256))
+                { HelperLog("setup: supplied " + what + " is not the pinned release -> ignoring it"); return false; }
                 return true;
             }
-            catch (Exception ex) { HelperLog("lib: supplied zip rejected: " + ex.Message); return false; }
+            catch (Exception ex) { HelperLog("setup: supplied " + what + " rejected: " + ex.Message); return false; }
         }
 
-        // Fetch the pinned zip in the *user's* context. An elevated process — possibly running under
-        // a different admin account — may not have the credentials a corporate proxy wants, whereas
-        // this one demonstrably does. The elevated side re-hashes whatever it is handed, so this is a
-        // convenience, not a trust decision.
+        // A plain drive-letter path on a fixed (local) drive: no share (\\server\...), no device or
+        // \\?\ path, no mapped network drive, no removable or optical drive.
+        internal static bool OnLocalFixedDrive(string path)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(path) || path.StartsWith("\\", StringComparison.Ordinal)
+                    || path.StartsWith("//", StringComparison.Ordinal)) return false;
+                if (path.Length < 3 || path[1] != ':' || (path[2] != '\\' && path[2] != '/')) return false;
+                char d = char.ToUpperInvariant(path[0]);
+                if (d < 'A' || d > 'Z') return false;
+                return new DriveInfo(d.ToString()).DriveType == DriveType.Fixed;
+            }
+            catch { return false; }
+        }
+
+        // Fetch the pinned zip in the *user's* context, for the setup (see EnsureLibraryElevated). An
+        // elevated process — possibly running under a different admin account — may not have the
+        // credentials a corporate proxy wants, whereas this one demonstrably does, and the elevated
+        // setup makes no network connection at all. The elevated side re-hashes whatever it is
+        // handed, so this is a convenience, not a trust decision.
         public static string DownloadLhmZipAsUser()
         {
             try
             {
                 string p = Path.Combine(Path.GetTempPath(), "LoadView-lhm-" + LhmVersion + ".zip");
                 if (File.Exists(p) && HashEquals(p, LhmSha256)) return p;
-
-                try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch { }
-                using (WebClient wc = new WebClient())
-                {
-                    try
-                    {
-                        IWebProxy px = WebRequest.GetSystemWebProxy();
-                        px.Credentials = CredentialCache.DefaultCredentials;
-                        wc.Proxy = px;
-                    }
-                    catch { }
-                    wc.DownloadFile(LhmUrl, p);
-                }
-                return HashEquals(p, LhmSha256) ? p : null;
+                if (DownloadAsUser(LhmUrl, p, MaxLhmZipBytes) && HashEquals(p, LhmSha256)) return p;
+                Log.Write("LHM pre-download: not the pinned release");
+                return null;
             }
             catch (Exception ex) { Log.Write("LHM pre-download", ex); return null; }
+        }
+
+        // One download for the setup, as the logged-on user: never more than maxBytes (a reply that
+        // keeps going is cut off and its file deleted), and never waiting on a stalled reply for long.
+        // The system proxy, with this account's credentials for it alone: set on the client they would
+        // also answer a sign-in challenge from the server itself, handing a Net-NTLM hash to whatever
+        // answers for that host. (They are sent only when the proxy asks for them.) True when the
+        // whole file arrived; whether it is the right file is the caller's question.
+        internal static bool DownloadAsUser(string url, string path, long maxBytes)
+        {
+            // OR it in: this property is process-global, so assigning would drop TLS 1.3 and whatever
+            // else the system default enables.
+            try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch { }
+            bool done = false;
+            try
+            {
+                WebRequest req = WebRequest.Create(url);
+                req.Timeout = 30000;
+                HttpWebRequest http = req as HttpWebRequest;   // always, but for the test harness's file: URLs
+                if (http != null)
+                {
+                    http.ReadWriteTimeout = 30000;
+                    http.AllowAutoRedirect = true;   // GitHub's release links redirect to its download host
+                    http.MaximumAutomaticRedirections = 5;
+                }
+                try
+                {
+                    IWebProxy px = WebRequest.GetSystemWebProxy();
+                    px.Credentials = CredentialCache.DefaultCredentials;
+                    req.Proxy = px;
+                }
+                catch { }
+                using (WebResponse resp = req.GetResponse())
+                {
+                    if (resp.ContentLength > maxBytes) return false;
+                    using (Stream src = resp.GetResponseStream())
+                    using (FileStream dst = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
+                    {
+                        byte[] buf = new byte[81920];
+                        long total = 0;
+                        int n;
+                        while ((n = src.Read(buf, 0, buf.Length)) > 0)
+                        {
+                            total += n;
+                            if (total > maxBytes) return false;
+                            dst.Write(buf, 0, n);
+                        }
+                    }
+                }
+                done = true;
+                return true;
+            }
+            finally
+            {
+                if (!done) { try { if (File.Exists(path)) File.Delete(path); } catch { } }
+            }
         }
 
         // Drop the pre-2.10 per-user copies. These were written by the overlay's own account, so the
@@ -325,7 +377,7 @@ namespace LoadView
             }
         }
 
-        private static bool HashEquals(string file, string expectedHex)
+        internal static bool HashEquals(string file, string expectedHex)
         {
             return string.Equals(Sha256Hex(file), expectedHex, StringComparison.OrdinalIgnoreCase);
         }
@@ -579,11 +631,25 @@ namespace LoadView
         // (It starts with a dot, so the helper's look for helper.run.* never takes one for a heartbeat.)
         private const string HeartbeatTempPrefix = ".helper.run.";
 
-        // A new file under a name nobody else can have picked, then moved over helper.run. Nothing in
-        // in\ is ever opened by a name that might already exist: another user may make files there, and
-        // a name made by somebody else may be a link that leads anywhere. Moving a file over a name
-        // replaces that entry, link or not; it never writes through it. The SYSTEM helper watches only
-        // the time on the file, and a new file has a new one.
+        // The heartbeat file this process put in place last, known by its identity (see
+        // SecureDir.FileId). Up to 4.3.0 every heartbeat was a new file moved over the old one: every
+        // 3 s while a job was on, about 28,800 new files a day, each a create, a write and a rename in a
+        // row - the pattern antivirus models take for ransomware. Now a heartbeat gives that one file a
+        // new time, and a new file is made only when it is not there any more (the first heartbeat of a
+        // session, after ClearHeartbeat, after a setup made in\ afresh).
+        private static SecureDir.FileId _beatFile;
+
+        // A heartbeat. The SYSTEM helper watches only the time on the file (see HeartbeatWatch).
+        //
+        // The file this process made, if the name still leads to it, gets a new time - checked by its
+        // identity through a handle that does not follow a link, and never opened for its content (see
+        // SecureDir.TouchIfSame). Otherwise a new file under a name nobody else can have picked is moved
+        // over helper.run. Nothing in in\ is ever written through a name that might be somebody else's:
+        // another user may make files there, and a name made by somebody else may be a link that leads
+        // anywhere. Moving a file over a name replaces that entry, link or not; it never writes through
+        // it. (Nobody else can take the name from this process's file once it is in place: in\ lets an
+        // account delete or replace only its own files, so only an administrator - a setup making in\
+        // afresh - changes where it leads.)
         public static void WriteHeartbeat()
         {
             string dir = InDir();
@@ -591,11 +657,23 @@ namespace LoadView
             try
             {
                 if (!Directory.Exists(dir)) return;   // provisioned by the elevated setup
+                if (_beatFile.Known && SecureDir.TouchIfSame(HeartbeatPath(), _beatFile)) return;
+                _beatFile = new SecureDir.FileId();
+
                 tmp = Path.Combine(dir, HeartbeatTempPrefix + Guid.NewGuid().ToString("N") + ".tmp");
                 byte[] text = Encoding.ASCII.GetBytes(DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
+                SecureDir.FileId made;
                 using (FileStream fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
                     fs.Write(text, 0, text.Length);
-                if (MoveFileEx(tmp, HeartbeatPath(), MoveFileReplaceExisting)) tmp = null;
+                    fs.Flush();
+                    SecureDir.IdOf(fs.SafeFileHandle, out made);
+                }
+                if (MoveFileEx(tmp, HeartbeatPath(), MoveFileReplaceExisting))
+                {
+                    tmp = null;
+                    _beatFile = made;   // a rename keeps a file's identity
+                }
             }
             catch { }
             finally
@@ -697,6 +775,7 @@ namespace LoadView
 
         public static void ClearHeartbeat()
         {
+            _beatFile = new SecureDir.FileId();   // the next heartbeat is a new file
             try { if (File.Exists(HeartbeatPath())) File.Delete(HeartbeatPath()); } catch { }
         }
 

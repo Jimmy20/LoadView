@@ -28,8 +28,9 @@ namespace LoadView
         Blocked,        // the antivirus would not let it start (remembered for this version)
         Failed,         // the automatic starts are used up and it is not running (it did not start, or stopped)
         SetupRefused,   // the setup stopped: one of its folders exists and is not LoadView's own
-        SetupFailed,    // the setup ran and did not finish (offline, say: see helper.log)
-        Planted         // a DLL (or .config / .local) next to LoadView.exe: no elevated setup from there
+        SetupFailed,    // the setup ran and did not finish (see helper.log)
+        Planted,        // a DLL (or .config / .local) next to LoadView.exe: no elevated setup from there
+        Offline         // what the setup installs could not be downloaded, so it was not started
     }
 
     // When the overlay may ask Task Scheduler to start the helper - the guard against what happened on
@@ -279,6 +280,8 @@ namespace LoadView
                         + "Delete that folder as an administrator, then try again.", Short(detail));
                 case HelperTrouble.SetupFailed:
                     return Lang.T("The setup did not finish. What happened is in C:\\ProgramData\\LoadView\\out\\helper.log.");
+                case HelperTrouble.Offline:
+                    return Lang.T("LoadView could not download what the setup installs. Check the internet connection, then try again.");
                 case HelperTrouble.Planted:
                     return Lang.F("LoadView cannot set this up from where it is: {0} sits next to LoadView.exe, "
                         + "and Windows could load it with administrator rights. Move LoadView.exe to a folder of "
@@ -297,6 +300,7 @@ namespace LoadView
                 case HelperTrouble.Failed:
                     return Lang.T("LoadView has stopped trying for now. Try again starts it once more.");
                 case HelperTrouble.SetupFailed:
+                case HelperTrouble.Offline:
                     return Lang.T("Try again offers the setup once more.");
             }
             return "";

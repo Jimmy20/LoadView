@@ -463,6 +463,88 @@ namespace LoadView
             catch { return false; }
         }
 
+        // ---- one file, known by what it is rather than by its name ----
+        //
+        // A name in in\ may be replaced at any moment by whoever may add files there. A file's identity
+        // - its volume and its number on that volume - says whether what a name leads to now is still
+        // the very file that was made. (NTFS numbers carry a sequence count, so a deleted file's number
+        // does not come back for the next file made.)
+        internal struct FileId
+        {
+            public bool Known;
+            public uint Volume;
+            public ulong Index;
+        }
+
+        // The identity of the file an open handle stands for; false (and an unknown id) on failure.
+        public static bool IdOf(SafeFileHandle h, out FileId id)
+        {
+            id = new FileId();
+            try
+            {
+                ByHandleInfo info;
+                if (h == null || h.IsInvalid || !GetFileInformationByHandle(h, out info)) return false;
+                id.Volume = info.VolumeSerial;
+                id.Index = ((ulong)info.IndexHigh << 32) | info.IndexLow;
+                id.Known = true;
+                return true;
+            }
+            catch { return false; }
+        }
+
+        // Whether a file found under the name may be given a new time: the very file `mine` names, a
+        // plain file - not a folder, not a link - and under no other name. (A second name would be a
+        // hard link that somebody else could have chosen; the file this process makes has one name.)
+        internal static bool SameFile(FileId mine, uint attributes, uint links, uint volume, ulong index)
+        {
+            if (!mine.Known) return false;
+            if ((attributes & (AttrReparsePoint | AttrDirectory)) != 0) return false;
+            if (links != 1) return false;
+            return volume == mine.Volume && index == mine.Index;
+        }
+
+        // Gives the file at `path` a new last-write time, and nothing else - only when it is the file
+        // `mine` names (see SameFile). Opened without following a link (a link would be opened as
+        // itself, and refused), never as a folder (no backup semantics), for its attributes alone: its
+        // content is never opened, read or written. True when the time was changed; false when the
+        // name leads to anything else, or to nothing.
+        //
+        // The new time is now, and never the time it already had: the SYSTEM helper only looks for a
+        // change (see HeartbeatWatch).
+        public static bool TouchIfSame(string path, FileId mine)
+        {
+            if (!mine.Known) return false;
+            try
+            {
+                using (SafeFileHandle h = CreateFile(path, FileReadAttributes | FileWriteAttributes, ShareAll, IntPtr.Zero,
+                    OpenExisting, FlagOpenReparsePoint, IntPtr.Zero))
+                {
+                    if (h.IsInvalid) return false;
+                    ByHandleInfo info;
+                    if (!GetFileInformationByHandle(h, out info)) return false;
+                    ulong index = ((ulong)info.IndexHigh << 32) | info.IndexLow;
+                    if (!SameFile(mine, info.Attributes, info.Links, info.VolumeSerial, index)) return false;
+
+                    long now = DateTime.UtcNow.ToFileTimeUtc();
+                    if (now == info.LastWriteTime) now++;
+                    // FILE_BASIC_INFO: creation, last access, last write and change time (8 bytes each),
+                    // then the attributes; 40 bytes with its padding. Zero leaves a field as it is.
+                    IntPtr p = Marshal.AllocHGlobal(BasicInfoSize);
+                    try
+                    {
+                        for (int i = 0; i < BasicInfoSize; i += 4) Marshal.WriteInt32(p, i, 0);
+                        Marshal.WriteInt64(p, 16, now);
+                        return SetFileInformationByHandle(h, FileBasicInfo, p, BasicInfoSize);
+                    }
+                    finally { Marshal.FreeHGlobal(p); }
+                }
+            }
+            catch { return false; }
+        }
+
+        private const uint FileWriteAttributes = 0x0100;
+        private const int FileBasicInfo = 0, BasicInfoSize = 40;
+
         // Renames whatever goes by this name - a folder, or a link as itself - to newName in the same
         // folder, by a handle opened without following it. The parent must be admin-only, so that what
         // the name stands for cannot be swapped by anybody else. True when nothing is left at the old

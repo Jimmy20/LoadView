@@ -251,6 +251,8 @@ namespace LoadView
             _timer = new Timer();
             _timer.Interval = 1000;
             _timer.Tick += OnTick;
+            // Only while a job is on (see UpdateHelper): a timer that ticks for nothing keeps waking the
+            // computer from its idle states.
             _beatTimer = new Timer();
             _beatTimer.Interval = 1000;
             _beatTimer.Tick += OnBeat;
@@ -1185,6 +1187,7 @@ namespace LoadView
                 bool added = !_helperEngaged || (temp && !_engagedTemp) || (net && !_engagedNet);
                 if (!_helperEngaged) WatchAwake(true);
                 _helperEngaged = true;
+                _beatTimer.Start();
                 _engagedTemp = temp;
                 _engagedNet = net;
                 if (added) _starts.Reset(false);
@@ -1196,6 +1199,7 @@ namespace LoadView
                 _engagedTemp = _engagedNet = false;
                 _helperRestartAt = double.NaN;
                 WatchAwake(false);
+                _beatTimer.Stop();
                 TempIpc.SetWants(false, false);
                 TempIpc.ClearHeartbeat();   // helper self-exits within a second
                 PublishTrouble();
@@ -1450,11 +1454,31 @@ namespace LoadView
             string args = "--net-setup";
             if (full)
             {
-                // Fetch the sensor library here, as the logged-on user: this process is the one that
-                // has the proxy credentials. The elevated side verifies the hash, so it isn't trusting us.
-                string zip = TempIpc.DownloadLhmZipAsUser();
-                args = "--temp-setup";
-                if (!string.IsNullOrEmpty(zip)) args += " \"" + zip + "\"";
+                // What the setup installs is fetched here, as the logged-on user: this process is the
+                // one that has the proxy's credentials, and the elevated setup then makes no network
+                // connection at all. The elevated side checks each file's hash (and the installer's
+                // signature) itself, so it isn't trusting us. Only what is not installed yet.
+                string zip = "", installer = "";
+                bool fetched = true;
+                if (!TempIpc.LibraryReady())
+                {
+                    zip = TempIpc.DownloadLhmZipAsUser();
+                    fetched = zip != null;
+                }
+                if (fetched && !PawnIoSetup.DriverInstalled())
+                {
+                    installer = PawnIoSetup.DownloadInstallerAsUser();
+                    fetched = installer != null;
+                }
+                if (!fetched)
+                {
+                    // No administrator prompt for a setup that could only fail.
+                    SetSetupTrouble(HelperTrouble.Offline, "");
+                    MessageBox.Show(this, HelperLink.Text(HelperTrouble.Offline, ""), title,
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                args = "--temp-setup \"" + zip + "\" \"" + installer + "\"";
             }
             try
             {
@@ -1973,7 +1997,7 @@ namespace LoadView
             _sampler.Warmup();
             OnTick(null, null);
             _timer.Start();
-            _beatTimer.Start();
+            // _beatTimer: started by ApplyVisuals above when a job is on (see UpdateHelper).
             if (_settings.AlwaysOnTop) AssertTopmost();
             if (asked) SaveSettings();   // the answer; before the opacity trick below, which would be saved too
             StartSync();

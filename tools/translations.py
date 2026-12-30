@@ -931,6 +931,12 @@ T = {
   "Die Einrichtung wurde nicht abgeschlossen. Was passiert ist, steht in C:\\ProgramData\\LoadView\\out\\helper.log.",
   "La configuration ne s'est pas terminée. Ce qui s'est passé est dans C:\\ProgramData\\LoadView\\out\\helper.log.",
   "La configurazione non è terminata. Cosa è successo è in C:\\ProgramData\\LoadView\\out\\helper.log."),
+"LoadView could not download what the setup installs. Check the internet connection, then try again.": (
+  "LoadView nedokázal stáhnout to, co nastavení instaluje. Zkontrolujte připojení k internetu a zkuste to znovu.",
+  "LoadView no pudo descargar lo que instala la configuración. Compruebe la conexión a Internet y vuelva a intentarlo.",
+  "LoadView konnte nicht herunterladen, was die Einrichtung installiert. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.",
+  "LoadView n'a pas pu télécharger ce que la configuration installe. Vérifiez la connexion Internet, puis réessayez.",
+  "LoadView non è riuscito a scaricare ciò che la configurazione installa. Controlla la connessione a Internet, poi riprova."),
 "Try again offers the setup once more.": (
   "Zkusit znovu nabídne nastavení ještě jednou.",
   "Reintentar vuelve a ofrecer la configuración.",

@@ -336,7 +336,10 @@ a setup like this as an attack. What the setup does:
   the old WinRing0 driver, which HVCI blocks). A pinned version is downloaded from its official source
   and its **SHA-256**, its signature and its publisher's **exact certificate** are all verified before it
   is run — the signature by Windows itself (WinVerifyTrust), with no PowerShell involved; nothing is
-  bundled in `LoadView.exe`.
+  bundled in `LoadView.exe`. Since 4.4.0 both downloads (PawnIO and the sensor library) happen in
+  LoadView itself, as you, before the administrator prompt; the part that runs with administrator
+  rights checks them again and makes **no network connection at all**. If the download fails, no
+  prompt appears and Settings says so.
 - Copies the reader (LoadView itself) and **LibreHardwareMonitor** (verified by SHA-256) into
   `C:\Program Files\LoadView\`, and registers a **Task Scheduler** task named
   *LoadView Helper* (up to 3.4.0: *LoadView CPU Temp Helper*) that runs it as the **SYSTEM** account

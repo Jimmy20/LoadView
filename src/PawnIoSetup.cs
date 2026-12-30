@@ -217,14 +217,18 @@ namespace LoadView
         }
 
         // ---- one-time elevated setup ----
-        //   "LoadView.exe --temp-setup [lhmZipPath]"   everything: driver, library, exe, task
-        //   "LoadView.exe --net-setup"                 TOP NET only: exe and task
+        //   "LoadView.exe --temp-setup <lhmZipPath> <installerPath>"   everything: driver, library, exe, task
+        //   "LoadView.exe --net-setup"                                 TOP NET only: exe and task
+        // The two paths are what the overlay downloaded as the logged-on user (see
+        // OverlayForm.PromptAndSetup); either may be "" when that part is installed already. The
+        // setup itself downloads nothing: an elevated process makes no network connection at all.
         // The exit code is one of the Setup* codes above.
 
         public static int RunSetup(string[] argv)
         {
             bool temperature = !(argv != null && argv.Length > 1 && argv[1] == "--net-setup");
             string suppliedZip = temperature && argv != null && argv.Length > 2 ? argv[2] : null;
+            string suppliedInstaller = temperature && argv != null && argv.Length > 3 ? argv[3] : null;
 
             // Nothing at all with these rights while something that could have been loaded with them
             // sits next to the exe. The overlay checked before it asked; this is the same check from
@@ -272,7 +276,7 @@ namespace LoadView
 
                 if (temperature)
                 {
-                    if (!EnsureDriver()) { TempIpc.HelperLog("setup: ABORT: PawnIO not installed"); return SetupFailed; }
+                    if (!EnsureDriver(suppliedInstaller)) { TempIpc.HelperLog("setup: ABORT: PawnIO not installed"); return SetupFailed; }
 
                     if (!TempIpc.EnsureLibraryElevated(suppliedZip))
                     { TempIpc.HelperLog("setup: ABORT: sensor library not available"); return SetupFailed; }
@@ -463,7 +467,30 @@ namespace LoadView
             catch (Exception ex) { TempIpc.HelperLog("setup: stage exe: " + ex.Message); return false; }
         }
 
-        private static bool EnsureDriver()
+        // The PawnIO installer, as the overlay downloaded it (see DownloadInstallerAsUser): never bigger.
+        internal const long MaxInstallerBytes = 16L * 1024 * 1024;
+
+        // Fetch the pinned PawnIO installer as the logged-on user, for the setup to install (see
+        // EnsureDriver): this process is the one that has the proxy's credentials, and the elevated
+        // setup then makes no network connection at all. The elevated side checks the file's hash and
+        // signature itself, so this is a convenience, not a trust decision. A copy from an earlier try
+        // is used again when it is still the pinned release. Null when it could not be had.
+        public static string DownloadInstallerAsUser()
+        {
+            string p = Path.Combine(Path.GetTempPath(), "LoadView-PawnIO_setup-" + PawnIoVersion + ".exe");
+            try
+            {
+                if (File.Exists(p) && TempIpc.HashEquals(p, InstallerSha256)) return p;
+                if (TempIpc.DownloadAsUser(InstallerUrl, p, MaxInstallerBytes) && TempIpc.HashEquals(p, InstallerSha256))
+                    return p;
+                Log.Write("PawnIO pre-download: not the pinned release");
+            }
+            catch (Exception ex) { Log.Write("PawnIO pre-download", ex); }
+            try { if (File.Exists(p)) File.Delete(p); } catch { }   // an exe that is not the one we vouch for
+            return null;
+        }
+
+        private static bool EnsureDriver(string suppliedInstaller)
         {
             if (DriverInstalled())
             {
@@ -471,32 +498,19 @@ namespace LoadView
                 return true;
             }
 
-            // Download into the hardened staging folder, then verify and run it *there*: with the
-            // old %TEMP% location the file sat in a user-writable directory between the signature
-            // check and the launch, so it could be swapped in between.
+            // The installer the overlay downloaded is checked where it is - only the pinned release is
+            // copied anywhere - then copied into the hardened staging folder, and checked and run
+            // *there*, where nobody else can swap it between the check and the launch.
             string dst = Path.Combine(TempIpc.StageDir(), "PawnIO_setup.exe");
-            try
+            try { if (File.Exists(dst)) File.Delete(dst); } catch { }
+            if (!TempIpc.SuppliedFileAcceptable(suppliedInstaller, InstallerSha256, MaxInstallerBytes, "PawnIO installer"))
             {
-                // OR it in: this property is process-global, so assigning would drop TLS 1.3 and
-                // whatever else the system default enables.
-                try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch { }
-                using (WebClient wc = new WebClient())
-                {
-                    try
-                    {
-                        // Credentials go on the PROXY only. Setting them on the client makes the
-                        // request answer a 401 Negotiate/NTLM challenge from the *target* too, which
-                        // hands a Net-NTLM hash to whatever answers for that host.
-                        IWebProxy px = WebRequest.GetSystemWebProxy();
-                        px.Credentials = CredentialCache.DefaultCredentials;
-                        wc.Proxy = px;
-                    }
-                    catch { }
-                    wc.DownloadFile(InstallerUrl, dst);
-                }
+                TempIpc.HelperLog("setup: no PawnIO installer handed over (the overlay could not download it?)");
+                return false;
             }
+            try { File.Copy(suppliedInstaller, dst, true); }
             catch (Exception ex)
-            { TempIpc.HelperLog("setup: installer download failed: " + ex.Message); return false; }
+            { TempIpc.HelperLog("setup: installer copy failed: " + ex.Message); return false; }
 
             // Pin the exact bytes as well as the signer. The URL is version-pinned, so a release
             // asset that no longer hashes to this was replaced after the fact — refuse rather than
@@ -988,8 +1002,12 @@ namespace LoadView
                 psi.WindowStyle = ProcessWindowStyle.Hidden;
                 psi.RedirectStandardOutput = true;
                 psi.RedirectStandardError = true;
-                // Never inherit a user-writable working directory into an elevated child.
+                // Never inherit a user-writable working directory into an elevated child - nor a
+                // user-writable temporary folder: an elevated run by the same account still carries
+                // that account's %TEMP%. stage\ is admin-only.
                 psi.WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
+                psi.EnvironmentVariables["TEMP"] = TempIpc.StageDir();
+                psi.EnvironmentVariables["TMP"] = TempIpc.StageDir();
                 // Both pipes must be drained concurrently. Reading stdout to completion and only
                 // then stderr is a deadlock: a child that fills the ~4 KB stderr buffer blocks
                 // writing, never closes stdout, and ReadToEnd() never returns — so WaitForExit is
