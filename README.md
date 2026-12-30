@@ -120,16 +120,38 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   number (see [Notifications](#notifications)).
 - **New version** (only when there is one) — what changed, **Update now** and the download page (see
   [Updating](#updating)).
-- **Advanced** — refresh interval; **check for new versions**; **write debug log**; *Save current
-  as defaults* writes your config to `defaults.ini`, *Reset to defaults* restores it. When `settings.ini` is absent the app
-  falls back to `defaults.ini` (then to the built-in defaults), so you can copy `defaults.ini` to
-  other machines.
+- **Advanced** — refresh interval; **check for new versions**; **write debug log**; **Export / Import
+  settings** and **Keep in sync through a folder** (see [Settings on other PCs](#settings-on-other-pcs));
+  *Save current as defaults* writes your config to `defaults.ini`, *Reset to defaults* restores it. When
+  `settings.ini` is absent the app falls back to `defaults.ini` (then to the built-in defaults).
 
 Only one instance runs at a time (launching again is a no-op).
 
 The right-click menu order is **Lock · Always on top · Dock to edge ▸ · Reserve screen space ·
 Taskbar meter · Refresh WAN now · Reset position · Settings… · Contact me · About · Exit**. *Refresh WAN now* re-fetches your public IP on demand.
 About shows the version and changelog.
+
+## Settings on other PCs
+
+*Settings → Advanced → Settings on other PCs* carries your settings to another PC, two ways:
+
+- **Export settings… / Import settings…** — a file, `LoadView-settings.ini`, to take over by hand (a USB stick,
+  an e-mail, a work PC and a home PC with different clouds). Import also takes another PC's `settings.ini`.
+  The imported settings show at once; **OK** keeps them, **Cancel** goes back.
+- **Keep in sync through a folder** (off by default) — choose a folder that OneDrive, Google Drive, Dropbox or a
+  NAS keeps the same on your PCs. LoadView keeps that one file there and takes in what your other PCs change;
+  **the last change wins**. The folder is remembered **on each PC on its own**, so it can be
+  `C:\Users\…\Google Drive\LoadView` on one and `D:\Google Drive\LoadView` on the other. LoadView looks at the
+  file when it starts, when Windows says the file changed and, as a backstop, once a minute (then only its
+  size and time). A folder that is not there yet — a cloud drive still mounting — is waited for, never taken
+  as empty. If the folder already holds settings when you switch this on, LoadView asks whose to keep.
+
+What stays on each PC either way: where the window sits (and its docks), the sync folder itself, which
+temperature, fan and battery **tiles** show (they are that PC's sensors and devices — another PC's list would
+hide them), the **accurate CPU temperature** driver and the chipset sensors (set up per PC, with Windows'
+consent — a file never switches them on), reading a sleeping graphics card, the battery requests to devices,
+the rest-of-the-PC watts and a particular display for the taskbar meter. LoadView itself sends nothing
+anywhere: it reads and writes the one file, and your cloud client moves it.
 
 ## Start with Windows
 
@@ -608,9 +630,12 @@ only how many bytes each program sent and received (see [TOP NET](#top-net-optio
 
 *Connection quality* (off by default) sends Windows' own ping (ICMP echo) packets to your router and to the
 internet target you set — 1.1.1.1, Cloudflare's public DNS, unless you change it — and nothing else; a host
-name you enter is looked up with your normal DNS. The microphone and camera section reads Windows' own
-record of which apps use them; nothing is recorded or sent. Drive health, power and notifications are read
-and shown on the PC only.
+name you enter is looked up with your normal DNS. The microphone and camera section asks Windows' audio
+engine which apps take a microphone's sound and Windows' camera service (Media Foundation) which apps stream
+from a camera, and reads Windows' own record of their users where Windows still keeps it; nothing is
+recorded or sent. Drive health, power and notifications are read and shown on the PC only. The sync folder
+(off by default) is one file that LoadView reads and writes in the folder you choose; moving it between PCs
+is your cloud client's job.
 
 A request carries nothing beyond what any web request does: the service sees your IP address and a
 `LoadView` User-Agent. Replies are treated as untrusted input — size-capped, and only the fields used are

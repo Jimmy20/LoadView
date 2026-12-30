@@ -4,11 +4,23 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "4.2.0";
+        public const string Version = "4.3.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "4.3.0",
+            "  - Microphone & camera: current Windows 11 no longer keeps the record of their users",
+            "    where LoadView read it, so a call could go unseen. Now Windows' audio engine tells",
+            "    which apps take a microphone's sound, and Windows' camera service which apps stream",
+            "    from a camera - at once, without asking again and again. The notifications about",
+            "    them work again too",
+            "  - Settings on other PCs (Settings -> Advanced): Export settings and Import settings,",
+            "    and Keep in sync through a folder - one that OneDrive, Google Drive, Dropbox or a",
+            "    NAS keeps the same on your PCs; the folder can be on another drive on each PC, and",
+            "    the last change wins. Window positions and this PC's hardware choices (which tiles",
+            "    show, the accurate CPU temperature) stay on each PC",
+            "",
             "4.2.0",
             "  - POWER: a new graph with the processor's and the graphics card's draw in watts (on",
             "    battery, the whole laptop's), and optionally what the PC costs to run per hour, today",
