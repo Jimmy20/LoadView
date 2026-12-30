@@ -402,6 +402,7 @@ namespace LoadView
             d["not muted"] = "neztlumen";
             d["Not read yet: it is read while this or a drive health notification is on."] = "Zatím nenačteno: čte se, když je zapnutá tato volba nebo některé upozornění na stav disku.";
             d["Not recorded: switched off in Settings, History."] = "Nezaznamenává se: vypnuto v Nastavení, Historie.";
+            d["Not recording now: the clock is earlier than the newest record (see Settings, History)."] = "Teď se nic nezaznamenává: hodiny jdou dřív než nejnovější záznam (viz Nastavení, Historie).";
             d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Zatím není nastaveno: v Nastavení TOP SÍŤ vypněte a znovu zapněte.";
             d["Not written since {0}: {1}"] = "Nezapsáno od {0}: {1}";
             d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "Nic o vás ani o vašem počítači se neposílá a žádná telemetrie není. Volitelná přesná teplota CPU stahuje svůj ovladač, jen když ji zapnete, a nejdřív se zeptá.";

@@ -383,10 +383,12 @@ namespace LoadView
             }
         }
 
-        // The period so far; null if nothing of it was watched.
+        // The period so far; null if nothing of it was watched - or nothing in it was: with every reading
+        // unticked (or none there), a period of nothing would only make the file and claim the time as
+        // recorded.
         public HistoryRecord ToRecord()
         {
-            if (Stamp < 0 || !(_seconds > 0)) return null;
+            if (Stamp < 0 || !(_seconds > 0) || !Any()) return null;
             HistoryRecord r = new HistoryRecord();
             r.Stamp = Stamp;
             r.Seconds = Math.Max(1, (int)Math.Round(Math.Min(_seconds, Period)));
@@ -413,6 +415,15 @@ namespace LoadView
                 if (best != null) r.SetTop(k, best, most / _seconds);
             }
             return r;
+        }
+
+        // A reading or an app seen in the period.
+        private bool Any()
+        {
+            for (int c = 0; c < HistoryCh.Count; c++) if (_secs[c] > 0) return true;
+            for (int k = 0; k < 4; k++) if (_pSecs[k] > 0) return true;
+            for (int k = 0; k < HistoryCh.Tops; k++) if (_tops[k].Count > 0) return true;
+            return false;
         }
 
         public void Reset(long stamp)
@@ -498,6 +509,9 @@ namespace LoadView
     // every record and name repeats.
     internal sealed class HistoryStore
     {
+        // Raised with any change of the layout - a new choice of days kept too (Settings.HistoryDayChoices):
+        // the quarter hours' ring is sized by the days, and an older LoadView must see a file it cannot read
+        // as newer, not as no history.
         public const int FormatVersion = 1;
         public const int HeaderSize = 512;
         public const int NameSlots = 1024, NameSize = 64, NameBytes = 51;
@@ -574,8 +588,9 @@ namespace LoadView
 
         // ---------- opening ----------
 
-        // Why Open made a new file, for the log and the checks.
+        // Why Open made a new file, for the log and the checks; and whether it tried to and could not.
         internal static string LastOpenNote = "";
+        internal static bool LastMakeFailed;
 
         // What Load found.
         internal enum LoadResult { Ok, Missing, NotHistory, Newer, Unreadable }
@@ -588,6 +603,7 @@ namespace LoadView
         // Null too if no file could be written.
         public static HistoryStore Open(string path, int days)
         {
+            LastMakeFailed = false;
             days = Settings.HistoryDaysFor(days);
             int version;
             LoadResult found;
@@ -645,8 +661,11 @@ namespace LoadView
                     uint gen = HistoryCodec.U32(h, 12);
                     int days = (int)HistoryCodec.U32(h, 16);
                     HistoryStore s = new HistoryStore(path, gen, days);
+                    // Days kept that this version does not offer: a later LoadView's file after all, should one
+                    // ever add a choice without raising FormatVersion. Set aside like a newer one, not replaced.
+                    if (gen != 0 && days > 0 && s.Days != days) { found = LoadResult.Newer; return null; }
                     // Everything about the layout has to be as this version makes it.
-                    if (gen == 0 || s.Days != days || HistoryCodec.U32(h, 20) != RecordSize
+                    if (gen == 0 || HistoryCodec.U32(h, 20) != RecordSize
                         || HistoryCodec.U32(h, 24) != NameSlots || HistoryCodec.U32(h, 28) != NameSize) return null;
                     for (int t = 0; t < Tiers; t++)
                         if (HistoryCodec.U32(h, 32 + t * 8) != Period[t] || HistoryCodec.U32(h, 36 + t * 8) != s._cap[t]) return null;
@@ -726,6 +745,7 @@ namespace LoadView
             catch (Exception ex)
             {
                 Log.Write("history: making the file", ex);
+                LastMakeFailed = true;
                 try { HistoryDisk.Current.Delete(tmp); } catch { }
                 return null;
             }
@@ -1121,11 +1141,15 @@ namespace LoadView
     // Time is UTC throughout, so summer time and travel change nothing; only the graph's labels are
     // local. A tick that comes much later than the refresh interval means the PC slept or LoadView was
     // frozen: what came before ends there and nothing is counted in between, so the graph shows a gap,
-    // not a line drawn across it. A clock set back ends the periods under way too, and what follows goes
-    // into the periods of the new time, added to what they already had - but only a little way back: a
-    // clock that is earlier than the newest record by more than a couple of minutes (a dead clock battery
-    // before the time is fetched, a date set back by hand) would write over newer history, which in a
-    // ring is anything, so nothing is recorded until the clock has caught up with it again.
+    // not a line drawn across it. A clock set back ends the periods under way too: what was gathered and
+    // not written yet of a time the clock has gone back from by more than a nudge is dropped (a clock that
+    // was ahead, now set right), and what follows goes into the periods of the new time, added to what
+    // they already had. That replaces no newer minute or quarter hour while the clock is less than a week
+    // behind the newest record (see MayRecordBehind). Further behind, it records only if what is newer is
+    // no more than an hour of minutes - a clock that was ahead for a while, hours or months. Otherwise (a
+    // date set back by hand by weeks, a dead clock battery) it would write over newer history at random,
+    // so nothing is recorded until the clock has caught up or the history is deleted, and Settings and
+    // the history window say so.
     //
     // UI thread only.
     internal sealed class HistoryRecorder
@@ -1136,9 +1160,21 @@ namespace LoadView
         public const int SettleTicks = 3;
         // The time service nudges the clock back by a fraction of a second now and then: not a jump.
         private const double BackTolerance = 5;
-        // How far before the newest record the clock may be and still record (into periods that have some
-        // already): enough for a correction by the time service, too little to reach into another day.
+        // How far before the newest record the clock may be and simply go on (into periods that have some
+        // already): a correction by the time service. Set back further, what was not written yet of the
+        // time it left is dropped, and MayRecordBehind decides.
         public const long BehindTolerance = 120;
+        // How far behind the newest record the clock may be and record without replacing a newer minute or
+        // quarter hour: the minutes' ring's reach (the quarter hours' is longer), a quarter hour to spare.
+        public static readonly long SafeBehind = (long)HistoryStore.T1Capacity * HistoryStore.Period[1] - 900;
+        // What may be newer than the clock and still be taken for a clock that was ahead for a while, not
+        // history to protect: an hour of minutes.
+        public const int FewAhead = 60;
+        // A file that could not be made (something holds history.bin without letting it be replaced): tried
+        // again after 5, 15 and 60 minutes, at most MaxMakeTries times a session - each try writes a
+        // megabyte beside it and deletes it again, which is not to happen at every batch.
+        private static readonly int[] MakeAfterMin = { 5, 15, 60 };
+        public const int MaxMakeTries = 4;
         // Kept while the file cannot be written: an hour of 10-second detail, two of minutes.
         private const int MaxPending0 = 400, MaxPending1 = 120;
 
@@ -1156,7 +1192,11 @@ namespace LoadView
         private bool _on;
         private int _days = Settings.DefaultHistoryDays;
         private long _newest = -1;      // the end of the newest period recorded (Unix s); -1 = not looked up yet
-        private bool _behind;           // the clock is before it: nothing is recorded
+        private bool _behind;           // the clock is too far before it: nothing is recorded
+        private long _aheadFor = -1;    // the _newest MayRecordBehind looked at the file for, and what it found
+        private bool _fewAhead;
+        private int _makeFails;         // files that could not be made this session, and when to try again
+        private DateTime _makeAgainUtc = DateTime.MinValue;
         private DateTime _failingSince = DateTime.MinValue;   // UTC of the first failed batch since the last good one
         private string _failure;
         // Quarter hours whose minutes went into the file in a batch that then failed: worked out again next time.
@@ -1176,6 +1216,11 @@ namespace LoadView
         public int Version { get; private set; }
         // Goes up when what was read before may be gone: deleted, or a new file (fewer days kept).
         public int Epoch { get; private set; }
+        // Goes up when what is recorded or kept changes (on or off, the days, the readings): an open window
+        // reads the history again for that, not for every other setting tried in the Settings dialog.
+        public int ConfigVersion { get; private set; }
+        // Nothing is recorded because the clock is too far before the newest record (see Status).
+        public bool ClockBehind { get { return _on && _behind && _newest > 0; } }
 
         public bool Wants(string item)
         {
@@ -1190,10 +1235,19 @@ namespace LoadView
         {
             if (_on && !on) { Flush(utc, true); Close(); }
             if (!on) { _lastUtc = DateTime.MinValue; _settle = 0; }
+            bool changed = on != _on || Settings.HistoryDaysFor(days) != _days;
             _on = on;
             _days = Settings.HistoryDaysFor(days);
-            for (int c = 0; c < HistoryCh.Count; c++) _want[c] = items == null || items.Contains(HistoryCh.Item(c));
-            _wantTops = items == null || items.Contains(HistoryCh.ItemProcs);
+            for (int c = 0; c < HistoryCh.Count; c++)
+            {
+                bool want = items == null || items.Contains(HistoryCh.Item(c));
+                if (want != _want[c]) changed = true;
+                _want[c] = want;
+            }
+            bool tops = items == null || items.Contains(HistoryCh.ItemProcs);
+            if (tops != _wantTops) changed = true;
+            _wantTops = tops;
+            if (changed) ConfigVersion++;
         }
 
         // One tick. values: by HistoryCh, NaN for a reading there is none of; the lists: the sampler's
@@ -1209,7 +1263,7 @@ namespace LoadView
             if (!_on) return;
             long secs = HistoryCodec.Unix(utc);
             if (_newest < 0) _newest = NewestInFile();
-            if (secs < _newest - BehindTolerance)
+            if (secs < _newest - BehindTolerance && !MayRecordBehind(secs))
             {
                 if (!_behind) { CloseOpen(); _behind = true; }
                 _lastUtc = utc;
@@ -1227,6 +1281,7 @@ namespace LoadView
                 {
                     CloseOpen();
                     if (dt > gap) _settle = SettleTicks;
+                    else if (dt < -BehindTolerance) DropAfter(secs);
                     _lastUtc = utc;
                     return;
                 }
@@ -1252,6 +1307,50 @@ namespace LoadView
                 acc.Reset(stamp);
             }
             acc.Add(dt, _values, _tops, powerKind);
+        }
+
+        // Behind the newest record by more than a nudge, may the clock record all the same? Yes while that
+        // cannot replace a newer minute or quarter hour: a place in a ring is shared only by periods a whole
+        // ring apart, and the minutes' ring reaches a week back, the quarter hours' further. (The 10-second
+        // ring is an hour long: its newer detail may go, while the minutes of the same time stay.) Further
+        // behind, yes if no more than an hour of minutes is newer than the clock - a clock that was ahead
+        // for a while, set right since. Looked up in the file once for each newest record (a week of
+        // minutes, 850 KB), then kept.
+        private bool MayRecordBehind(long secs)
+        {
+            if (_newest - secs < SafeBehind) return true;
+            if (_aheadFor != _newest)
+            {
+                _aheadFor = _newest;
+                int newer = NewerMinutes(secs);
+                _fewAhead = newer <= FewAhead;
+                Log.Write("history: the clock is " + (_newest - secs) / 3600 + " h before the newest record, with " + newer
+                    + " minutes recorded after it: " + (_fewAhead ? "a clock that was ahead, recording goes on" : "nothing is recorded"));
+            }
+            return _fewAhead;
+        }
+
+        // The minutes recorded after secs, in the file and still in memory; as good as many if the file
+        // cannot be read.
+        private int NewerMinutes(long secs)
+        {
+            int n = 0;
+            foreach (HistoryRecord r in _pend1) if (r.Stamp >= secs) n++;
+            try
+            {
+                HistoryStore s = Store(false);
+                if (s != null) foreach (HistoryRecord r in s.ReadAll(1)) if (r.Stamp >= secs) n++;
+            }
+            catch (Exception ex) { Log.Write("history: reading", ex); return int.MaxValue; }
+            return n;
+        }
+
+        // The clock set back by more than a nudge: what was gathered of the time it left and is not written
+        // yet is of a time that has not come - a clock that was ahead - and is dropped.
+        private void DropAfter(long secs)
+        {
+            _pend0.RemoveAll(delegate(HistoryRecord r) { return r.Stamp > secs; });
+            _pend1.RemoveAll(delegate(HistoryRecord r) { return r.Stamp > secs; });
         }
 
         // The newest moment the file has a record of; looked up once (a 34 KB read), then kept up to date.
@@ -1303,7 +1402,7 @@ namespace LoadView
             bool ok = false;
             try
             {
-                HistoryStore s = Store(true);
+                HistoryStore s = StoreToWrite(utc);
                 if (s == null) Failed(utc, Lang.T("the file could not be opened or made (another program may have it open)"));
                 else
                 {
@@ -1333,6 +1432,26 @@ namespace LoadView
             _failingSince = DateTime.MinValue;
             _failure = null;
             return true;
+        }
+
+        // The file for a batch, unless making it failed a short while ago (see MakeAfterMin).
+        private HistoryStore StoreToWrite(DateTime utc)
+        {
+            if (_makeFails >= MaxMakeTries) return null;
+            // A clock gone back since does not stretch the wait.
+            if (_makeFails > 0 && utc < _makeAgainUtc && _makeAgainUtc - utc <= TimeSpan.FromMinutes(MakeAfterMin[MakeAfterMin.Length - 1]))
+                return null;
+            HistoryStore s = Store(true);
+            if (s != null) { _makeFails = 0; return s; }
+            if (HistoryStore.LastMakeFailed)
+            {
+                _makeFails++;
+                _makeAgainUtc = utc.AddMinutes(MakeAfterMin[Math.Min(_makeFails, MakeAfterMin.Length) - 1]);
+                if (_makeFails == 1)
+                    Log.Write("history: the file could not be made; tried again in 5, 15 and 60 minutes, " + MaxMakeTries
+                        + " times at most until LoadView starts again");
+            }
+            return null;
         }
 
         private void Failed(DateTime utc, string why)
@@ -1373,17 +1492,23 @@ namespace LoadView
             {
                 _store = HistoryStore.Open(_path, _days);
                 if (_store != null && HistoryStore.LastOpenNote != "opened") Log.Write("history: " + HistoryStore.LastOpenNote);
-                if (_store != null && _store.Generation != _generation)
-                {
-                    if (_generation != 0) Epoch++;   // a new file: what was read from the old one may be gone
-                    _generation = _store.Generation;
-                }
+                if (_store != null) NoteGeneration(_store.Generation);
                 return _store;
             }
             int version;
             HistoryStore s = HistoryStore.Load(_path, out version);
+            if (s != null) NoteGeneration(s.Generation);
             if (s != null && s.Days == _days) _store = s;
             return s;
+        }
+
+        // A file of another generation than the one read before - made again for other days kept, or after
+        // a delete: what was read from the one before may be gone, and whoever shows it reads it all again.
+        private void NoteGeneration(uint generation)
+        {
+            if (generation == _generation) return;
+            if (_generation != 0) Epoch++;
+            _generation = generation;
         }
 
         // The records of one ring for from..to (Unix seconds), oldest first: the file's, with what is still
@@ -1486,6 +1611,10 @@ namespace LoadView
             _lastUtc = DateTime.MinValue;
             _newest = 0;
             _behind = false;
+            _aheadFor = -1;
+            _makeFails = 0;
+            _makeAgainUtc = DateTime.MinValue;
+            _generation = 0;   // what follows is a new history; Epoch below already says so
             _failingSince = DateTime.MinValue;
             Close();
             _seen = new bool[HistoryCh.Count];
@@ -1515,6 +1644,7 @@ namespace LoadView
             {
                 _store = HistoryStore.Fresh(_path, _days);
                 ok = _store != null;
+                if (ok) _generation = _store.Generation;
             }
             return ok;
         }

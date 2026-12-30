@@ -402,6 +402,7 @@ namespace LoadView
             d["not muted"] = "non silenziato";
             d["Not read yet: it is read while this or a drive health notification is on."] = "Non ancora letto: viene letto finché questa opzione o una notifica sullo stato dell'unità è attiva.";
             d["Not recorded: switched off in Settings, History."] = "Non registrato: disattivato in Impostazioni, Cronologia.";
+            d["Not recording now: the clock is earlier than the newest record (see Settings, History)."] = "Al momento non si registra nulla: l'orologio è indietro rispetto alla registrazione più recente (vedi Impostazioni, Cronologia).";
             d["Not set up yet: switch TOP NET off and on in Settings to set it up."] = "Non ancora configurato: disattiva e riattiva TOP RETE nelle Impostazioni.";
             d["Not written since {0}: {1}"] = "Non scritta dal {0}: {1}";
             d["Nothing about you or your PC is sent, and there is no telemetry. The optional accurate CPU temperature downloads its driver only when you turn it on, and asks first."] = "Non viene inviato nulla su di te o sul tuo PC e non c'è telemetria. La temperatura CPU precisa, facoltativa, scarica il suo driver solo quando la attivi, e prima chiede.";

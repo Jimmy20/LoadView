@@ -2315,6 +2315,12 @@ T = {
   "Der Verlauf ist ausgeschaltet (Einstellungen, Verlauf).",
   "L'historique est désactivé (Paramètres, Historique).",
   "La cronologia è disattivata (Impostazioni, Cronologia)."),
+"Not recording now: the clock is earlier than the newest record (see Settings, History).": (
+  "Teď se nic nezaznamenává: hodiny jdou dřív než nejnovější záznam (viz Nastavení, Historie).",
+  "Ahora no se registra nada: el reloj va por detrás del registro más reciente (ver Configuración, Historial).",
+  "Gerade wird nichts aufgezeichnet: Die Uhr steht vor dem neuesten Eintrag (siehe Einstellungen, Verlauf).",
+  "Rien n'est enregistré pour l'instant : l'horloge est en retard sur l'enregistrement le plus récent (voir Paramètres, Historique).",
+  "Al momento non si registra nulla: l'orologio è indietro rispetto alla registrazione più recente (vedi Impostazioni, Cronologia)."),
 "Not recorded: switched off in Settings, History.": (
   "Nezaznamenává se: vypnuto v Nastavení, Historie.",
   "No se registra: desactivado en Configuración, Historial.",

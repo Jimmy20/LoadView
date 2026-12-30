@@ -53,7 +53,7 @@ namespace LoadView
         internal List<HistoryRecord> Records = new List<HistoryRecord>();
         internal int Tier;
         private DateTime _readAt = DateTime.MinValue;
-        private int _readVersion = -1, _readEpoch = -1;
+        private int _readVersion = -1, _readEpoch = -1, _readConfig = -1;
         private string _noteText = "";
 
         private int _dpi;   // what the font was made for; 0 = the system's
@@ -136,9 +136,12 @@ namespace LoadView
             _views.BackColor = Theme.FieldBack;
             _views.ForeColor = Theme.Text;
             _stats.ForeColor = Theme.Text;
-            _note.ForeColor = Theme.Dim;
             Relabel();
-            if (_ready) Reload(_follow);
+            if (!_ready) return;
+            // What is recorded or kept changed: read again. Anything else tried in the Settings dialog -
+            // colours, units, the theme - only shows what was read another way.
+            if (_rec.ConfigVersion != _readConfig || _rec.Epoch != _readEpoch) Reload(_follow);
+            else ShowRecords(HistoryCodec.Unix(_clock()));
         }
 
         private IEnumerable<Button> Buttons()
@@ -263,9 +266,12 @@ namespace LoadView
         // few periods, unless what was read may have gone meanwhile (deleted, a new file).
         public void LiveTick(DateTime utc)
         {
-            if (!_follow || IsDisposed) return;
+            if (IsDisposed) return;
+            // Deleted, or a new file: what is shown may be gone - read again, looking back as well.
+            if (_rec.Epoch != _readEpoch) { Reload(_follow); return; }
+            if (!_follow) return;
             double since = (utc - _readAt).TotalSeconds;
-            if (_rec.Epoch != _readEpoch || since < 0) Reload(true);
+            if (since < 0) Reload(true);
             else if (since >= HistoryStore.Period[Tier] || _rec.Version != _readVersion) Reload(true, true);
         }
 
@@ -300,7 +306,14 @@ namespace LoadView
             _readAt = utc;
             _readVersion = _rec.Version;
             _readEpoch = _rec.Epoch;
+            _readConfig = _rec.ConfigVersion;
+            ShowRecords(t);
+        }
 
+        // What was read, shown: the points, the scale, the figures, the title, the buttons.
+        private void ShowRecords(long t)
+        {
+            int period = HistoryStore.Period[Tier];
             int w = Math.Max(1, _graph.PlotWidth());
             List<HistoryPoint> pts = HistoryMath.Points(Records, period, _from, _to, w);
             double peak = double.NaN;
@@ -321,6 +334,7 @@ namespace LoadView
             _stats.Text = StatsFor(period);
             Text = Lang.F("LoadView history — {0}", _view.Name);
             UpdateButtons(t);
+            ShowNote();
         }
 
         private string EmptyText(int points)
@@ -330,6 +344,7 @@ namespace LoadView
             bool wanted = false;
             foreach (int c in _view.Channels) if (_rec.Wants(HistoryCh.Item(c))) wanted = true;
             if (!wanted) return Lang.T("Not recorded: switched off in Settings, History.");
+            if (_rec.ClockBehind) return _rec.Status();
             return Lang.T("Nothing recorded for this time.");
         }
 
@@ -469,7 +484,17 @@ namespace LoadView
         private void SetNote(string s)
         {
             _noteText = s;
-            _note.Text = s ?? Hint();
+            ShowNote();
+        }
+
+        // The line under the graph: what was just done, or how to use the graph - or, while the clock keeps
+        // anything from being recorded, that (the whole story is under Settings, History).
+        private void ShowNote()
+        {
+            bool clock = string.IsNullOrEmpty(_noteText) && _rec.ClockBehind;
+            _note.Text = !string.IsNullOrEmpty(_noteText) ? _noteText
+                : (clock ? Lang.T("Not recording now: the clock is earlier than the newest record (see Settings, History).") : Hint());
+            _note.ForeColor = clock ? Theme.Alert : Theme.Dim;
         }
 
         private static string Hint()
@@ -526,7 +551,7 @@ namespace LoadView
                 int noteH = u + 4;
                 _note.SetBounds(pad, ClientSize.Height - pad / 2 - noteH, Math.Max(10, ClientSize.Width - 2 * pad), noteH);
                 _graph.SetBounds(pad, y, Math.Max(10, ClientSize.Width - 2 * pad), Math.Max(u * 4, _note.Top - pad / 2 - y));
-                if (string.IsNullOrEmpty(_noteText)) _note.Text = Hint();
+                ShowNote();
                 MinimumSize = SizeFromClientSize(new Size(rowW, u * 22));
             }
             finally { _laying = false; }
@@ -1062,6 +1087,18 @@ namespace LoadView
             _selecting = true;
             _selA = _selB = e.X;
             Capture = true;
+        }
+
+        // The mouse taken away mid-drag (Alt+Tab, a window that came up): the selection ends there, rather
+        // than following the mouse with no button held.
+        protected override void OnMouseCaptureChanged(EventArgs e)
+        {
+            base.OnMouseCaptureChanged(e);
+            if (_selecting && !Capture)
+            {
+                _selecting = false;
+                Invalidate();
+            }
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
