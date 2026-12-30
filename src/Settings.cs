@@ -1198,7 +1198,7 @@ namespace LoadView
         //  - docking on every display setup, which is about this PC's screens like the per-setup docks;
         //  - the data plan this PC's connections are on (see DataUsage): the day its period starts, its
         //    limit and whether only metered connections count. A desktop on a home line and a laptop on a
-        //    phone's hotspot are on different plans; the DATA section's look (what it lists, its text) travels.
+        //    phone's hotspot are on different plans; the DATA section's look (what it lists, its text) travels;
         //  - this PC's history (see HistoryRecorder), which never leaves it: whether it is kept, what goes into
         //    it - the busiest apps' names, readable by this PC's administrators, a work PC's say - and for how
         //    long. Fewer days delete what is older, which is asked about on OK here, never done by a file

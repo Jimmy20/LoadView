@@ -63,14 +63,14 @@ This produces `bin\LoadView.exe`.
 - **Drag** anywhere on the panel to move it; the position is saved **per screen resolution**
   (each display layout remembers its own spot and is restored when you return to it).
 - **Right-click** the panel (or the tray icon) for: *Lock*, *Always on top*, *Dock to edge* ▸,
-  *Reserve screen space*, *Taskbar meter*, *Refresh WAN now*, *Reset position*, *Settings…*,
+  *Reserve screen space*, *Taskbar meter*, *Refresh WAN now*, *Reset position*, *History…*, *Settings…*,
   *Contact me*, *About*, *Exit*.
 - **Left-click the tray icon** to bring the overlay to the front (even in background mode).
 - **Fold a graph or a process list:** hover it and a small ▾ appears left of its title; click it to
   fold it down to one line and ▸ to unfold it. A folded graph keeps its value with a small pie of it
   (the network graph shows a tiny line of the last minute instead); a folded TOP list shows its busiest
   process. Graphs keep recording while folded, and LoadView remembers what is folded.
-- **Click a graph** (or right-click → *History…*) for its **history**: the last hour, day, week or month as a
+- **Click a graph** (or right-click → *History…*) for its **history**: the last hour, day, week, 30 or 90 days as a
   graph — average and peak, which apps were busiest, drag to zoom in, ◀ ▶ for the day before, *Copy* and
   *Save as CSV…*. Kept on this PC only, in `%LOCALAPPDATA%\LoadView\history.bin` (about a megabyte with 30
   days); a gap means LoadView was not running or the PC was asleep.
@@ -92,8 +92,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   order, and *Hide the overlay window*.
 - **Sections** — a checklist that controls both **visibility** (the checkbox) and **order**
   (the ▲▼ buttons) for every section: clock, microphone & camera, temperatures, fans, batteries, each graph
-  (POWER included), net totals, top CPU, RAM, GPU, VRAM, disk and network, drives, IP, connection,
-  date/weekday.
+  (POWER included), net totals, data used this period, top CPU, RAM, GPU, VRAM, disk and network, drives, IP,
+  connection, date/weekday.
 - **Graphs** — graph height; per graph (POWER included): accent **colour**, **scale** (*Auto* or a fixed
   top), and a red **alert** threshold (e.g. CPU ≥ 90 turns the whole graph red). The network scale is in
   the selected unit; the NET graph's download / upload colours are here too. The CPU graph's **real
@@ -116,7 +116,9 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   TOP VRAM (off by default) is switched on under *Sections*.
 - **Network & IP** — unit (**MB/s** bytes or **Mbps** bits); net-totals text size; IP text size;
   **LAN / WAN IP refresh** intervals (seconds); public IP on/off; **show WAN country** and
-  **flag** under the public IP (off by default).
+  **flag** under the public IP (off by default); **Data usage** — the day the billing period starts, the
+  plan's **data limit** and which connections count, and what the DATA section shows (see
+  [Data used this period](#data-used-this-period)).
 - **Connection** — the **connection quality** section (off by default): the internet target (1.1.1.1 by
   default, an address or a host name) and the **outage log**.
 - **Temperatures** — which tiles in which order, °C/°F, the optional **sensor driver** for the
@@ -138,7 +140,7 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
 Only one instance runs at a time (launching again is a no-op).
 
 The right-click menu order is **Lock · Always on top · Dock to edge ▸ · Reserve screen space ·
-Taskbar meter · Refresh WAN now · Reset position · Settings… · Contact me · About · Exit**. *Refresh WAN now* re-fetches your public IP on demand.
+Taskbar meter · Refresh WAN now · Reset position · History… · Settings… · Contact me · About · Exit**. *Refresh WAN now* re-fetches your public IP on demand.
 About shows the version and changelog.
 
 ## Settings on other PCs
@@ -471,7 +473,10 @@ only a rough level. The section hides itself when there is no battery to show. E
     broadcast. LoadView listens for it passively — nothing is sent, nothing connects — a few seconds a minute,
     only while AirPods paired with this PC are connected and their tile is shown, and shows the levels in steps
     of 10 % (`~`). It leaves out other people's earbuds as well as it can; with several pairs of the same model
-    nearby it may show nothing;
+    nearby it shows nothing until only one is heard. The broadcast carries no name, so if yours go unheard
+    while one other pair of the same model is the only one around, that pair's levels can show for a while —
+    the reason it is experimental. With one bud in the ear and the other in the open case, the case level may
+    not show;
   - an **Android phone** through Phone Link (the card it writes for the Start menu; nothing is asked).
 
   LoadView asks only devices it recognises by their IDs, only what their makers' own apps ask to show the
@@ -509,6 +514,7 @@ for all of them, a **test** notification, and each rule with its own switch and 
 | A fixed drive (external USB disks included; not memory cards, network shares or drives under 2 GB) below 10 % **and** 20 GB free | on |
 | A drive reports a problem, or 90 % wear; new drive errors | on |
 | The connection lost for 30 s, and back again (with *Connection quality* on) | on |
+| The data used this period at 80 % of the limit, and at the limit — once per period each (once a limit is set) | on |
 | The laptop charged to 80 %; the laptop battery below 20 % | off |
 | The public IP changed; a high ping; the microphone or camera in use | off |
 
@@ -617,7 +623,8 @@ temperature** and **download / upload**. Disk activity, GPU temperature, **disk 
 and **drives** (the used space of every drive in the DRIVES section) can be added, and so can
 **batteries** (those of the BATTERIES section, as pies; the label turns yellow while one charges), the
 CPU's **real clock** (`CLK`), the **power draw** (`PWR`), the **ping** of the connection-quality section
-(`PING`) and **who uses the microphone or camera** (`MIC` / `CAM`, the apps in its hover text). A value turns red past
+(`PING`), **who uses the microphone or camera** (`MIC` / `CAM`, the apps in its hover text) and the **data used this
+period** (against the limit, when there is one). A value turns red past
 the same thresholds the graphs and tiles use, a drive from 90 %. **Click** it to show or hide the overlay;
 **right-click** it for the menu. Tick *Settings → Taskbar → Hide the overlay window* to keep just the
 meter.
