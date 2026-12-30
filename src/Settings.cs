@@ -1205,7 +1205,16 @@ namespace LoadView
                     }
                     kv[e.Key] = e.Value;
                 }
-            return FromKv(kv);
+            Settings m = FromKv(kv);
+            // Nor through the meter being switched on elsewhere, with this PC's PING among its items: another
+            // PC's settings never make this one start pinging (as OverlayForm.WantConnection has it).
+            if (incoming != null && !Pings(local) && Pings(m)) m.MeterItems.Remove(TaskbarMeter.Ping);
+            return m;
+        }
+
+        private static bool Pings(Settings s)
+        {
+            return s.GetShow(SecConn) || (s.MeterOn && s.MeterItems.Contains(TaskbarMeter.Ping));
         }
 
         // A sync stamp as written ("o", UTC), or "" when it is not one.

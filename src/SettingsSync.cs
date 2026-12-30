@@ -183,7 +183,7 @@ namespace LoadView
         public Dictionary<string, string> Settings;
         public string Saved;
         internal int Generation;   // which folder, which start of syncing (see SettingsSync.Took)
-        internal string Pending;   // this PC's pending change when it was offered
+        internal int Changes;      // how many changes of this PC's own there had been when it was offered
     }
 
     // The sync folder (Settings > Advanced > Keep in sync through a folder): the portable part of the
@@ -222,6 +222,8 @@ namespace LoadView
         private string _fileText;                // what the file holds, likewise; null: not known
         private string _seen = "", _pending = "";
         private bool _forceWrite;                // Settings chose this PC's settings for the folder
+        private bool _takeFirst;                 // Settings chose the folder's, whose file could not be read then
+        private int _changes;                    // changes of this PC's own so far (see Took)
         private bool _running, _again, _disposed, _force;
         private Timer _timer;
         private long _dueMs = -1;                // when the timer is due (Mono), -1: not set
@@ -230,6 +232,7 @@ namespace LoadView
         private bool _watcherBroken;
         private int _watchFailures;              // in a row, for this folder: after a few, the backstop alone
         private long _watchFailedMs = -1;        // when the last one was (Mono)
+        private long _watcherMadeMs = -1;        // when the watcher in use was made (Mono)
         // The worker's own.
         private DateTime _statTime = DateTime.MinValue;
         private long _statLength = -1;
@@ -282,13 +285,20 @@ namespace LoadView
                     _pending = s.SyncPending ?? "";
                     _fileText = null;
                     _forceWrite = s.SyncStart == SyncStart.Mine;
+                    // "The folder's" while its file could not be read: taken in once it can be, whatever this
+                    // PC changes meanwhile - that is what was asked for.
+                    _takeFirst = s.SyncStart == SyncStart.Folder && s.SyncBase == null;
                     _watchFailures = 0;
+                    _changes++;
                     if (_forceWrite && _pending.Length == 0) _pending = SyncRules.Now();
                     // The folder's settings were taken in, and changed in the same dialog after that.
                     if (s.SyncStart == SyncStart.Folder && s.SyncBase != null && text != s.SyncBase) _pending = SyncRules.Now();
                 }
                 else if (on && _localText != null && text != _localText && text != _fileText)
+                {
                     _pending = SyncRules.Now();
+                    _changes++;
+                }
                 _on = on;
                 _folder = folder;
                 _local = s.Clone();
@@ -314,12 +324,13 @@ namespace LoadView
             bool ok;
             lock (_gate)
             {
-                ok = !_disposed && _on && t.Generation == _gen && _pending == (t.Pending ?? "");
+                ok = !_disposed && _on && t.Generation == _gen && t.Changes == _changes;
                 if (ok)
                 {
                     _fileText = text;
                     _seen = t.Saved ?? "";
                     _pending = "";
+                    _takeFirst = false;
                 }
             }
             if (!ok) Request(true);
@@ -388,10 +399,10 @@ namespace LoadView
         // One look: returns when to look again (ms; 0: not at all).
         private int Look()
         {
-            bool on, force, forceWrite;
+            bool on, force, forceWrite, takeFirst;
             string folder, seen, pending, localText, fileText;
             Settings local;
-            int gen;
+            int gen, changes;
             lock (_gate)
             {
                 on = _on;
@@ -403,7 +414,9 @@ namespace LoadView
                 pending = _pending;
                 force = _force;
                 forceWrite = _forceWrite;
+                takeFirst = _takeFirst;
                 gen = _gen;
+                changes = _changes;
                 _force = false;
             }
             Looks++;
@@ -480,6 +493,7 @@ namespace LoadView
             // Settings chose this PC's settings for the folder: they go in, whatever the file says - once it
             // can be read (or there is none), never over a file that cannot.
             if (forceWrite && (!fileThere || readable)) step = SyncStep.Write;
+            else if (takeFirst && whole) step = same ? SyncStep.Nothing : SyncStep.Take;
             else step = SyncRules.Decide(true, fileThere, missingLong, readable, whole, stuck, same, saved, seen, pending);
             switch (step)
             {
@@ -490,6 +504,7 @@ namespace LoadView
                     {
                         if (gen != _gen) return CheckMs;
                         _fileText = localText;
+                        _takeFirst = false;
                     }
                     if (seen != saved || pending.Length > 0) Remember(gen, saved, pending);
                     return CheckMs;
@@ -501,7 +516,7 @@ namespace LoadView
                         t.Settings = kv;
                         t.Saved = saved;
                         t.Generation = gen;
-                        t.Pending = pending;
+                        t.Changes = changes;
                         take(t);
                     }
                     return CheckMs;
@@ -515,7 +530,14 @@ namespace LoadView
                         if (_disposed || gen != _gen) return CheckMs;
                         _fileText = localText;
                     }
-                    SettingsFile.Write(path, SettingsFile.Text(local, stamp));
+                    try { SettingsFile.Write(path, SettingsFile.Text(local, stamp)); }
+                    catch
+                    {
+                        // Not written (the cloud drive had it open, say): what it holds is not known now, so the
+                        // next look reads it rather than taking it as written.
+                        lock (_gate) if (gen == _gen) _fileText = null;
+                        throw;
+                    }
                     try
                     {
                         fi.Refresh();
@@ -558,7 +580,13 @@ namespace LoadView
             lock (_gate)
             {
                 if (_disposed || gen != _gen) return;
-                if (_watcher != null && !_watcherBroken && string.Equals(_watched, folder, StringComparison.OrdinalIgnoreCase)) return;
+                if (_watcher != null && !_watcherBroken && string.Equals(_watched, folder, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Working for ten minutes since it was made again: earlier failures are history (a NAS
+                    // rebooted, a laptop resumed), and the next one may be made afresh too.
+                    if (_watchFailures > 0 && Mono.ElapsedMilliseconds - _watcherMadeMs > 600000) _watchFailures = 0;
+                    return;
+                }
                 // A drive that cannot tell of changes (some NAS and cloud drives): tried again a minute after
                 // it failed, and after three failures not at all - the minute's backstop is all there is.
                 if (_watchFailures >= 3) return;
@@ -603,8 +631,16 @@ namespace LoadView
             }
             catch (Exception ex)
             {
-                // A drive that cannot be watched: the minute's backstop is all there is.
-                Log.Write("sync folder: cannot watch " + folder + ": " + ex.Message);
+                // A drive that cannot be watched: the minute's backstop is all there is - counted like a watch
+                // that fails later, so it is not tried at every look.
+                bool tell;
+                lock (_gate)
+                {
+                    _watchFailures++;
+                    _watchFailedMs = Mono.ElapsedMilliseconds;
+                    tell = _watchFailures == 1 || _watchFailures == 3;
+                }
+                if (tell) Log.Write("sync folder: cannot watch " + folder + ": " + ex.Message);
                 Drop(w);
                 return;
             }
@@ -614,6 +650,7 @@ namespace LoadView
                 {
                     _watcher = w;
                     _watched = folder;
+                    _watcherMadeMs = Mono.ElapsedMilliseconds;
                     w = null;
                 }
             }

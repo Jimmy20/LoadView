@@ -2091,7 +2091,9 @@ namespace LoadView
                 {
                     string path = Path.Combine(folder, SettingsFile.FileName);
                     string why;
-                    if (File.Exists(path)) { there = true; got = SettingsFile.Read(path, out why); }
+                    // A folder that is away (a drive not connected) may well have one: not known, so asked.
+                    if (!Directory.Exists(folder)) there = true;
+                    else if (File.Exists(path)) { there = true; got = SettingsFile.Read(path, out why); }
                 }
                 catch (Exception) { }
                 finally { try { done.Set(); } catch (ObjectDisposedException) { } }
