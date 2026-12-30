@@ -1994,6 +1994,12 @@ namespace LoadView
             Hint("A folder that OneDrive, Google Drive, Dropbox or a NAS keeps the same on your PCs. LoadView keeps one "
                 + "file there, LoadView-settings.ini, and takes in what your other PCs change - the last change wins. "
                 + "The folder is remembered on this PC only, so it can be on a different drive on each.", 3);
+            // In the options' own words, as the pages name them (see Settings.PerPcKeys).
+            Hint("Stays on each PC, either way: where the window sits and its docks (Use on every display setup); which "
+                + "temperature, fan and battery tiles show; Accurate CPU temperature, Read chipset + fan sensors and Wake it "
+                + "to read it; Ask Logitech devices and Ask these devices; Rest of the PC (W); the taskbar meter's Which "
+                + "display and PING; Show public (WAN) IP, Show country, Show flag and Check for new versions; whether "
+                + "CONNECTION is on; and the sync folder itself.", 5);
         }
 
         private void SetSyncTick(bool on)
