@@ -375,16 +375,17 @@ namespace LoadView
         public string MicIgnore = "";
 
         // History (see HistoryRecorder): what the graphs showed, kept on this PC so a click on a graph can
-        // show what happened while nobody was looking. On by default, because a history switched on only
-        // once something has happened is empty exactly when it is wanted; it reads nothing new, costs a
-        // few microseconds a tick and a small write every minute, and stays in a file of
-        // about a megabyte in %LOCALAPPDATA%. 30 days answer "since when?"; the busiest apps are part of
+        // show what happened while nobody was looking. Off by default (the owner's choice for 4.4.0): it
+        // keeps the busiest apps' names in a file on the PC, and nobody should find a PC - a work PC, say -
+        // recording that without having switched it on. Switched on, it reads nothing new, costs a few
+        // microseconds a tick and a small write every minute, and stays in a file of about a megabyte in
+        // %LOCALAPPDATA%. 30 days answer "since when?"; the busiest apps are part of
         // it ("procs") and can be left out on their own. HistoryItems works like MeterItems: an empty
         // list is a real choice. HistoryClick: a click on a graph opens it (the menu always can). All but
         // HistoryClick stay on each PC when settings go to another (see PerPcKeys).
         public const int DefaultHistoryDays = 30;
         public static readonly int[] HistoryDayChoices = { 7, 30, 90 };
-        public bool HistoryOn = true;
+        public bool HistoryOn = false;
         public int HistoryDays = DefaultHistoryDays;
         public List<string> HistoryItems = new List<string>(HistoryCh.AllItems);
         public bool HistoryClick = true;

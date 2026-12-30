@@ -25,7 +25,7 @@ fan speeds, <strong>batteries</strong> (the laptop's, and your wireless mouse, k
 <li><strong>Notifications</strong> — a Windows notification when a wireless device's battery runs low, something stays too hot, the CPU is throttled, a drive is almost full or reports a problem, or the connection drops. Each one has its own switch.</li>
 <li><strong>Connection quality</strong> (optional) — ping, jitter and loss to your router and to the internet, and whether an outage is <strong>on your side or your provider's</strong>, with a log of outages.</li>
 <li><strong>Data used this period</strong> (optional) — how much data the PC has used in your billing period, from Windows' own figures, <strong>against your plan's limit</strong>, today's, where the period is heading, and which apps used it; a notification near the limit.</li>
-<li><strong>History</strong> — a click on a graph shows what it did over the last hour, day, week, 30 or 90 days, with the busiest apps of each moment; kept on this PC only.</li>
+<li><strong>History</strong> (optional) — a click on a graph shows what it did over the last hour, day, week, 30 or 90 days, with the busiest apps of each moment; kept on this PC only.</li>
 <li><strong>Who uses the microphone and the camera</strong> (optional) — a line that appears only while an app is listening or watching, and says when the microphone is muted.</li>
 <li><strong>SSD health</strong> — wear, data written and warnings for drives that report them, <strong>no administrator needed</strong>; a hard disk that has spun down is left asleep.</li>
 <li><strong>Processes by app</strong> — every TOP list (CPU, RAM, GPU, disk, network) counts each app together with its helper processes under the app's own name — <em>Microsoft Teams</em>, not <code>msedgewebview2</code>; TOP RAM also puts Windows' own background processes on one line and says whether the RAM is enough.</li>
@@ -70,7 +70,8 @@ This produces `bin\LoadView.exe`.
   fold it down to one line and ▸ to unfold it. A folded graph keeps its value with a small pie of it
   (the network graph shows a tiny line of the last minute instead); a folded TOP list shows its busiest
   process. Graphs keep recording while folded, and LoadView remembers what is folded.
-- **Click a graph** (or right-click → *History…*) for its **history**: the last hour, day, week, 30 or 90 days as a
+- **Click a graph** (or right-click → *History…*) for its **history** — once it is switched on under
+  *Settings → History* (off by default): the last hour, day, week, 30 or 90 days as a
   graph — average and peak, which apps were busiest, drag to zoom in, ◀ ▶ for the day before, *Copy* and
   *Save as CSV…*. Kept on this PC only, in `%LOCALAPPDATA%\LoadView\history.bin` (about a megabyte with 30
   days); a gap means LoadView was not running or the PC was asleep.
@@ -101,7 +102,7 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
 - **Power** — where the POWER graph's watts come from (processor, graphics card, the battery on a
   laptop), and the optional **running cost**: price per kWh, currency, an estimate for the rest of the PC
   (with typical values), and which figures to show (per hour, today, this month).
-- **History** — record it or not (on by default), keep 7, 30 or 90 days, whether a click on a graph opens
+- **History** — record it or not (**off by default**), keep 7, 30 or 90 days, whether a click on a graph opens
   it, which readings are recorded (the busiest apps' names can be left out on their own), and **Delete
   history**.
 - **Clock & date** — show-seconds; size + colour for clock/date/weekday; **bold** toggles for
