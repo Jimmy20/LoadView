@@ -4,11 +4,23 @@ namespace LoadView
     internal static class AppInfo
     {
         public const string Name = "LoadView";
-        public const string Version = "4.3.0";
+        public const string Version = "4.4.0";
         public const string RepoUrl = "https://github.com/Jimmy20/LoadView";
 
         public static readonly string[] Changelog = new string[]
         {
+            "4.4.0",
+            "  - DATA (off by default; switch it on under Sections): the data this PC has used in the",
+            "    billing period, from Windows' own figures - against your plan's limit if it has one,",
+            "    today's, where the period is heading, and which apps used it; a notification near",
+            "    the limit. The period's start day, the limit and which connections count are set per",
+            "    PC (Settings -> Network & IP)",
+            "  - History: what the graphs showed, kept on this PC - a click on a graph opens it, with",
+            "    the last hour, day, week or more, and the busiest apps of each moment. Settings ->",
+            "    History: on or off, how long, what is recorded, Delete",
+            "  - AirPods and Beats (experimental, off by default; Settings -> Batteries): each bud's and",
+            "    the case's battery, from the broadcast they send for iPhones",
+            "",
             "4.3.0",
             "  - Microphone & camera: current Windows 11 no longer keeps the record of their users",
             "    where LoadView read it, so a call could go unseen. Now Windows' audio engine tells",

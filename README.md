@@ -20,10 +20,12 @@ fan speeds, <strong>batteries</strong> (the laptop's, and your wireless mouse, k
 <li><strong>Everything at a glance</strong> — live CPU / GPU / RAM / disk / network graphs, plus <strong>session data-transfer totals</strong> (downloaded / uploaded), <strong>power in watts</strong>, the top apps by CPU, RAM, GPU, disk and network, and a clock, date &amp; weekday.</li>
 <li><strong>Temperature tiles</strong> — CPU, GPU and <strong>every disk that reports one</strong>, as labelled squares. <strong>Disk temperatures need no driver and no administrator</strong> (SATA drives included, read from SMART). Each kind of component has its own "too hot" threshold, because 70&nbsp;°C is an ordinary CPU and a worrying disk.</li>
 <li><strong>Fan speeds (RPM)</strong> — their own section on boards that expose them, next to a <strong>chipset temperature</strong>.</li>
-<li><strong>Batteries</strong> — the laptop's own with its <strong>charge rate, time left and wear</strong>, Bluetooth headphones, mice and keyboards, Xbox controllers, <strong>Logitech devices on their receivers</strong> and, experimentally, <strong>Razer, ASUS ROG, HyperX, Pulsar, VGN, Lamzu, Keychron and hundreds of other models</strong>, PlayStation and Switch controllers, earbuds (each bud and the case) and an Android phone. <strong>No G HUB, Synapse or iCUE needed</strong>, no administrator rights.</li>
+<li><strong>Batteries</strong> — the laptop's own with its <strong>charge rate, time left and wear</strong>, Bluetooth headphones, mice and keyboards, Xbox controllers, <strong>Logitech devices on their receivers</strong> and, experimentally, <strong>Razer, ASUS ROG, HyperX, Pulsar, VGN, Lamzu, Keychron and hundreds of other models</strong>, PlayStation and Switch controllers, earbuds (each bud and the case), <strong>AirPods and Beats</strong> (experimental) and an Android phone. <strong>No G HUB, Synapse or iCUE needed</strong>, no administrator rights.</li>
 <li><strong>Power and what it costs</strong> — the processor's and graphics card's draw in watts (on battery, the whole laptop's), the CPU's <strong>real clock</strong> and a <strong>"limited" badge</strong> when it is held back by heat or a power limit; optionally what the PC costs to run per hour, day and month.</li>
 <li><strong>Notifications</strong> — a Windows notification when a wireless device's battery runs low, something stays too hot, the CPU is throttled, a drive is almost full or reports a problem, or the connection drops. Each one has its own switch.</li>
 <li><strong>Connection quality</strong> (optional) — ping, jitter and loss to your router and to the internet, and whether an outage is <strong>on your side or your provider's</strong>, with a log of outages.</li>
+<li><strong>Data used this period</strong> (optional) — how much data the PC has used in your billing period, from Windows' own figures, <strong>against your plan's limit</strong>, today's, where the period is heading, and which apps used it; a notification near the limit.</li>
+<li><strong>History</strong> — a click on a graph shows what it did over the last hour, day, week, 30 or 90 days, with the busiest apps of each moment; kept on this PC only.</li>
 <li><strong>Who uses the microphone and the camera</strong> (optional) — a line that appears only while an app is listening or watching, and says when the microphone is muted.</li>
 <li><strong>SSD health</strong> — wear, data written and warnings for drives that report them, <strong>no administrator needed</strong>; a hard disk that has spun down is left asleep.</li>
 <li><strong>Processes by app</strong> — every TOP list (CPU, RAM, GPU, disk, network) counts each app together with its helper processes under the app's own name — <em>Microsoft Teams</em>, not <code>msedgewebview2</code>; TOP RAM also puts Windows' own background processes on one line and says whether the RAM is enough.</li>
@@ -268,6 +270,7 @@ and `SIGN_PFX_PASSWORD`; otherwise that step is skipped.
 | NET         | down + up graph, in MB/s or Mbps                                      |
 | POWER       | watts: the processor package (Intel), the graphics card (NVIDIA, AMD) or, on battery, the whole laptop; optionally the running cost — on for new installs, off after an update; hidden where nothing can be read |
 | Net totals  | session download / upload volume, e.g. `Total ↓ 1.2 GB  ↑ 350 MB`     |
+| Data        | data used this billing period, against the plan's limit (amber from 80 %, red at it), today's, where the period is heading and which apps used it ([Data used this period](#data-used-this-period)) — **off by default** |
 | Top CPU     | top apps by CPU (each app with its helpers, see *Group by app*; by exe name with it off; 5 by default, 1–15) |
 | Top RAM     | top apps by memory (private working set, as Task Manager's Memory column), helpers counted under their app, Windows as one line; *enough* / *tight* beside the heading |
 | Top VRAM    | top apps by graphics memory — **off by default**                       |
@@ -536,6 +539,20 @@ small graph; on a metered connection or with battery saver on, at most every 10 
 answering it says whose outage it is: the provider's (the router still answers), behind a VPN, or no
 connection to the router at all. Sleep, the first seconds after waking up and a change of network are not
 outages. Outages go into `%APPDATA%\LoadView\outages.txt` (90 days), shown with **Show outage log**.
+
+## Data used this period
+
+Switch the **DATA** section on (*Settings → Sections*) to see how much data this PC has used in your billing
+period — for a capped plan, a phone's hotspot or a mobile connection. Set the day the period starts and the
+plan's limit under *Settings → Network & IP → Data usage*, and whether all connections count or only the ones
+Windows treats as metered. The figures are Windows' own: it counts every connection's data whether or not
+LoadView runs and keeps it for about two months (*Windows Settings → Network → Data usage* shows the same,
+per app). LoadView reads them read-only, now and then — every answer costs Windows' service a moment of
+processor time — and in between adds its own count of the network adapters' byte counters, so the figure
+moves while a download runs. A VPN's traffic is counted once. The section can also show today's data, where
+the period is heading, the last period and the apps that used the most; a notification can tell you when the
+limit comes near (*Settings → Notifications*). The plan settings are this PC's own and never travel to
+another PC.
 
 ## Updating
 
