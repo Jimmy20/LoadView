@@ -559,6 +559,8 @@ namespace LoadView
         // Worker only (Work runs one at a time).
         private AudioSide _audio;
         private DateTime _audioFailedUtc = DateTime.MinValue;
+        private CamSide _cams;
+        private DateTime _camsFailedUtc = DateTime.MinValue;
         private int _goneRetries;
         private readonly Dictionary<string, string> _names = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly FriendlyNames _friendly = new FriendlyNames();
@@ -576,7 +578,10 @@ namespace LoadView
         internal Func<string, bool, IRegNode> OpenCapability = OpenReal;
         internal Func<bool, string, bool, Action, RegWatch> OpenWatch = RegWatch.Open;
         internal Func<IProcessView> Processes = ProcessView.Take;
-        internal bool NoAudio, NoWatch;
+        internal bool NoAudio, NoWatch, NoCamera;
+        // Whether the audio engine and the cameras' monitor are telling of changes (see Look).
+        internal bool AudioTells { get { AudioSide a = _audio; return a != null && a.EventsOk; } }
+        internal bool CamerasTell { get { return _cams != null; } }
         internal int Looks;
         internal double LastLookMs;
 
@@ -731,7 +736,7 @@ namespace LoadView
                     try
                     {
                         if (release && _audio != null) { _audio.Release(); _audio = null; }
-                        if (_disposed) StopExitWaits();
+                        if (_disposed) { StopExitWaits(); ReleaseCameras(); }
                         if (!_disposed)
                         {
                             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
@@ -769,6 +774,7 @@ namespace LoadView
                 micWatched = NoWatch || Watched(_userMic);
                 camWatched = NoWatch || Watched(_userCam);
             }
+            if (!cam) ReleaseCameras();
             if (!mic && !cam)
             {
                 StopExitWaits();
@@ -786,9 +792,10 @@ namespace LoadView
 
             AudioSeen seen = null;
             if (mic && !NoAudio) seen = Audio(setMute, devicesDirty, ignored);
+            List<AudioUser> filming = cam && !NoCamera ? Cameras() : null;
 
-            List<MicUser> micUsers = Users(micUse, seen, ignored);
-            List<MicUser> camUsers = Users(camUse, null, ignored);
+            List<MicUser> micUsers = Users(micUse, seen != null ? seen.Users : null, ignored);
+            List<MicUser> camUsers = Users(camUse, filming, ignored);
             MicState st = new MicState(micUsers.ToArray(), camUsers.ToArray(),
                 seen != null ? seen.Mute : MicMute.Unknown, seen != null && seen.HasMic, seen != null ? seen.MicName : null);
 
@@ -802,12 +809,19 @@ namespace LoadView
             if (settling && now >= _settleAt.AddMilliseconds(-50)) _settleAt = DateTime.MinValue;
             else if (!settling && (changed || st.MicInUse || st.CamInUse)) _settleAt = now.AddMilliseconds(SettleMs);
             int next = _settleAt == DateTime.MinValue ? -1 : Math.Max(0, (int)(_settleAt - now).TotalMilliseconds);
-            // The record says when an app stops; the audio engine does not. So while the audio engine is
-            // the only one to see an app - or the record cannot be waited on, nor its parent for it to
-            // appear - both are asked again now and then, until that is over.
+            // Nothing has to be asked again and again while the microphones tell of their sessions (see
+            // AudioSide.Sessions) and the cameras of their users (CamSide). Current Windows 11 (since an
+            // update in November 2026) no longer writes the record where a user can read it, so it cannot
+            // be waited on for a start: should the audio engine not tell, both are asked every few seconds
+            // while the microphone is wanted. Without the audio engine at all (a test's NoAudio), only the
+            // record is left: asked again while it cannot be waited on, nor its parent for it to appear.
+            // The camera, likewise, while neither the monitor nor the record can tell.
             bool audioOnly = false;
             foreach (MicUser u in st.Mic) if (u.Since == 0) audioOnly = true;
-            bool blind = (mic && (!micWatched || audioOnly)) || (cam && !camWatched);
+            bool audioTells = _audio != null && _audio.EventsOk;
+            bool micBlind = mic && !audioTells && (NoAudio ? (!micWatched || audioOnly) : true);
+            bool camBlind = cam && !camWatched && _cams == null;
+            bool blind = micBlind || camBlind;
             if (blind) next = next < 0 ? FallbackMs : Math.Min(next, FallbackMs);
             if (next >= 0) Kick(next);
         }
@@ -929,7 +943,7 @@ namespace LoadView
                 }
                 try
                 {
-                    _audio = new AudioSide(delegate { Kick(0); }, DevicesChanged);
+                    _audio = new AudioSide(delegate { Kick(0); }, DevicesChanged, delegate { Kick(RecordPauseMs); });
                     devicesDirty = true;
                 }
                 catch (Exception ex)
@@ -970,16 +984,47 @@ namespace LoadView
             }
         }
 
-        // The apps, newest first, each once under its own name: the record's and the audio engine's
-        // together (an app may be in either, or both).
-        private List<MicUser> Users(Dictionary<string, ConsentUse> record, AudioSeen seen, HashSet<string> ignored)
+        // Who streams from a camera, as its frame server tells (see CamSide): made at the first look that
+        // wants the camera, and tried again five minutes after it could not be (Windows before 10 1703,
+        // the frame server not there).
+        private List<AudioUser> Cameras()
+        {
+            if (_cams == null)
+            {
+                if (_camsFailedUtc != DateTime.MinValue && (DateTime.UtcNow - _camsFailedUtc).TotalMinutes < 5) return null;
+                try
+                {
+                    _cams = new CamSide(delegate { Kick(RecordPauseMs); });
+                    _camsFailedUtc = DateTime.MinValue;
+                }
+                catch (Exception ex)
+                {
+                    _cams = null;
+                    _camsFailedUtc = DateTime.UtcNow;
+                    Log.Write("camera watch: sensor activity monitor", ex);
+                    return null;
+                }
+            }
+            return _cams.Users();
+        }
+
+        private void ReleaseCameras()
+        {
+            if (_cams == null) return;
+            _cams.Release();
+            _cams = null;
+        }
+
+        // The apps, newest first, each once under its own name: the record's and the audio engine's (or
+        // the cameras' monitor's) together - an app may be in either, or both.
+        private List<MicUser> Users(Dictionary<string, ConsentUse> record, List<AudioUser> seen, HashSet<string> ignored)
         {
             Dictionary<string, MicUser> byKey = new Dictionary<string, MicUser>(StringComparer.Ordinal);
             foreach (KeyValuePair<string, ConsentUse> e in record)
                 if (!Ignored(e.Key, ignored))
                     byKey[e.Key] = new MicUser(e.Key, NameOf(e.Key, e.Value.Id, e.Value.Packaged), e.Value.Start);
             if (seen != null)
-                foreach (AudioUser a in seen.Users)
+                foreach (AudioUser a in seen)
                     if (!byKey.ContainsKey(a.Key) && !Ignored(a.Key, ignored))
                         byKey[a.Key] = new MicUser(a.Key, NameOf(a.Key, a.Id, a.Packaged), 0);
             return Ordered(byKey.Values);
@@ -1225,6 +1270,155 @@ namespace LoadView
             public string MicName;
         }
 
+        // ---- the cameras ----
+
+        // Media Foundation's sensor activity monitor: told by the cameras' frame server whenever a process
+        // starts or stops streaming from a camera, so nothing is asked again and again. Windows has no
+        // other view of the camera's users a user can read now that the record is not kept up to date.
+        // Made, used and released on the worker; its reports come on a thread of Media Foundation's.
+        private sealed class CamSide
+        {
+            private MediaSensors.IMFSensorActivityMonitor _monitor;
+            private readonly CamClient _client;
+            private readonly int _ownPid;
+            private bool _started;   // Media Foundation, which this ends again in Release
+
+            // Started, the monitor first reports what streams now, then each change.
+            public CamSide(Action changed)
+            {
+                _ownPid = System.Diagnostics.Process.GetCurrentProcess().Id;
+                _client = new CamClient(changed);
+                int hr = MediaSensors.MFStartup(MediaSensors.MF_VERSION, MediaSensors.MFSTARTUP_LITE);
+                if (hr != 0) throw new COMException("Media Foundation would not start", hr);
+                _started = true;
+                MediaSensors.IMFSensorActivityMonitor m = null;
+                try
+                {
+                    hr = MediaSensors.MFCreateSensorActivityMonitor(_client, out m);
+                    if (hr != 0 || m == null) throw new COMException("no sensor activity monitor", hr);
+                    hr = m.Start();
+                    if (hr != 0) throw new COMException("the sensor activity monitor would not start", hr);
+                    _monitor = m;
+                }
+                catch
+                {
+                    AudioSide.Free(m);
+                    Shutdown();
+                    throw;
+                }
+            }
+
+            private void Shutdown()
+            {
+                if (!_started) return;
+                _started = false;
+                try { MediaSensors.MFShutdown(); } catch (Exception) { }
+            }
+
+            // The apps streaming from a camera now: a Store app by its package, anything else by its exe;
+            // a process that has ended since its last report is left out.
+            public List<AudioUser> Users()
+            {
+                List<AudioUser> users = new List<AudioUser>();
+                HashSet<string> keys = new HashSet<string>(StringComparer.Ordinal);
+                foreach (int pid in _client.Streaming())
+                {
+                    if (pid == _ownPid) continue;
+                    AudioUser u = AudioSide.UserOf(pid);
+                    if (u != null && keys.Add(u.Key)) users.Add(u);
+                }
+                return users;
+            }
+
+            public void Release()
+            {
+                if (_monitor != null)
+                {
+                    try { _monitor.Stop(); } catch (Exception) { }
+                    AudioSide.Free(_monitor);
+                    _monitor = null;
+                }
+                Shutdown();
+            }
+        }
+
+        // The monitor's reports: per camera, the processes streaming from it now. A report tells of the
+        // cameras it lists; one it does not list keeps what it was last told.
+        private sealed class CamClient : MediaSensors.IMFSensorActivitiesReportCallback
+        {
+            private readonly object _lock = new object();
+            private readonly Dictionary<string, int[]> _byCamera = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);
+            private readonly Action _changed;
+
+            public CamClient(Action changed) { _changed = changed; }
+
+            public int OnActivitiesReport(MediaSensors.IMFSensorActivitiesReport report)
+            {
+                try
+                {
+                    Dictionary<string, int[]> told = Read(report);
+                    lock (_lock) foreach (KeyValuePair<string, int[]> e in told) _byCamera[e.Key] = e.Value;
+                    _changed();
+                }
+                catch (Exception) { }
+                return 0;
+            }
+
+            public List<int> Streaming()
+            {
+                List<int> pids = new List<int>();
+                lock (_lock)
+                    foreach (int[] list in _byCamera.Values)
+                        foreach (int pid in list)
+                            if (!pids.Contains(pid)) pids.Add(pid);
+                return pids;
+            }
+
+            internal static Dictionary<string, int[]> Read(MediaSensors.IMFSensorActivitiesReport report)
+            {
+                Dictionary<string, int[]> told = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);
+                int n;
+                if (report == null || report.GetCount(out n) != 0) return told;
+                for (int i = 0; i < n; i++)
+                {
+                    MediaSensors.IMFSensorActivityReport r;
+                    if (report.GetActivityReport(i, out r) != 0 || r == null) continue;
+                    try
+                    {
+                        string camera = Text(r, true) ?? Text(r, false) ?? ("#" + i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        List<int> pids = new List<int>();
+                        int count;
+                        if (r.GetProcessCount(out count) != 0) count = 0;
+                        for (int j = 0; j < count; j++)
+                        {
+                            MediaSensors.IMFSensorProcessActivity a;
+                            if (r.GetProcessActivity(j, out a) != 0 || a == null) continue;
+                            try
+                            {
+                                int pid, streaming;
+                                if (a.GetProcessId(out pid) == 0 && pid > 0 && a.GetStreamingState(out streaming) == 0
+                                    && streaming != 0 && !pids.Contains(pid))
+                                    pids.Add(pid);
+                            }
+                            finally { AudioSide.Free(a); }
+                        }
+                        told[camera] = pids.ToArray();
+                    }
+                    finally { AudioSide.Free(r); }
+                }
+                return told;
+            }
+
+            // The camera's symbolic link (one per device), or else its name.
+            private static string Text(MediaSensors.IMFSensorActivityReport r, bool link)
+            {
+                StringBuilder sb = new StringBuilder(1024);
+                int written;
+                int hr = link ? r.GetSymbolicLink(sb, sb.Capacity, out written) : r.GetFriendlyName(sb, sb.Capacity, out written);
+                return hr == 0 && sb.Length > 0 ? sb.ToString() : null;
+            }
+        }
+
         // Everything held of the audio engine: the device enumerator (with its callback for microphones
         // coming and going), and per microphone its volume control (with its mute callback) and its
         // session manager. Made, used and released on the worker only.
@@ -1236,12 +1430,29 @@ namespace LoadView
             private readonly DeviceClient _client;
             private readonly List<Endpoint> _eps = new List<Endpoint>();
             private string _defaultId;
-            private readonly Action _muteChanged;
+            private readonly Action _muteChanged, _sessionsChanged;
             private readonly int _ownPid;
 
-            public AudioSide(Action muteChanged, Action devicesChanged)
+            // At most this many sessions watched on one microphone: a session is a program that has opened
+            // it, and they go when their programs do (see Sessions).
+            private const int MaxWatched = 64;
+
+            // Every microphone tells of its sessions coming and of their state changing (see Sessions): so
+            // a program starting to take the sound is known at once, without asking again and again - which
+            // the record cannot be relied on for any more. False while one of them could not be asked to.
+            public bool EventsOk
+            {
+                get
+                {
+                    foreach (Endpoint ep in _eps) if (!ep.EventsOk) return false;
+                    return true;
+                }
+            }
+
+            public AudioSide(Action muteChanged, Action devicesChanged, Action sessionsChanged)
             {
                 _muteChanged = muteChanged;
+                _sessionsChanged = sessionsChanged;
                 _ownPid = System.Diagnostics.Process.GetCurrentProcess().Id;
                 _en = (CoreAudio.IMMDeviceEnumerator)new CoreAudio.MMDeviceEnumerator();
                 _client = new DeviceClient(devicesChanged);
@@ -1386,6 +1597,12 @@ namespace LoadView
 
             // The programs taking this microphone's sound right now: its active sessions' process IDs.
             // unknown: an active session that belongs to no single process.
+            //
+            // On the way, the microphone is asked to tell of new sessions (once), and each session of its
+            // state changing, so that the next change asks for a look by itself (see MicWatch.Look). Windows
+            // only tells of sessions once they have been listed, which this does at every look; a session
+            // is watched before its state is read, so a start in between is not missed. A session no longer
+            // listed (its program has ended) is let go.
             private List<int> Sessions(Endpoint ep, out bool unknown)
             {
                 List<int> pids = new List<int>();
@@ -1394,23 +1611,55 @@ namespace LoadView
                 {
                     object o;
                     Guid iid = typeof(CoreAudio.IAudioSessionManager2).GUID;
-                    if (ep.Device.Activate(ref iid, CoreAudio.CLSCTX_ALL, IntPtr.Zero, out o) != 0 || o == null) return pids;
+                    if (ep.Device.Activate(ref iid, CoreAudio.CLSCTX_ALL, IntPtr.Zero, out o) != 0 || o == null)
+                    {
+                        ep.EventsOk = false;
+                        return pids;
+                    }
                     ep.Sessions = (CoreAudio.IAudioSessionManager2)o;
                 }
                 CoreAudio.IAudioSessionEnumerator se;
                 int hr = ep.Sessions.GetSessionEnumerator(out se);
                 if (CoreAudio.Gone(hr)) throw new COMException("the audio engine went away", hr);
-                if (hr != 0 || se == null) return pids;
+                if (hr != 0 || se == null) { ep.EventsOk = false; return pids; }
+                if (ep.Notify == null)
+                {
+                    SessionClient c = new SessionClient(_sessionsChanged);
+                    hr = ep.Sessions.RegisterSessionNotification(c);
+                    if (CoreAudio.Gone(hr)) { Free(se); throw new COMException("the audio engine went away", hr); }
+                    if (hr == 0) ep.Notify = c;
+                }
+                bool watchedAll = ep.Notify != null;
+                HashSet<string> listed = new HashSet<string>(StringComparer.Ordinal);
                 try
                 {
                     int n;
-                    if (se.GetCount(out n) != 0) return pids;
+                    if (se.GetCount(out n) != 0) { ep.EventsOk = false; return pids; }
                     for (int i = 0; i < n; i++)
                     {
                         CoreAudio.IAudioSessionControl2 s;
                         if (se.GetSession(i, out s) != 0 || s == null) continue;
+                        bool kept = false;
                         try
                         {
+                            string inst = InstanceId(s);
+                            if (inst == null) watchedAll = false;
+                            else
+                            {
+                                listed.Add(inst);
+                                if (!ep.Watched.ContainsKey(inst))
+                                {
+                                    if (ep.Watched.Count >= MaxWatched) watchedAll = false;
+                                    else
+                                    {
+                                        StateClient sc = new StateClient(_sessionsChanged);
+                                        int rh = s.RegisterAudioSessionNotification(sc);
+                                        if (CoreAudio.Gone(rh)) throw new COMException("the audio engine went away", rh);
+                                        if (rh == 0) { ep.Watched[inst] = new WatchedSession(s, sc); kept = true; }
+                                        else watchedAll = false;
+                                    }
+                                }
+                            }
                             int state;
                             if (s.GetState(out state) != 0 || state != CoreAudio.AudioSessionStateActive) continue;
                             if (s.IsSystemSoundsSession() == 0) continue;
@@ -1418,16 +1667,35 @@ namespace LoadView
                             if (s.GetProcessId(out pid) < 0 || pid <= 0) unknown = true;
                             else if (pid != _ownPid && !pids.Contains(pid)) pids.Add(pid);
                         }
-                        finally { Free(s); }
+                        finally { if (!kept) Free(s); }
                     }
                 }
                 finally { Free(se); }
+                List<string> gone = null;
+                foreach (string inst in ep.Watched.Keys)
+                    if (!listed.Contains(inst)) { if (gone == null) gone = new List<string>(); gone.Add(inst); }
+                if (gone != null)
+                    foreach (string inst in gone)
+                    {
+                        ep.Watched[inst].Release();
+                        ep.Watched.Remove(inst);
+                    }
+                ep.EventsOk = watchedAll;
                 return pids;
+            }
+
+            // The session's instance ID: one per program's use of the device, unlike the session ID.
+            private static string InstanceId(CoreAudio.IAudioSessionControl2 s)
+            {
+                IntPtr p;
+                if (s.GetSessionInstanceIdentifier(out p) != 0 || p == IntPtr.Zero) return null;
+                try { return Marshal.PtrToStringUni(p); }
+                finally { Marshal.FreeCoTaskMem(p); }
             }
 
             // A process by its ID: a Store app by its package, anything else by its exe. Null when it is
             // gone, or not ours to open (a service: the record has those).
-            private static AudioUser UserOf(int pid)
+            internal static AudioUser UserOf(int pid)
             {
                 IntPtr h = CoreAudio.OpenProcess(CoreAudio.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
                 if (h == IntPtr.Zero) return null;
@@ -1481,6 +1749,10 @@ namespace LoadView
                 public CoreAudio.IAudioEndpointVolume Volume;
                 public VolumeClient Callback;
                 public CoreAudio.IAudioSessionManager2 Sessions;
+                public SessionClient Notify;   // told of new sessions (see Sessions); null until it is
+                public readonly Dictionary<string, WatchedSession> Watched =
+                    new Dictionary<string, WatchedSession>(StringComparer.Ordinal);   // by instance ID
+                public bool EventsOk;          // every session it has, and new ones, tell of their changes
                 public bool InUse;
                 private volatile int _muted = -1;   // written by the audio engine's callback too
 
@@ -1495,6 +1767,12 @@ namespace LoadView
 
                 public void Release()
                 {
+                    foreach (WatchedSession w in Watched.Values) w.Release();
+                    Watched.Clear();
+                    if (Sessions != null && Notify != null)
+                        try { Sessions.UnregisterSessionNotification(Notify); } catch (Exception) { }
+                    Notify = null;
+                    EventsOk = false;
                     if (Volume != null && Callback != null)
                         try { Volume.UnregisterControlChangeNotify(Callback); } catch (Exception) { }
                     Free(Volume);
@@ -1558,6 +1836,67 @@ namespace LoadView
                 {
                     try { _changed(); } catch (Exception) { }
                     return 0;
+                }
+            }
+
+            // A program has opened a microphone. As with every callback here, nothing is done but asking for
+            // a look: the session is looked at - and watched - there, on the worker.
+            private sealed class SessionClient : CoreAudio.IAudioSessionNotification
+            {
+                private readonly Action _changed;
+
+                public SessionClient(Action changed) { _changed = changed; }
+
+                public int OnSessionCreated(IntPtr newSession)
+                {
+                    try { _changed(); } catch (Exception) { }
+                    return 0;
+                }
+            }
+
+            // One session started or stopped taking the sound, or ended. Its name, icon, volume and
+            // grouping are nothing this watches.
+            private sealed class StateClient : CoreAudio.IAudioSessionEvents
+            {
+                private readonly Action _changed;
+
+                public StateClient(Action changed) { _changed = changed; }
+
+                public int OnDisplayNameChanged(IntPtr newDisplayName, IntPtr eventContext) { return 0; }
+                public int OnIconPathChanged(IntPtr newIconPath, IntPtr eventContext) { return 0; }
+                public int OnSimpleVolumeChanged(float newVolume, int newMute, IntPtr eventContext) { return 0; }
+                public int OnChannelVolumeChanged(int channelCount, IntPtr newChannelVolumeArray, int changedChannel, IntPtr eventContext) { return 0; }
+                public int OnGroupingParamChanged(IntPtr newGroupingParam, IntPtr eventContext) { return 0; }
+                public int OnStateChanged(int newState) { return Changed(); }
+                public int OnSessionDisconnected(int disconnectReason) { return Changed(); }
+
+                private int Changed()
+                {
+                    try { _changed(); } catch (Exception) { }
+                    return 0;
+                }
+            }
+
+            // A session being watched: held, with its callback, until its program is gone or the
+            // microphone is let go. Released on the worker, never from inside a callback.
+            private sealed class WatchedSession
+            {
+                private CoreAudio.IAudioSessionControl2 _control;
+                private StateClient _client;
+
+                public WatchedSession(CoreAudio.IAudioSessionControl2 control, StateClient client)
+                {
+                    _control = control;
+                    _client = client;
+                }
+
+                public void Release()
+                {
+                    if (_control != null && _client != null)
+                        try { _control.UnregisterAudioSessionNotification(_client); } catch (Exception) { }
+                    Free(_control);
+                    _control = null;
+                    _client = null;
                 }
             }
         }
@@ -1717,8 +2056,8 @@ namespace LoadView
             [PreserveSig] int GetAudioSessionControl(IntPtr sessionGuid, int streamFlags, out IntPtr sessionControl);
             [PreserveSig] int GetSimpleAudioVolume(IntPtr sessionGuid, int streamFlags, out IntPtr audioVolume);
             [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator sessionEnum);
-            [PreserveSig] int RegisterSessionNotification(IntPtr sessionNotification);
-            [PreserveSig] int UnregisterSessionNotification(IntPtr sessionNotification);
+            [PreserveSig] int RegisterSessionNotification(IAudioSessionNotification sessionNotification);
+            [PreserveSig] int UnregisterSessionNotification(IAudioSessionNotification sessionNotification);
             [PreserveSig] int RegisterDuckNotification(IntPtr sessionId, IntPtr duckNotification);
             [PreserveSig] int UnregisterDuckNotification(IntPtr duckNotification);
         }
@@ -1741,13 +2080,102 @@ namespace LoadView
             [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string value, ref Guid eventContext);
             [PreserveSig] int GetGroupingParam(out Guid groupingParam);
             [PreserveSig] int SetGroupingParam(ref Guid overrideValue, ref Guid eventContext);
-            [PreserveSig] int RegisterAudioSessionNotification(IntPtr newNotifications);
-            [PreserveSig] int UnregisterAudioSessionNotification(IntPtr newNotifications);
+            [PreserveSig] int RegisterAudioSessionNotification(IAudioSessionEvents newNotifications);
+            [PreserveSig] int UnregisterAudioSessionNotification(IAudioSessionEvents newNotifications);
             [PreserveSig] int GetSessionIdentifier(out IntPtr id);
             [PreserveSig] int GetSessionInstanceIdentifier(out IntPtr id);
             [PreserveSig] int GetProcessId(out int pid);
             [PreserveSig] int IsSystemSoundsSession();
             [PreserveSig] int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool optOut);
+        }
+
+        // A session created on a device (a program opening the microphone for the first time). The
+        // session itself is not used: it is looked at, with the others, at the look this asks for.
+        [ComImport, Guid("641DD20B-4D41-49CC-ABA3-174B9477BB08"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IAudioSessionNotification
+        {
+            [PreserveSig] int OnSessionCreated(IntPtr newSession);
+        }
+
+        // One session's changes; only its state (active: the program takes the sound now) and its end
+        // matter here.
+        [ComImport, Guid("24918ACC-64B3-37C1-8CA9-74A66E9957A8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IAudioSessionEvents
+        {
+            [PreserveSig] int OnDisplayNameChanged(IntPtr newDisplayName, IntPtr eventContext);
+            [PreserveSig] int OnIconPathChanged(IntPtr newIconPath, IntPtr eventContext);
+            [PreserveSig] int OnSimpleVolumeChanged(float newVolume, int newMute, IntPtr eventContext);
+            [PreserveSig] int OnChannelVolumeChanged(int channelCount, IntPtr newChannelVolumeArray, int changedChannel, IntPtr eventContext);
+            [PreserveSig] int OnGroupingParamChanged(IntPtr newGroupingParam, IntPtr eventContext);
+            [PreserveSig] int OnStateChanged(int newState);
+            [PreserveSig] int OnSessionDisconnected(int disconnectReason);
+        }
+    }
+
+    // Media Foundation's sensor activity monitor (mfidl.h, Windows 10 1703 and later): which processes
+    // stream from a camera, as the camera's frame server sees them. It is what tells the camera now that
+    // Windows no longer keeps its record of the camera's users up to date where LoadView can read it (see
+    // MicWatch). Every method in its place in the vtable, each returning its HRESULT as is.
+    internal static class MediaSensors
+    {
+        // mfapi.h: MF_VERSION for Windows 7 and later (MF_SDK_VERSION 2, MF_API_VERSION 0x70), and
+        // MFSTARTUP_LITE - no network sockets. The monitor cannot be made before Media Foundation is started
+        // (measured: 0xC00D3E85 without), and each start is ended by a shutdown of its own.
+        public const int MF_VERSION = 0x00020070;
+        public const int MFSTARTUP_LITE = 0x1;
+
+        // mfplat.dll and mfsensorgroup.dll are no KnownDLLs: from System32 alone, never from beside the exe.
+        [DllImport("mfplat.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        public static extern int MFStartup(int version, int flags);
+
+        [DllImport("mfplat.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        public static extern int MFShutdown();
+
+        [DllImport("mfsensorgroup.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        public static extern int MFCreateSensorActivityMonitor(IMFSensorActivitiesReportCallback callback,
+            out IMFSensorActivityMonitor monitor);
+
+        [ComImport, Guid("D0CEF145-B3F4-4340-A2E5-7A5080CA05CB"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IMFSensorActivityMonitor
+        {
+            [PreserveSig] int Start();
+            [PreserveSig] int Stop();
+        }
+
+        [ComImport, Guid("DE5072EE-DBE3-46DC-8A87-B6F631194751"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IMFSensorActivitiesReportCallback
+        {
+            [PreserveSig] int OnActivitiesReport(IMFSensorActivitiesReport sensorActivitiesReport);
+        }
+
+        [ComImport, Guid("683F7A5E-4A19-43CD-B1A9-DBF4AB3F7777"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IMFSensorActivitiesReport
+        {
+            [PreserveSig] int GetCount(out int count);
+            [PreserveSig] int GetActivityReport(int index, out IMFSensorActivityReport sensorActivityReport);
+            [PreserveSig] int GetActivityReportByDeviceName([MarshalAs(UnmanagedType.LPWStr)] string symbolicName,
+                out IMFSensorActivityReport sensorActivityReport);
+        }
+
+        [ComImport, Guid("3E8C4BE1-A8C2-4528-90DE-2851BDE5FEAD"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IMFSensorActivityReport
+        {
+            [PreserveSig] int GetFriendlyName([MarshalAs(UnmanagedType.LPWStr)] StringBuilder friendlyName, int cchFriendlyName, out int written);
+            [PreserveSig] int GetSymbolicLink([MarshalAs(UnmanagedType.LPWStr)] StringBuilder symbolicLink, int cchSymbolicLink, out int written);
+            [PreserveSig] int GetProcessCount(out int count);
+            [PreserveSig] int GetProcessActivity(int index, out IMFSensorProcessActivity processActivity);
+        }
+
+        [ComImport, Guid("39DC7F4A-B141-4719-813C-A7F46162A2B8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IMFSensorProcessActivity
+        {
+            [PreserveSig] int GetProcessId(out int pid);
+            [PreserveSig] int GetStreamingState(out int streaming);
+            [PreserveSig] int GetStreamingMode(out int mode);
+            [PreserveSig] int GetReportTime(out long reportTime);
         }
     }
 }
