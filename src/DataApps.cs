@@ -158,19 +158,24 @@ namespace LoadView
             return l;
         }
 
-        // A file's or folder's name as it is written on disk: Windows reports the paths in lower case.
+        // A file's or folder's name as it is written on disk: Windows reports the paths in lower case. Looked
+        // up on fixed drives only, as FriendlyNames reads them: a USB stick, a disc or a network drive that
+        // is slow to answer would hold the look up (it keeps Windows' lower case then).
         private string OnDisk(string path)
         {
             string f;
             if (_onDisk.TryGetValue(path, out f)) return f;
             f = Path.GetFileName(path);
-            try
+            if (_friendly.OnFixedDrive(path))
             {
-                string parent = Path.GetDirectoryName(path);
-                string[] m = Directory.Exists(path) ? Directory.GetDirectories(parent, f) : Directory.GetFiles(parent, f);
-                if (m.Length == 1) f = Path.GetFileName(m[0]);
+                try
+                {
+                    string parent = Path.GetDirectoryName(path);
+                    string[] m = Directory.Exists(path) ? Directory.GetDirectories(parent, f) : Directory.GetFiles(parent, f);
+                    if (m.Length == 1) f = Path.GetFileName(m[0]);
+                }
+                catch (Exception) { }
             }
-            catch (Exception) { }
             if (_onDisk.Count >= MaxCached) _onDisk.Clear();
             _onDisk[path] = f;
             return f;

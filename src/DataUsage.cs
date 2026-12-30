@@ -215,6 +215,9 @@ namespace LoadView
         {
             return d.ToString(CultureInfo.CurrentCulture.DateTimeFormat.MonthDayPattern, CultureInfo.CurrentCulture);
         }
+
+        // A time of day, as Windows' regional format writes it ("14:05", "2:05 PM").
+        public static string Time(DateTime d) { return d.ToString("t", CultureInfo.CurrentCulture); }
     }
 
     // A network interface as GetIfTable2 has it.
@@ -918,9 +921,11 @@ namespace LoadView
             _wantProjection = s.DataProjection;
             _byApp = s.GroupByApp;
             _winOne = s.WindowsAsOne;
-            // What Windows is asked depends on these; anything else only changes how it is shown. Asked
-            // once they have rested a moment (see ConfigQuietSec): Settings applies every click live.
-            string sig = _day + "|" + _meteredOnly + "|" + (_apps > 0) + "|" + _wantToday + "|" + _wantLast + "|" + _byApp + "|" + _winOne;
+            // What Windows is asked depends on these; anything else only changes how it is shown - the app
+            // list's naming too (Group by app, Windows as one), which every answer brings in all four forms
+            // (see WinResult.AppsFor). Asked once they have rested a moment (see ConfigQuietSec): Settings
+            // applies every click live.
+            string sig = _day + "|" + _meteredOnly + "|" + (_apps > 0) + "|" + _wantToday + "|" + _wantLast;
             if (sig != _optionsSig)
             {
                 bool first = _optionsSig.Length == 0;
@@ -996,8 +1001,9 @@ namespace LoadView
             return Build(utc, local);
         }
 
-        // Ask Windows again on the next tick (outside a failure's wait).
-        public void Refresh() { _forceAsk = true; }
+        // Ask Windows again on the next tick (outside a failure's wait). For the tests: LoadView itself asks
+        // only when something calls for it (see AskIfDue), each question being costly.
+        internal void Refresh() { _forceAsk = true; }
 
         // An address came or went: on a thread of the system's, so only noted here (see Tick).
         internal void NetworkChanged() { _addressChanged = true; }
@@ -1115,17 +1121,23 @@ namespace LoadView
                 _store.CoverSinceUtc = utc;   // every network not asked about since is looked at again
                 _store.Dirty = true;
             }
-            else CarryCover(key);
+            else CarryCover(key, utc);
             Listen(true);
         }
 
         // A new period watched from its start, or after a gap without traffic, is watched as the last one was.
-        private void CarryCover(string key)
+        // Not one that a new billing day made: the networks seen and the figures kept are filed under the old
+        // periods, which neither this period nor the last one is - so every network is looked at again, for
+        // both (a full look from now on; see WinQuery.Full and PrevWatched).
+        private void CarryCover(string key, DateTime utc)
         {
             if (_store.CoverPeriod == key) return;
-            bool was = _store.CoverPeriod.Length > 0 && _store.Covered;
+            DateTime old;
+            bool dayMoved = DataPeriods.TryParseKey(_store.CoverPeriod, out old) && old.Day != _day;
+            bool was = _store.CoverPeriod.Length > 0 && _store.Covered && !dayMoved;
             _store.CoverPeriod = key;
             _store.Covered = was;
+            if (dayMoved) _store.CoverSinceUtc = utc;
             _store.Dirty = true;
         }
 
@@ -1308,9 +1320,15 @@ namespace LoadView
                     before.Metered += metered * (1 - share);
                 }
             }
-            double[] day = _store.DayFor(DataPeriods.Key(local.Date));
-            day[0] += all * share;
-            day[1] += metered * share;
+            // Today's figure gets them only when all of that time was today: how much of a time spanning
+            // earlier days fell on today is not known, and today is left without it rather than given the
+            // other days' (LoadView's own count for today then starts now; Windows' answer has it all).
+            if (sinceUtc >= DataPeriods.ToUtc(local.Date, Zone))
+            {
+                double[] day = _store.DayFor(DataPeriods.Key(local.Date));
+                day[0] += all * share;
+                day[1] += metered * share;
+            }
             _store.Dirty = true;
         }
 
@@ -1419,7 +1437,12 @@ namespace LoadView
 
         private void AskIfDue(DateTime utc, DateTime local)
         {
-            if (_running || utc < _firstAskUtc) return;
+            // An answer that came after this tick looked for one is still to be taken: until it is (next
+            // tick), the question counts as out - or a retry due now would ask again at once, and the answer
+            // would then be anchored to the new question's counts.
+            bool busy;
+            lock (_lock) busy = _running || _arrived != null;
+            if (busy || utc < _firstAskUtc) return;
             DateTime start = DataPeriods.Start(local, _day);
             bool first = _lastAskUtc == DateTime.MinValue;
             bool back = !first && utc < _lastAskUtc;   // the clock went back
@@ -1450,7 +1473,7 @@ namespace LoadView
             // The figure a question is anchored to: LoadView's own count right before it.
             if (_lastOwnUtc != utc) { _lastOwnUtc = utc; SampleOwn(utc, local, false); _rebuild = true; }
             string key = DataPeriods.Key(start), day = DataPeriods.Key(local.Date);
-            CarryCover(key);
+            CarryCover(key, utc);
 
             WinQuery q = new WinQuery();
             q.PeriodStart = start;
@@ -1609,10 +1632,13 @@ namespace LoadView
 
             // Windows' figures when they are for this period and these connections - the latest good
             // ones, even if a later attempt failed - unless Windows says nothing went through while
-            // LoadView counted plenty: then the service that collects them is off.
+            // LoadView counted plenty: then the service that collects them is off. Plenty as of the
+            // question: what LoadView counted after it is not in the answer yet (a period that has just
+            // begun, asked about at once, would otherwise look so within minutes, until the next question).
             WinResult w = _result;
             bool winFits = w != null && w.PeriodKey == key && w.MeteredOnly == _meteredOnly;
-            bool collecting = winFits && !(w.Period <= 0 && ownUsed >= NotCollectingBytes);
+            double sinceAsk = Math.Max(0, _meteredOnly ? _sessionMetered - _anchorMetered : _sessionAll - _anchorAll);
+            bool collecting = winFits && !(w.Period <= 0 && ownUsed - sinceAsk >= NotCollectingBytes);
             double[] shown;
             double fresh = -1, allowance = 0;
             _freshValid = false;
@@ -1620,8 +1646,7 @@ namespace LoadView
             {
                 s.Source = DataSource.Windows;
                 s.WindowsReadUtc = _anchorAskUtc != DateTime.MinValue ? _anchorAskUtc : w.StartedUtc;   // see Take
-                double since = _meteredOnly ? _sessionMetered - _anchorMetered : _sessionAll - _anchorAll;
-                s.Used = fresh = w.Period + Math.Max(0, since);
+                s.Used = fresh = w.Period + sinceAsk;
                 allowance = (_meteredOnly ? _anchorLagMetered : _anchorLagAll) + HoldSlackBytes;
                 _freshValid = true;
                 _freshPeriod = key;
@@ -1641,7 +1666,7 @@ namespace LoadView
                     else s.Today = ownToday;
                 }
                 if (_wantLast && w.Last >= 0) s.Last = w.Last;
-                s.Apps = w.Apps ?? new DataApp[0];
+                s.Apps = w.AppsFor(_byApp, _winOne);
                 s.MeteredUnknown = _meteredOnly && !_meteredKnown;
             }
             else if (w == null && !_windowsFailed)

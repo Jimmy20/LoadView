@@ -686,7 +686,10 @@ from a camera, and reads Windows' own record of their users where Windows still 
 recorded or sent. Drive health, power and notifications are read and shown on the PC only. The history
 (*Settings → History*) is a file in your Windows profile, `%LOCALAPPDATA%\LoadView\history.bin`, that is never
 sent anywhere; with *Busiest apps (names)* ticked it holds the names of the apps that were busiest, which
-administrators of the PC can read, and *Delete history* removes it. The sync folder
+administrators of the PC can read, and *Delete history* removes it. *Data used this period* (the DATA section,
+off by default) only reads Windows' own data usage figures, on the PC; what it keeps between runs — its own
+counts and hashed network ids, no network names — is in `%LOCALAPPDATA%\LoadView\datausage.ini`, which no
+export or sync folder carries. The sync folder
 (off by default) is one file that LoadView reads and writes in the folder you choose; moving it between PCs
 is your cloud client's job.
 

@@ -197,7 +197,7 @@ namespace LoadView
                 sb.Append(d.WindowsReadUtc == DateTime.MinValue
                     ? Lang.T("Windows' own count, as last read, and what LoadView has counted since.")
                     : Lang.F("Windows' own count (read at {0}) and what LoadView has counted since.",
-                        d.WindowsReadUtc.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)));
+                        DataText.Time(d.WindowsReadUtc.ToLocalTime())));
             else
                 sb.Append(Lang.F("LoadView's own count since {0}: Windows' figures are not available.", DataText.Date(d.CountedSince)));
             sb.Append('\n');

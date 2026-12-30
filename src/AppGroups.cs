@@ -369,7 +369,9 @@ namespace LoadView
             return d ?? n.Name;
         }
 
-        private bool OnFixedDrive(string path)
+        // A drive letter's path on a fixed (or RAM) drive: only those are looked at on disk (see the class
+        // comment). DataAppNames goes by it too.
+        internal bool OnFixedDrive(string path)
         {
             if (path.Length < 3 || path[1] != ':' || path[2] != '\\') return false;   // \\server\share too
             char drive = char.ToUpperInvariant(path[0]);

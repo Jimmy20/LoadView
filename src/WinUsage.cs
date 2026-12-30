@@ -349,7 +349,15 @@ namespace LoadView
                     byId[a.Id] = m;
                 }
             }
-            if (q.WantApps) r.Apps = _names.Top(new List<WinApp>(byId.Values), q.Apps, q.ByApp, q.WinOne);
+            if (q.WantApps)
+            {
+                // Named all four ways (Group by app, Windows as one), so that switching either in Settings
+                // shows the other naming at once rather than asking Windows again.
+                List<WinApp> all = new List<WinApp>(byId.Values);
+                r.AppsBy = new DataApp[4][];
+                for (int v = 0; v < 4; v++) r.AppsBy[v] = _names.Top(all, q.Apps, (v & 2) != 0, (v & 1) != 0);
+                r.Apps = r.AppsFor(q.ByApp, q.WinOne);
+            }
         }
 
         // A look at every network: one not asked about since LoadView last looked away (or never) - unless
@@ -665,6 +673,7 @@ namespace LoadView
         public bool MeteredOnly, WasFull, Continuation;
         public double Period, Today = -1, Last = -1;
         public DataApp[] Apps = new DataApp[0];
+        public DataApp[][] AppsBy;   // the same list named each way (see AppsFor); null: only Apps
         public bool AppsOk;
         public HashSet<Guid> MeteredAdapters = new HashSet<Guid>();
         public bool MeteredKnown;
@@ -675,6 +684,18 @@ namespace LoadView
         public bool OutOfTime;
         public double Seconds;
         public DateTime StartedUtc;
+
+        // The app list named as the options are now: with Group by app (the apps' own names) or by their
+        // exe names, with Windows' own processes as one line or apart.
+        public DataApp[] AppsFor(bool byApp, bool winOne)
+        {
+            if (AppsBy != null && AppsBy.Length == 4)
+            {
+                DataApp[] a = AppsBy[(byApp ? 2 : 0) + (winOne ? 1 : 0)];
+                if (a != null) return a;
+            }
+            return Apps ?? new DataApp[0];
+        }
     }
 
     // An app as Windows reports it: an exe by its device path ("\device\harddiskvolume3\...\vlc.exe"),
