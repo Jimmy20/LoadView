@@ -376,6 +376,10 @@ namespace LoadView
         public double Bytes;         // that period; below 0 = not known (only the last period is)
         public double Last = -1;     // the one before; below 0 = not known
         public DateTime AnsweredUtc = DateTime.MinValue;   // when Windows was asked for Bytes
+        // The apps that used it that period, as Windows listed them (null: not known), and when they were
+        // asked: good for as long as Bytes is, when asked with it or after it (see WinUsage).
+        public List<WinApp> Apps;
+        public DateTime AppsUtc = DateTime.MinValue;
     }
 
     // A network seen connected in a period (DataUsage's cheap look): when last, whether it was metered the
@@ -413,6 +417,11 @@ namespace LoadView
     //   net.<hash>       Windows' figures for one network: the period they are for, that period, the one
     //                    before (-1 = not known), when it was asked; the hash stands for the network's
     //                    name and adapter
+    //   apps.<hash>      the apps that used that network this period, as Windows listed them: the period,
+    //                    when asked (UTC ticks), then each app as bytes*id*name (an exe's path or a Store
+    //                    app's package, and Windows' name for it), '|' between them - so that a start does not
+    //                    ask again about every network's apps; only the latest period's, as many as fit
+    //                    MaxAppsChars (the rest are asked again)
     //   seen.<hash>      a network seen connected in a period: the period, metered when last seen (1/0),
     //                    when last, since when metered (UTC ticks, 0 = the whole period)
     //   cover            the period LoadView has watched, whether since its start (1/0), and since when
@@ -422,6 +431,9 @@ namespace LoadView
         public const int MaxFileBytes = 256 * 1024;
         public const double MaxBytes = 1e16;          // 10 PB: anything above is a damaged value
         private const int KeepPeriods = 3, KeepDays = 3, MaxAdapters = 256, MaxNets = 256;
+        // A network's app list longer than this is not kept (asked again at the next start), nor one with a
+        // name too long; all of them together take at most MaxAppsChars of the file.
+        public const int MaxAppsPerNet = 64, MaxAppText = 512, MaxAppsChars = 96 * 1024;
 
         public string FilePath;    // null: kept in memory only (tests)
         public bool Existed;       // a file was there: LoadView has counted before
@@ -536,6 +548,29 @@ namespace LoadView
                 f.AnsweredUtc = p[3] == "0" ? DateTime.MinValue : Ticks(p[3]);
                 Nets[id] = f;
             }
+            else if (k.StartsWith("apps.", StringComparison.Ordinal))
+            {
+                // After its network's figures (see Lines), and for the same period: otherwise asked again.
+                string id = k.Substring(5);
+                string[] e = v.Split('|');
+                NetFigures f;
+                if (!IsNetId(id) || e.Length < 2 || e.Length - 2 > MaxAppsPerNet || !Nets.TryGetValue(id, out f)
+                    || PeriodKey(e[0]) != f.Period) return;
+                DateTime asked = Ticks(e[1]);
+                List<WinApp> apps = new List<WinApp>();
+                for (int i = 2; i < e.Length; i++)
+                {
+                    string[] x = e[i].Split('*');
+                    if (x.Length != 3 || x[1].Length > MaxAppText || x[2].Length > MaxAppText) return;
+                    WinApp a = new WinApp();
+                    a.Bytes = Bytes(x[0]);
+                    a.Id = x[1];
+                    a.Name = x[2];
+                    apps.Add(a);
+                }
+                f.Apps = apps;
+                f.AppsUtc = asked;
+            }
             else if (k.StartsWith("seen.", StringComparison.Ordinal))
             {
                 string id = k.Substring(5), key = PeriodKey(p[0]);
@@ -576,6 +611,7 @@ namespace LoadView
                 if (f.AnsweredUtc < oldCover && f.AnsweredUtc >= CoverSinceUtc && CoverSinceUtc > DateTime.MinValue)
                     f.AnsweredUtc = CoverSinceUtc.AddTicks(-1);
                 if (f.AnsweredUtc > utc) f.AnsweredUtc = utc;
+                if (f.AppsUtc > utc) f.AppsUtc = utc;
             }
             foreach (SeenNet n in Seen.Values)
             {
@@ -692,6 +728,7 @@ namespace LoadView
                 l.Add("net." + e.Key + "=" + e.Value.Period + "," + (e.Value.Bytes < 0 ? "-1" : D(e.Value.Bytes)) + ","
                     + (e.Value.Last < 0 ? "-1" : D(e.Value.Last)) + ","
                     + (e.Value.AnsweredUtc == DateTime.MinValue ? "0" : e.Value.AnsweredUtc.Ticks.ToString(CultureInfo.InvariantCulture)));
+            l.AddRange(AppsLines());
             foreach (SeenNet n in Seen.Values)
                 l.Add("seen." + n.Id + "=" + n.Period + "," + (n.Metered ? "1" : "0") + "," + n.LastUtc.Ticks.ToString(CultureInfo.InvariantCulture) + ","
                     + (n.MeteredSinceUtc == DateTime.MinValue ? "0" : n.MeteredSinceUtc.Ticks.ToString(CultureInfo.InvariantCulture)));
@@ -702,6 +739,54 @@ namespace LoadView
         }
 
         private static string D(double v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
+
+        // The app lists worth keeping: the latest period's (only this period's apps are ever asked about),
+        // the networks that moved the most first, as many as MaxAppsChars allows. A list that cannot be
+        // written whole is not written: that network's apps are asked again, never shown short.
+        private List<string> AppsLines()
+        {
+            string latest = "";
+            foreach (NetFigures f in Nets.Values) if (string.CompareOrdinal(f.Period, latest) > 0) latest = f.Period;
+            List<KeyValuePair<string, NetFigures>> nets = new List<KeyValuePair<string, NetFigures>>();
+            foreach (KeyValuePair<string, NetFigures> e in Nets)
+                if (e.Value.Apps != null && e.Value.Period == latest && e.Value.Bytes >= 0 && e.Value.Apps.Count <= MaxAppsPerNet) nets.Add(e);
+            nets.Sort(delegate(KeyValuePair<string, NetFigures> a, KeyValuePair<string, NetFigures> b)
+            {
+                int c = b.Value.Bytes.CompareTo(a.Value.Bytes);
+                return c != 0 ? c : string.CompareOrdinal(a.Key, b.Key);
+            });
+            List<string> l = new List<string>();
+            int left = MaxAppsChars;
+            foreach (KeyValuePair<string, NetFigures> e in nets)
+            {
+                StringBuilder sb = new StringBuilder("apps." + e.Key + "=" + e.Value.Period + "|"
+                    + e.Value.AppsUtc.Ticks.ToString(CultureInfo.InvariantCulture));
+                bool ok = e.Value.AppsUtc > DateTime.MinValue;
+                foreach (WinApp a in e.Value.Apps)
+                {
+                    string id = a.Id ?? "", name = Plain(a.Name);
+                    // An id is never altered (it is what the apps are told apart by): one that cannot be
+                    // written as it is keeps the whole list out.
+                    if (id.Length > MaxAppText || name.Length > MaxAppText || id.IndexOfAny(Separators) >= 0) { ok = false; break; }
+                    sb.Append('|').Append(D(a.Bytes)).Append('*').Append(id).Append('*').Append(name);
+                }
+                if (!ok || sb.Length > left) continue;
+                left -= sb.Length;
+                l.Add(sb.ToString());
+            }
+            return l;
+        }
+
+        private static readonly char[] Separators = { '|', '*', '\r', '\n' };
+
+        // Windows' name for an app, as written: the separators made spaces (a name only labels the line).
+        private static string Plain(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            StringBuilder sb = new StringBuilder(s.Length);
+            foreach (char c in s) sb.Append(c == '|' || c == '*' || c < ' ' ? ' ' : c);
+            return sb.ToString().Trim();
+        }
 
         // Written to a new file first and then put in place, so a crash halfway leaves the old one.
         public void Save()
@@ -788,6 +873,9 @@ namespace LoadView
         // Windows says nothing went through, LoadView has counted this much: the service that collects
         // Windows' figures is switched off, and LoadView's own count is the one to show.
         public const double NotCollectingBytes = 16 * 1024.0 * 1024.0;
+        // ...counted before the question, that is (see Build): where it was only counted after one, Windows is
+        // asked again this soon, rather than at the regular time hours later.
+        public const double ZeroRecheckSec = 15 * 60;
 
         // Stand-ins for Windows, for the tests.
         internal Func<List<IfRow>, bool> ReadIfs = NetIfs.Read;
@@ -1458,7 +1546,8 @@ namespace LoadView
             bool cont = _continueUtc != DateTime.MinValue && (utc >= _continueUtc || back);
             bool timed = since >= WindowsEverySec;
             if (failing && !retry && !first) return;   // while failing, only the retry asks
-            bool now = first || retry || _forceAsk || newPeriod || config || changed || cont;
+            bool zero = since >= ZeroRecheckSec && ZeroToCheck(DataPeriods.Key(start));
+            bool now = first || retry || _forceAsk || newPeriod || config || changed || cont || zero;
             if (first || newPeriod || config) _lastRemaining = -1;   // a different look: what it leaves is not compared
             if (!now)
             {
@@ -1490,7 +1579,7 @@ namespace LoadView
             q.ByApp = _byApp;
             q.WinOne = _winOne;
             q.Full = !_store.Covered && !failing;   // a retry is never a look at every network
-            q.Continuation = cont && !(first || retry || _forceAsk || newPeriod || config || changed);
+            q.Continuation = cont && !(first || retry || _forceAsk || newPeriod || config || changed || zero);
             q.FullSinceUtc = Earlier(_store.CoverSinceUtc, utc);
             string prevKey = DataPeriods.Key(q.PrevStart);
             q.PrevWatched = _store.Covered && _store.CoverSinceUtc <= DataPeriods.ToUtc(q.PrevStart, Zone);
@@ -1546,6 +1635,22 @@ namespace LoadView
                 f.Error = ex.GetType().Name;
                 Arrive(f);
             }
+        }
+
+        // Windows' answer in use says nothing went through this period, LoadView had counted too little before
+        // the question to call that a service that is off (see Build), and has counted that much since: worth
+        // asking again soon - a period that had only just begun when asked, or a service that is off, told
+        // apart within minutes rather than at the regular question. Once told apart it waits as ever: a service
+        // that is off keeps saying 0, but LoadView then counted plenty before the question too.
+        private bool ZeroToCheck(string key)
+        {
+            WinResult w = _result;
+            if (w == null || w.PeriodKey != key || w.MeteredOnly != _meteredOnly || w.Period > 0) return false;
+            OwnRecord own;
+            _store.Own.TryGetValue(key, out own);
+            double ownUsed = own == null ? 0 : (_meteredOnly ? own.Metered : own.All);
+            double since = Math.Max(0, _meteredOnly ? _sessionMetered - _anchorMetered : _sessionAll - _anchorAll);
+            return ownUsed - since < NotCollectingBytes && since >= NotCollectingBytes;
         }
 
         private static WinResult Ask(Func<WinQuery, WinResult> ask, WinQuery q)

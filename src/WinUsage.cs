@@ -20,7 +20,9 @@ namespace LoadView
     // fifty - so:
     //  - one question per network for the period (its usage day by day, which gives today as well, see
     //    DayBuckets), one for its apps if it moved anything, and the last period once a period - from
-    //    what LoadView kept of it where that is final (see PrevTotal), otherwise one question;
+    //    what LoadView kept of it where that is final (see PrevTotal), otherwise one question. The period's
+    //    figure and its apps are kept for the next start too (NetFigures), so a start asks only about the
+    //    networks that moved since;
     //  - only the networks that can have changed: connected now, or seen connected (DataUsage watches
     //    that cheaply) since they were last asked about. A network LoadView never saw connected this
     //    period moved nothing - unless LoadView was not watching (its first run, or a gap with traffic
@@ -53,7 +55,8 @@ namespace LoadView
             public double Period, Today = -1, Last = -1;
             public double[] Days;             // the period day by day, as last answered (null: not this run)
             public DateTime AnsweredUtc = DateTime.MinValue;
-            public List<WinApp> Apps;         // null: not known this run
+            public List<WinApp> Apps;         // null: not known (this run, or kept from one before)
+            public DateTime AppsUtc = DateTime.MinValue;
             // What keeps failing is not asked again and again: the period question after MaxFailures in a
             // row (this period, while every network is looked at), the apps and the last period for the day.
             public int Failures;
@@ -172,12 +175,20 @@ namespace LoadView
                         c.Period = Math.Max(0, k.Bytes);
                         if (c.Last < 0) c.Last = k.Last;
                         c.AnsweredUtc = k.AnsweredUtc;
+                        // Its apps too, when they were asked with that figure or after it: as right as the figure
+                        // is, and asked again with it once the network moves.
+                        if (c.Known && c.Apps == null && k.Apps != null && k.AppsUtc >= k.AnsweredUtc)
+                        {
+                            c.Apps = new List<WinApp>(k.Apps);
+                            c.AppsUtc = k.AppsUtc;
+                        }
                     }
                     // An answer ahead of now: the clock went back, and what LoadView kept of this run's answers
                     // was set back with it (see DataStore.Clamp) - that, rather than now.
                     else if (c.AnsweredUtc > q.NowUtc && k.AnsweredUtc < c.AnsweredUtc) c.AnsweredUtc = k.AnsweredUtc;
                 }
                 if (c.AnsweredUtc > q.NowUtc) c.AnsweredUtc = q.NowUtc;
+                if (c.AppsUtc > q.NowUtc) c.AppsUtc = q.NowUtc;
                 cs[i] = c;
             }
             List<string> gone = new List<string>();
@@ -283,10 +294,10 @@ namespace LoadView
                         c.AnsweredUtc = q.NowUtc;
                         c.Failures = 0;
                         if (q.WantApps && c.Period > 0 && c.AppsFailed != tk) todo.Insert(0, NewTask(next.Net, AskApps));
-                        else if (c.Period <= 0) c.Apps = new List<WinApp>();
+                        else if (c.Period <= 0) { c.Apps = new List<WinApp>(); c.AppsUtc = q.NowUtc; }
                     }
                     else if (next.Kind == AskTotal) c.Last = (double)answer;
-                    else c.Apps = (List<WinApp>)answer;
+                    else { c.Apps = (List<WinApp>)answer; c.AppsUtc = q.NowUtc; }
                 }
             }
             finally
@@ -435,6 +446,11 @@ namespace LoadView
             f.Bytes = c.Known ? c.Period : -1;
             f.Last = c.Last;
             f.AnsweredUtc = c.AnsweredUtc;
+            if (c.Known && c.Apps != null)
+            {
+                f.Apps = new List<WinApp>(c.Apps);   // kept by DataUsage (see DataStore.AppsLines)
+                f.AppsUtc = c.AppsUtc;
+            }
             return f;
         }
     }
