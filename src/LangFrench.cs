@@ -19,6 +19,7 @@ namespace LoadView
             d["A drive counts more media or uncorrectable errors than when LoadView last looked: data it could not read back."] = "Un disque compte plus d'erreurs de support ou non corrigibles que lors du dernier relevé de LoadView : des données qu'il n'a pas pu relire.";
             d["A drive reports a problem itself - a critical warning, too few spare blocks, a predicted failure - or has used 90 % of its rated endurance, at two readings in a row. Each problem is told once, restarts included."] = "Un disque signale lui-même un problème (une alerte critique, trop peu de blocs de réserve, une panne annoncée) ou a consommé 90 % de son endurance nominale, à deux relevés de suite. Chaque problème n'est signalé qu'une fois, redémarrages compris.";
             d["A fixed drive - external USB disks, which Windows counts as fixed, included - has less free space than both numbers. USB sticks, memory cards and network drives are left out."] = "Il reste sur un disque fixe – y compris un disque USB externe, que Windows considère comme fixe – moins d'espace libre que les deux valeurs. Les clés USB, les cartes mémoire et les lecteurs réseau ne sont pas pris en compte.";
+            d["A folder that OneDrive, Google Drive, Dropbox or a NAS keeps the same on your PCs. LoadView keeps one file there, LoadView-settings.ini, and takes in what your other PCs change - the last change wins. The folder is remembered on this PC only, so it can be on a different drive on each."] = "Un dossier que OneDrive, Google Drive, Dropbox ou un NAS garde identique sur vos PC. LoadView y tient un fichier, LoadView-settings.ini, et reprend ce que vous changez sur vos autres PC : le dernier changement l'emporte. Le dossier n'est mémorisé que sur ce PC ; il peut donc être sur un autre lecteur sur chacun.";
             d["A line under the drives for each drive that reports its health: wear, data written, hours in use. Hover over it, or over the drive's temperature tile, for everything the drive says. Off: nothing is read for the overlay."] = "Une ligne sous les lecteurs pour chaque disque qui indique son état : usure, données écrites, heures d'utilisation. Survolez-la, ou la tuile de température du disque, pour voir tout ce que le disque indique. Désactivé : rien n'est lu pour le panneau.";
             d["A line under the graph with what the power costs per hour, today and this month."] = "Une ligne sous le graphique avec ce que coûte l'électricité par heure, aujourd'hui et ce mois-ci.";
             d["A mouse, keyboard, headset, controller, earbuds or a phone from the Batteries page runs low. Told once per charge."] = "Une souris, un clavier, un casque, une manette, des écouteurs ou un téléphone de la page Batteries s'épuise. Signalé une fois par charge.";
@@ -31,6 +32,7 @@ namespace LoadView
             d["Accurate CPU temperature"] = "Température CPU précise";
             d["Add a shortcut to your Startup folder."] = "Ajoute un raccourci dans le dossier Démarrage.";
             d["Advanced"] = "Avancé";
+            d["All files"] = "Tous les fichiers";
             d["Also ignore"] = "Ignorer aussi";
             d["Also show"] = "Afficher aussi";
             d["Also show its country and flag"] = "Afficher aussi son pays et son drapeau";
@@ -97,6 +99,7 @@ namespace LoadView
             d["Check what to show.  ▲ ▼ sets the order: in text, two rows filled column by column; graphical, one row."] = "Cochez ce qu'il faut afficher.  ▲ ▼ fixe l'ordre : en texte, deux lignes remplies colonne par colonne ; en graphique, une ligne.";
             d["Checking the download..."] = "Vérification du téléchargement...";
             d["Chipset & others"] = "Chipset et autres";
+            d["Choose folder..."] = "Choisir le dossier...";
             d["Choose the device..."] = "Choisissez l'appareil...";
             d["Click the microphone's line to mute or unmute it"] = "Un clic sur la ligne du micro le coupe ou le rétablit";
             d["Click to mute or unmute it."] = "Cliquez pour le couper ou le rétablir.";
@@ -169,6 +172,7 @@ namespace LoadView
             d["Every display"] = "Tous les écrans";
             d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Noms d'exe séparés par des virgules, tels que les montre l'onglet Détails du Gestionnaire des tâches : discord, obs64.";
             d["Exit"] = "Quitter";
+            d["Export settings..."] = "Exporter les paramètres...";
             d["failure predicted"] = "panne annoncée";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Les vitesses des ventilateurs se trouvent sur la puce de contrôle de la carte mère ; elles exigent donc le pilote de capteurs et l'option ci-dessous. Beaucoup de portables n'en exposent aucune, même ainsi ; la section reste masquée s'il n'y a rien à afficher.";
             d["Fans"] = "Ventilateurs";
@@ -213,6 +217,8 @@ namespace LoadView
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Fréquence de recherche de l'IP publique. « Actualiser le WAN » dans le menu le fait à la demande.";
             d["How see-through the overlay is."] = "Degré de transparence du panneau.";
             d["Ignore apps that always listen (NVIDIA Broadcast, Krisp, ...)"] = "Ignorer les applications toujours à l'écoute (NVIDIA Broadcast, Krisp, ...)";
+            d["Import settings..."] = "Importer les paramètres...";
+            d["Imported. OK keeps these settings, Cancel goes back to the ones before."] = "Importé. OK garde ces paramètres, Annuler revient aux précédents.";
             d["In the taskbar (experimental)"] = "Dans la barre des tâches (expérimental)";
             d["In the taskbar puts it inside the taskbar itself. The strip reserves a thin band above the taskbar, so maximized windows stop above it."] = "« Dans la barre des tâches » le place dans la barre elle-même. La bande réserve une fine zone au-dessus de la barre des tâches : les fenêtres agrandies s'arrêtent au-dessus.";
             d["In TOP RAM and TOP VRAM, add up Windows' own background processes into one line."] = "Dans TOP RAM et TOP VRAM, additionne les processus d'arrière-plan de Windows sur une seule ligne.";
@@ -231,6 +237,7 @@ namespace LoadView
             d["It has not answered a single ping here for 3 minutes, so it is pinged once a minute until it does."] = "Il n'a répondu à aucun ping ici depuis 3 minutes : il n'est donc pingé qu'une fois par minute, jusqu'à ce qu'il réponde.";
             d["Keep an outage log"] = "Consigner les coupures";
             d["Keep clear of the buttons"] = "Ne pas cacher les boutons";
+            d["Keep in sync through a folder"] = "Synchroniser via un dossier";
             d["Keep the current configuration as your own defaults, or go back to them."] = "Enregistrez la configuration actuelle comme vos valeurs par défaut, ou revenez-y.";
             d["Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it. Unticked, windows can still go underneath."] = "Réserve la bande au panneau, comme la barre des tâches réserve la sienne : les fenêtres agrandies s'arrêtent à son bord au lieu de le recouvrir. Décoché, les fenêtres peuvent passer dessous.";
             d["KEYB"] = "CLAV";
@@ -263,7 +270,9 @@ namespace LoadView
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView a été mis à jour : la température CPU précise doit refaire sa configuration unique (le lecteur qui s'exécute avec les droits système doit être renouvelé).";
             d["LoadView has been updated, so TOP NET needs its one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView a été mis à jour : TOP RÉSEAU doit refaire sa configuration unique (l'assistant qui s'exécute avec les droits système doit être renouvelé).";
             d["LoadView has stopped trying for now. Try again starts it once more."] = "LoadView a cessé d'essayer pour l'instant. Réessayer le relance une fois de plus.";
+            d["LoadView only reads and writes one file in the folder; moving it between your PCs is up to your cloud drive or NAS. Off, nothing is read or written there."] = "LoadView ne fait que lire et écrire un fichier dans le dossier ; le transporter entre vos PC, c'est le rôle de votre lecteur cloud ou de votre NAS. Désactivé, rien n'y est lu ni écrit.";
             d["LoadView Settings"] = "Paramètres de LoadView";
+            d["LoadView settings"] = "Paramètres de LoadView";
             d["LoadView will not start it again by itself until you click Try again or LoadView is updated."] = "LoadView ne le relancera pas de lui-même tant que vous n'aurez pas cliqué sur Réessayer ou que LoadView n'aura pas été mis à jour.";
             d["LoadView {0} is out - you have {1}."] = "LoadView {0} est sorti – vous avez la {1}.";
             d["LoadView — accurate CPU temperature"] = "LoadView — température CPU précise";
@@ -443,6 +452,8 @@ namespace LoadView
             d["Same as the interface"] = "Comme l'interface";
             d["Save current as defaults"] = "Enregistrer par défaut";
             d["Saved the current settings as the defaults."] = "Les paramètres actuels ont été enregistrés par défaut.";
+            d["Saved. On the other PC: Settings > Advanced > Import settings."] = "Enregistré. Sur l'autre PC : Paramètres > Avancé > Importer les paramètres.";
+            d["Saves them to a file, LoadView-settings.ini, to open on the other PC with Import settings."] = "Les enregistre dans un fichier, LoadView-settings.ini, à ouvrir sur l'autre PC avec Importer les paramètres.";
             d["scale"] = "échelle";
             d["Scale the graph to the highest recent value instead of a fixed maximum."] = "Adapte l'échelle à la plus haute valeur récente au lieu d'un maximum fixe.";
             d["Sections"] = "Sections";
@@ -454,6 +465,7 @@ namespace LoadView
             d["Sent. Windows reports the screen locked: LoadView holds its notifications until you are back."] = "Envoyée. Windows signale l'écran verrouillé : LoadView retient ses notifications jusqu'à votre retour.";
             d["Set it up now?"] = "Le configurer maintenant ?";
             d["Setting up…"] = "Configuration…";
+            d["Settings on other PCs"] = "Paramètres sur d'autres PC";
             d["Settings..."] = "Paramètres...";
             d["shared"] = "partagée";
             d["Shared with the Fans and Batteries pages, so the sections match."] = "Partagé avec les pages Ventilateurs et Batteries, pour que les sections s'accordent.";
@@ -499,6 +511,7 @@ namespace LoadView
             d["Strip above the taskbar"] = "Bande au-dessus de la barre des tâches";
             d["strip above the taskbar"] = "bande au-dessus de la barre des tâches";
             d["Style"] = "Style";
+            d["Takes in a file made with Export settings, or another PC's settings.ini. OK keeps them, Cancel goes back to the ones before."] = "Reprend un fichier créé avec Exporter les paramètres, ou le settings.ini d'un autre PC. OK les garde, Annuler revient aux précédents.";
             d["target changed"] = "cible changée";
             d["Taskbar"] = "Barre des tâches";
             d["Taskbar meter"] = "Indicateur dans la barre des tâches";
@@ -537,6 +550,13 @@ namespace LoadView
             d["the drive reports degraded reliability"] = "le disque signale une fiabilité dégradée";
             d["The drive reports no problems."] = "Le disque ne signale aucun problème.";
             d["the drive's power-loss protection has failed"] = "la protection du disque contre les coupures de courant est en panne";
+            d["The file could not be read."] = "Impossible de lire le fichier.";
+            d["The file is empty."] = "Le fichier est vide.";
+            d["The file is not complete."] = "Le fichier n'est pas complet.";
+            d["The file is not there."] = "Le fichier n'est pas là.";
+            d["The file is too big to be LoadView's settings."] = "Le fichier est trop gros pour être des paramètres de LoadView.";
+            d["The folder for LoadView's settings: one your cloud drive or NAS keeps the same on your PCs."] = "Le dossier des paramètres de LoadView : un dossier que votre lecteur cloud ou votre NAS garde identique sur vos PC.";
+            d["The folder is not there."] = "Le dossier n'est pas là.";
             d["The graph goes red at or above this value."] = "Le graphique passe au rouge à partir de cette valeur.";
             d["The graphics card is asleep. LoadView does not wake it just to read its temperature."] = "La carte graphique est en veille. LoadView ne la réveille pas juste pour relever sa température.";
             d["The helper could not start - probably blocked by your antivirus."] = "L'assistant n'a pas pu démarrer – probablement bloqué par votre antivirus.";
@@ -563,12 +583,15 @@ namespace LoadView
             d["The same switch as Connection under Sections. Off, nothing is pinged - unless the taskbar meter shows the ping."] = "Le même interrupteur que Connexion dans Sections. Désactivé, rien n'est pingé, sauf si l'indicateur de la barre des tâches affiche le ping.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Le même interrupteur que « Indicateur dans la barre des tâches » dans le menu contextuel.";
             d["The section right under the clock. Off, LoadView does not look at either of them, unless the taskbar meter or a notification asks it to. The same switch as Microphone & camera under Sections."] = "La section juste sous l'horloge. Désactivé, LoadView ne regarde ni l'un ni l'autre, sauf si l'indicateur de la barre des tâches ou une notification le demande. Le même interrupteur que Micro et caméra dans Sections.";
+            d["The settings could not be saved: {0}"] = "Impossible d'enregistrer les paramètres : {0}";
             d["The setup did not finish. What happened is in C:\\ProgramData\\LoadView\\out\\helper.log."] = "La configuration ne s'est pas terminée. Ce qui s'est passé est dans C:\\ProgramData\\LoadView\\out\\helper.log.";
             d["The setup stopped: {0} already exists, and LoadView did not make it. Delete that folder as an administrator, then try again."] = "La configuration s'est arrêtée : {0} existe déjà et n'a pas été créé par LoadView. Supprimez ce dossier en tant qu'administrateur, puis réessayez.";
             d["The share of the last 60 pings that got no reply."] = "La part des 60 derniers pings restés sans réponse.";
             d["The speed the processor actually runs at, turbo included, as Windows measures it while the processor works - not the base clock printed on the box."] = "La fréquence à laquelle le processeur tourne vraiment, turbo compris, telle que Windows la mesure pendant qu'il travaille – pas la fréquence de base inscrite sur la boîte.";
             d["Their use of the microphone and the camera is neither shown nor told."] = "Leur utilisation du micro et de la caméra n'est ni affichée ni signalée.";
             d["Theme"] = "Thème";
+            d["This folder already has LoadView's settings, saved {0}. Use them on this PC?\n\nIts window position and hardware choices stay as they are. If not, this PC's settings take their place."] = "Ce dossier contient déjà des paramètres de LoadView, enregistrés le {0}. Les utiliser sur ce PC ?\n\nLa position de la fenêtre et les choix liés au matériel de ce PC restent tels quels. Sinon, les paramètres de ce PC les remplacent.";
+            d["This is not a file of LoadView's settings."] = "Ce n'est pas un fichier de paramètres de LoadView.";
             d["This month"] = "Ce mois-ci";
             d["This network reaches the internet over IPv6 only, so an IPv4 address cannot be pinged. A host name or an IPv6 address as the target can."] = "Ce réseau n'accède à Internet qu'en IPv6 : une adresse IPv4 ne peut donc pas être pingée. Un nom d'hôte ou une adresse IPv6 comme cible, si.";
             d["This release has no file LoadView can update itself from. Use the download page."] = "Cette version n'a pas de fichier permettant à LoadView de se mettre à jour seul. Utilisez la page de téléchargement.";
@@ -654,10 +677,10 @@ namespace LoadView
             d["Window width (px)"] = "Largeur fenêtre (px)";
             d["Windows as one line"] = "Windows sur une ligne";
             d["Windows could not look up {0}. The name can be checked on the Connection page in Settings."] = "Windows n'a pas pu résoudre {0}. Le nom peut être vérifié à la page Connexion des paramètres.";
+            d["Windows did not allow reading the file."] = "Windows n'a pas permis de lire le fichier.";
             d["Windows did not allow the network trace (error {0})."] = "Windows n'a pas autorisé le suivi réseau (erreur {0}).";
             d["Windows did not say where the taskbar buttons are, so the meter may cover some of them."] = "Windows n'a pas indiqué où sont les boutons de la barre des tâches : l'indicateur peut donc en cacher certains.";
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows n'offre plus de moyen officiel d'entrer dans la barre des tâches. LoadView en utilise un qui fonctionne sur Windows 10 et 11 actuels, mais qu'une mise à jour pourrait casser ; si Windows refuse l'indicateur, il est posé par-dessus la barre. La bande est la voie documentée.";
-            d["Windows records which app uses the microphone or the camera - the same record its own microphone icon by the clock comes from - and LoadView only reads it, checking that the app is still running. Which microphone is in use and whether it is muted, it asks Windows' audio engine. Nothing is recorded, and nothing goes online."] = "Windows note quelle application utilise le micro ou la caméra (le même relevé dont vient sa propre icône de micro près de l'horloge), et LoadView ne fait que le lire, en vérifiant que l'application tourne encore. Quel micro est utilisé et s'il est coupé, il le demande au moteur audio de Windows. Rien n'est enregistré, et rien ne part sur Internet.";
             d["Windows regional format"] = "Format régional de Windows";
             d["Windows says the internet works, so pings to {0} are probably blocked on this network. Another target can be set on the Connection page in Settings."] = "Selon Windows, Internet fonctionne : les pings vers {0} sont donc probablement bloqués sur ce réseau. Une autre cible peut être choisie à la page Connexion des paramètres.";
             d["Windows tells the Wi-Fi standard and band only to apps allowed to use the location (Settings › Privacy & security › Location). LoadView shows what it can read without it, and never the network's name."] = "Windows ne communique la norme et la bande Wi-Fi qu'aux applications autorisées à utiliser la localisation (Paramètres › Confidentialité et sécurité › Localisation). LoadView affiche ce qu'il peut lire sans elle, et jamais le nom du réseau.";
@@ -666,6 +689,7 @@ namespace LoadView
             d["Windows will ask for administrator permission once, and again after each LoadView update. Otherwise the temperature appears silently on every launch, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on."] = "Windows demandera une fois l'autorisation administrateur, puis de nouveau après chaque mise à jour de LoadView. Le reste du temps, la température s'affichera sans demande à chaque lancement, même si votre compte Windows n'est pas administrateur. Cela fonctionne aussi avec l'intégrité de la mémoire de Windows activée.";
             d["Windows will ask for administrator permission once, and again after each LoadView update. Set it up now?"] = "Windows demandera une fois l'autorisation administrateur, puis de nouveau après chaque mise à jour de LoadView. Le configurer maintenant ?";
             d["Windows will ask for administrator permission once. Run it now?"] = "Windows demandera une fois l'autorisation administrateur. Lancer maintenant ?";
+            d["Windows' audio engine tells LoadView which apps take the sound of a microphone, and whether it is muted; Windows' camera service tells which apps stream from a camera. Where Windows still keeps its record of who uses them - the one its own microphone icon by the clock comes from - LoadView reads that too. Nothing is recorded, and nothing goes online."] = "Le moteur audio de Windows indique à LoadView quelles applications prennent le son d'un micro, et s'il est coupé ; le service caméra de Windows, quelles applications diffusent depuis une caméra. Là où Windows tient encore son relevé de qui les utilise (celui d'où vient sa propre icône de micro près de l'horloge), LoadView le lit aussi. Rien n'est enregistré, et rien ne part sur Internet.";
             d["Windows' own check finds no internet on this network, and has not found it here before: often a sign-in page (a hotel, a train) or a network that lets nothing out. Not counted as an outage."] = "La vérification de Windows ne trouve pas Internet sur ce réseau, et ne l'y a jamais trouvé : souvent une page de connexion (un hôtel, un train) ou un réseau qui ne laisse rien sortir. Ne compte pas comme une coupure.";
             d["Wireless devices"] = "Appareils sans fil";
             d["Wireless devices are watched while the BATTERIES section or the taskbar meter shows them, and only those ticked on the Batteries page. The laptop rules read just the computer's own battery."] = "Les appareils sans fil sont surveillés tant que la section BATTERIES ou l'indicateur de la barre des tâches les affiche, et seulement ceux cochés sur la page Batteries. Les règles du portable ne lisent que sa propre batterie.";
@@ -677,6 +701,7 @@ namespace LoadView
             d["Your estimate for what no meter sees: board, memory, drives, fans, power supply losses, the monitor. Added to the graph's total too, which then shows as approximate."] = "Votre estimation de ce qu'aucun compteur ne voit : carte mère, mémoire, disques, ventilateurs, pertes de l'alimentation, l'écran. Ajoutée aussi au total du graphique, qui s'affiche alors comme approximatif.";
             d["Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup of the IP section."] = "Votre IP publique a changé : un VPN s'est connecté ou s'est déconnecté, par exemple. Comparée à chaque consultation de la section IP.";
             d["Your public IP is now {0} (was {1})."] = "Votre IP publique est maintenant {0} (avant : {1}).";
+            d["Your settings, for another PC: everything but where the window sits and what belongs to this PC's hardware - which tiles show, the accurate CPU temperature."] = "Vos paramètres, pour un autre PC : tout sauf l'emplacement de la fenêtre et ce qui tient au matériel de ce PC (les tuiles affichées, la température CPU précise).";
             d["{0} at {1} for {2} s"] = "{0} à {1} depuis {2} s";
             d["{0} battery at {1}"] = "{0} : batterie à {1}";
             d["{0} display (not connected)"] = "Écran {0} (non connecté)";

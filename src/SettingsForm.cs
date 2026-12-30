@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
+using System.IO;
 using System.Windows.Forms;
 
 namespace LoadView
@@ -107,6 +108,10 @@ namespace LoadView
         // The microphone and camera page, and their two rules on the Notifications page.
         private CheckBox _micShow, _micCamera, _micAlways, _micClick, _micIgnoreAlways, _ruleMic, _ruleCam;
         private TextBox _micIgnore;
+        // Settings on other PCs (Advanced): the sync folder's tick, the folder shown, and the folder itself.
+        private CheckBox _syncOn;
+        private TextBox _syncBox;
+        private string _syncPath = "";
         private int _ruleNumX;   // where every rule's number starts, so they stand in one column
 
         // Set by the overlay: shows a sample notification from its tray icon and says how it went (see
@@ -1530,10 +1535,10 @@ namespace LoadView
             Hint("Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64.", 2);
 
             GroupHeader("Where it comes from");
-            Hint("Windows records which app uses the microphone or the camera - the same record its own microphone "
-                + "icon by the clock comes from - and LoadView only reads it, checking that the app is still running. "
-                + "Which microphone is in use and whether it is muted, it asks Windows' audio engine. Nothing is "
-                + "recorded, and nothing goes online.", 4);
+            Hint("Windows' audio engine tells LoadView which apps take the sound of a microphone, and whether it is "
+                + "muted; Windows' camera service tells which apps stream from a camera. Where Windows still keeps its "
+                + "record of who uses them - the one its own microphone icon by the clock comes from - LoadView reads "
+                + "that too. Nothing is recorded, and nothing goes online.", 4);
             Hint("Show, hide or move the section under Sections. The taskbar meter can show the same (Taskbar page), "
                 + "and the Notifications page can tell when an app starts using it.", 2);
         }
@@ -1897,6 +1902,8 @@ namespace LoadView
             _debugLog = AddCheck("Write debug log", _working.DebugLog,
                 "Log to %APPDATA%\\LoadView\\loadview.log. Off by default; the file self-truncates.");
 
+            BuildTransfer();
+
             GroupHeader("Defaults");
             Hint("Keep the current configuration as your own defaults, or go back to them.");
 
@@ -1916,6 +1923,213 @@ namespace LoadView
             reset.Click += delegate { ResetToDefaults(); };
             _panel.Controls.Add(reset);
             _y += 40;
+        }
+
+        // ---------- settings on other PCs ----------
+
+        // Export / Import (a file to carry over), and the sync folder (a folder a cloud drive or a NAS keeps
+        // the same on the user's PCs; see SettingsSync). Either way only the portable part goes: never where
+        // the window sits, nor what belongs to this PC's hardware (Settings.PerPcKeys).
+        private void BuildTransfer()
+        {
+            GroupHeader("Settings on other PCs");
+            Hint("Your settings, for another PC: everything but where the window sits and what belongs to this PC's "
+                + "hardware - which tiles show, the accurate CPU temperature.", 2);
+
+            Button export = new Button();
+            export.Text = Lang.T("Export settings...");
+            export.SetBounds(LabelX, _y, Math.Max(170, TextRenderer.MeasureText(export.Text, Font).Width + 24), 30);
+            StyleButton(export);
+            Tip(export, "Saves them to a file, LoadView-settings.ini, to open on the other PC with Import settings.");
+            export.Click += delegate { ExportSettings(); };
+            _panel.Controls.Add(export);
+
+            Button import = new Button();
+            import.Text = Lang.T("Import settings...");
+            import.SetBounds(export.Right + 10, _y, Math.Max(170, TextRenderer.MeasureText(import.Text, Font).Width + 24), 30);
+            StyleButton(import);
+            Tip(import, "Takes in a file made with Export settings, or another PC's settings.ini. OK keeps them, Cancel "
+                + "goes back to the ones before.");
+            import.Click += delegate { ImportSettings(); };
+            _panel.Controls.Add(import);
+            _y += 40;
+
+            _syncPath = _working.SyncFolder ?? "";
+            _syncOn = WideCheck("Keep in sync through a folder", _working.SyncOn && _syncPath.Length > 0,
+                "LoadView only reads and writes one file in the folder; moving it between your PCs is up to your cloud "
+                + "drive or NAS. Off, nothing is read or written there.");
+            _syncOn.CheckedChanged += delegate
+            {
+                if (_suspend || !_syncOn.Checked) return;
+                bool ok = _syncPath.Length == 0 ? ChooseSyncFolder() : UseSyncFolder(_syncPath);
+                if (!ok) SetSyncTick(false);
+            };
+
+            _syncBox = new TextBox();
+            _syncBox.ReadOnly = true;
+            _syncBox.BackColor = FieldBg;
+            _syncBox.ForeColor = Ink;
+            _syncBox.BorderStyle = BorderStyle.FixedSingle;
+            _syncBox.Text = _syncPath;
+            _syncBox.SetBounds(LabelX, _y, 330, 24);
+            _panel.Controls.Add(_syncBox);
+            Button choose = new Button();
+            choose.Text = Lang.T("Choose folder...");
+            choose.SetBounds(_syncBox.Right + 10, _y - 3, Math.Max(140, TextRenderer.MeasureText(choose.Text, Font).Width + 24), 30);
+            StyleButton(choose);
+            choose.Click += delegate { ChooseSyncFolder(); };
+            _panel.Controls.Add(choose);
+            _y += 36;
+            Hint("A folder that OneDrive, Google Drive, Dropbox or a NAS keeps the same on your PCs. LoadView keeps one "
+                + "file there, LoadView-settings.ini, and takes in what your other PCs change - the last change wins. "
+                + "The folder is remembered on this PC only, so it can be on a different drive on each.", 3);
+        }
+
+        private void SetSyncTick(bool on)
+        {
+            bool was = _suspend;
+            _suspend = true;
+            _syncOn.Checked = on;
+            _suspend = was;
+            OnChanged();
+        }
+
+        // Picks the folder, then as UseSyncFolder. False if nothing was chosen.
+        private bool ChooseSyncFolder()
+        {
+            using (FolderBrowserDialog d = new FolderBrowserDialog())
+            {
+                d.Description = Lang.T("The folder for LoadView's settings: one your cloud drive or NAS keeps the same on your PCs.");
+                d.ShowNewFolderButton = true;
+                try { if (_syncPath.Length > 0 && Directory.Exists(_syncPath)) d.SelectedPath = _syncPath; }
+                catch (Exception) { }
+                if (d.ShowDialog(this) != DialogResult.OK || string.IsNullOrEmpty(d.SelectedPath)) return false;
+                return UseSyncFolder(d.SelectedPath);
+            }
+        }
+
+        // Syncs through this folder from OK on. If it already holds settings (another PC's), whose go on is
+        // asked: theirs - taken in here and now, as an import is - or this PC's, which then replace them.
+        // False if that was cancelled.
+        private bool UseSyncFolder(string folder)
+        {
+            CommitToWorking();
+            string seen = "", pending = "";
+            string path = Path.Combine(folder, SettingsFile.FileName);
+            bool there = false;
+            try { there = File.Exists(path); } catch (Exception) { }
+            if (there)
+            {
+                string why, saved;
+                Dictionary<string, string> kv;
+                string text = SettingsFile.Read(path, out why);
+                if (text != null && SettingsFile.TryParse(text, true, out kv, out saved, out why))
+                {
+                    // A question Yes and No answer, in whatever language Windows words its buttons.
+                    DialogResult r = MessageBox.Show(this, Lang.F("This folder already has LoadView's settings, saved {0}. "
+                        + "Use them on this PC?\n\nIts window position and hardware choices stay as they are. If not, "
+                        + "this PC's settings take their place.", When(saved)),
+                        "LoadView", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                    if (r == DialogResult.Cancel) return false;
+                    if (r == DialogResult.Yes)
+                    {
+                        Settings m = Settings.Merge(_working, kv);
+                        m.SyncOn = true;
+                        m.SyncFolder = folder;
+                        m.SyncSeen = saved;
+                        m.SyncPending = "";
+                        TakeIn(m);
+                        return true;
+                    }
+                    pending = SyncRules.Now();
+                }
+            }
+            _syncPath = folder;
+            _working.SyncFolder = folder;
+            _working.SyncSeen = seen;
+            _working.SyncPending = pending;
+            if (_syncBox != null) _syncBox.Text = folder;
+            SetSyncTick(true);
+            return true;
+        }
+
+        // A stamp for people: local time, in the Windows regional format.
+        private static string When(string stamp)
+        {
+            DateTime t = SyncRules.Time(stamp);
+            if (t == DateTime.MinValue) return "?";
+            return t.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture);
+        }
+
+        private string FileFilter()
+        {
+            return Lang.T("LoadView settings") + " (*.ini)|*.ini|" + Lang.T("All files") + " (*.*)|*.*";
+        }
+
+        private void ExportSettings()
+        {
+            CommitToWorking();
+            using (SaveFileDialog d = new SaveFileDialog())
+            {
+                d.FileName = SettingsFile.FileName;
+                d.Filter = FileFilter();
+                d.DefaultExt = "ini";
+                d.AddExtension = true;
+                d.OverwritePrompt = true;
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    SettingsFile.Write(d.FileName, SettingsFile.Text(_working, SyncRules.Now()));
+                    MessageBox.Show(this, Lang.T("Saved. On the other PC: Settings > Advanced > Import settings."), "LoadView",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, Lang.F("The settings could not be saved: {0}", ex.Message), "LoadView",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
+        private void ImportSettings()
+        {
+            string path;
+            using (OpenFileDialog d = new OpenFileDialog())
+            {
+                d.Filter = FileFilter();
+                d.CheckFileExists = true;
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                path = d.FileName;
+            }
+            string why, saved;
+            Dictionary<string, string> kv;
+            string text = SettingsFile.Read(path, out why);
+            if (text == null || !SettingsFile.TryParse(text, false, out kv, out saved, out why))
+            {
+                MessageBox.Show(this, Lang.T(why ?? "The file could not be read."), "LoadView", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            CommitToWorking();
+            TakeIn(Settings.Merge(_working, kv));
+            MessageBox.Show(this, Lang.T("Imported. OK keeps these settings, Cancel goes back to the ones before."), "LoadView",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        // Settings from elsewhere, shown in the dialog and previewed live - kept on OK, as any change is.
+        private void TakeIn(Settings s)
+        {
+            bool asked = _working.NetworkAsked;   // answered on this PC
+            _working = s;
+            _working.NetworkAsked = asked;
+            Lang.Apply(_working.Language);
+            RebuildPages();
+            Text = Lang.T("LoadView Settings");
+            if (_ok != null) _ok.Text = Lang.T("OK");
+            if (_cancel != null) _cancel.Text = Lang.T("Cancel");
+            if (_liveHint != null) _liveHint.Text = Lang.T("Changes apply live.  Cancel reverts them.");
+            LayoutBottom();
+            if (_preview != null) _preview(_working.Clone());
+            UpdateMeterNow();
         }
 
         // ---------- buttons / commit ----------
@@ -2257,6 +2471,8 @@ namespace LoadView
             _working.ExternalIpEnabled = _extIp.Checked;
             _working.DebugLog = _debugLog.Checked;
             _working.CheckUpdates = _checkUpdates.Checked;
+            _working.SyncFolder = _syncPath ?? "";
+            _working.SyncOn = _syncOn.Checked && _working.SyncFolder.Length > 0;
 
             _working.MeterOn = _meterOn.Checked;
             _working.MeterPlace = _meterPlace.SelectedIndex == 1 ? MeterPlace.Strip : MeterPlace.InTaskbar;

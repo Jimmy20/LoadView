@@ -83,6 +83,9 @@ namespace LoadView
         // shows it. _connSig: which of the section's lines there are, to lay out again only when that
         // changes.
         private readonly ConnectionMonitor _conn = new ConnectionMonitor();
+        // The sync folder (see SettingsSync): made once the window exists, so what it hands over can be
+        // brought to the UI thread.
+        private SettingsSync _sync;
         private ConnPanel _connPanel;
         private string _connSig = "";
         private FooterPanel _footer;
@@ -546,6 +549,7 @@ namespace LoadView
             // An antivirus refusal (or its end) that came while the dialog was open: saved now, with
             // whatever the dialog left in place (an OK has just saved it already).
             if (_helperStateUnsaved) { _helperStateUnsaved = false; SaveSettings(); }
+            if (_sync != null) _sync.LookSoon();   // another PC's change that waited for the dialog
             if (staged != null && ApplyUpdate(staged)) return;
             ApplyOverlayVisibility();   // "Hide the overlay window" waits for the dialog to close
             if (_helperEngaged && NeedsSetup()) PromptAndSetup();   // so does asking for a setup
@@ -866,6 +870,13 @@ namespace LoadView
             // Whether the antivirus refused the helper is the overlay's to know, not the dialog's: its
             // copy is from when it opened.
             s.HelperBlocked = _settings.HelperBlocked;
+            // So are how far the sync folder has got (see RememberSync) - unless the dialog has just chosen
+            // a folder, or switched it on, and with that where to start from.
+            if (s.SyncOn == _settings.SyncOn && string.Equals(s.SyncFolder, _settings.SyncFolder, StringComparison.OrdinalIgnoreCase))
+            {
+                s.SyncSeen = _settings.SyncSeen;
+                s.SyncPending = _settings.SyncPending;
+            }
             _settings = s;
             ApplyVisuals();
             DoLayout();
@@ -1908,6 +1919,7 @@ namespace LoadView
             _beatTimer.Start();
             if (_settings.AlwaysOnTop) AssertTopmost();
             if (asked) SaveSettings();   // the answer; before the opacity trick below, which would be saved too
+            StartSync();
 
             // Started with only the taskbar meter wanted. The form still has to be shown once - that is
             // what runs this Load - so it goes up fully transparent and is hidden as soon as it is.
@@ -2074,6 +2086,7 @@ namespace LoadView
                 _conn.Dispose();
                 _micWatch.Changed -= OnMicChanged;
                 _micWatch.Dispose();
+                if (_sync != null) _sync.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -3209,7 +3222,53 @@ namespace LoadView
                 _settings.Y = Location.Y;
             }
             _settings.Opacity = Opacity;
+            // A change of this PC's own, which the sync folder is to have: when it was made, for the last
+            // change to win (see SyncRules) - kept in settings.ini until the folder has it.
+            if (_sync != null && _settings.SyncOn && _sync.Differs(_settings)) _settings.SyncPending = SyncRules.Now();
             _settings.Save();
+            if (_sync != null) _sync.Update(_settings.Clone());
+        }
+
+        // ---------- the sync folder ----------
+
+        private void StartSync()
+        {
+            _sync = new SettingsSync();
+            _sync.Take += delegate(SyncTake t) { OnUi(delegate { TakeSynced(t); }); };
+            _sync.State += delegate(string seen, string pending) { OnUi(delegate { RememberSync(seen, pending); }); };
+            _sync.Update(_settings.Clone());
+        }
+
+        private void OnUi(MethodInvoker m)
+        {
+            try { if (IsHandleCreated && !IsDisposed) BeginInvoke(m); }
+            catch (InvalidOperationException) { }   // closing
+        }
+
+        // Another PC's settings, newer than this PC's: taken in as if chosen in Settings, this PC's own
+        // positions, docks, sync folder and hardware choices kept (see Settings.Merge). Not while Settings is
+        // open: the folder is looked at again when it closes.
+        private void TakeSynced(SyncTake t)
+        {
+            if (_inSettings || _sync == null || IsDisposed || t == null || t.Settings == null) return;
+            string saved = t.Saved ?? "";
+            Settings merged = Settings.Merge(_settings, t.Settings);
+            _sync.Took(merged);
+            Log.Write("sync folder: took in the settings saved " + saved);
+            PreviewSettings(merged);
+            _settings.SyncSeen = saved;   // after PreviewSettings, which keeps the overlay's own: these are new
+            _settings.SyncPending = "";
+            SaveSettings();
+            ApplyOverlayVisibility();
+        }
+
+        // How far the sync folder has got, remembered for the next start.
+        private void RememberSync(string seen, string pending)
+        {
+            if (IsDisposed) return;
+            _settings.SyncSeen = seen ?? "";
+            _settings.SyncPending = pending ?? "";
+            if (!_inSettings) _settings.Save();
         }
 
         private static double ClampOpacity(double o)

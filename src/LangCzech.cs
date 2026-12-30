@@ -19,6 +19,7 @@ namespace LoadView
             d["A drive counts more media or uncorrectable errors than when LoadView last looked: data it could not read back."] = "Disk eviduje víc chyb média nebo neopravitelných chyb než při minulé kontrole: data, která se mu nepodařilo přečíst.";
             d["A drive reports a problem itself - a critical warning, too few spare blocks, a predicted failure - or has used 90 % of its rated endurance, at two readings in a row. Each problem is told once, restarts included."] = "Disk sám hlásí problém – kritické varování, málo rezervních bloků, předpověď poruchy – nebo spotřeboval 90 % své jmenovité životnosti, a to při dvou čteních po sobě. Každý problém se oznámí jen jednou, i po restartu.";
             d["A fixed drive - external USB disks, which Windows counts as fixed, included - has less free space than both numbers. USB sticks, memory cards and network drives are left out."] = "Na pevném disku – počítaje externí USB disky, které Windows bere jako pevné – zbývá méně volného místa než obě hodnoty. Flash disky, paměťové karty a síťové jednotky se nehlídají.";
+            d["A folder that OneDrive, Google Drive, Dropbox or a NAS keeps the same on your PCs. LoadView keeps one file there, LoadView-settings.ini, and takes in what your other PCs change - the last change wins. The folder is remembered on this PC only, so it can be on a different drive on each."] = "Složka, kterou OneDrive, Google Drive, Dropbox nebo NAS udržuje stejnou na všech vašich počítačích. LoadView si v ní vede jeden soubor, LoadView-settings.ini, a přebírá z něj, co změníte na jiném PC – platí poslední změna. Cesta ke složce se pamatuje jen na tomto PC, takže na každém může být na jiném disku.";
             d["A line under the drives for each drive that reports its health: wear, data written, hours in use. Hover over it, or over the drive's temperature tile, for everything the drive says. Off: nothing is read for the overlay."] = "Řádek pod jednotkami pro každý disk, který hlásí svůj stav: opotřebení, zapsaná data, hodiny v provozu. Po najetí myší na řádek nebo na teplotní dlaždici disku se ukáže vše, co disk hlásí. Vypnuto: pro panel se nic nečte.";
             d["A line under the graph with what the power costs per hour, today and this month."] = "Řádek pod grafem s tím, kolik elektřina stojí za hodinu, dnes a tento měsíc.";
             d["A mouse, keyboard, headset, controller, earbuds or a phone from the Batteries page runs low. Told once per charge."] = "Myši, klávesnici, sluchátkům, ovladači nebo telefonu ze stránky Baterie dochází baterie. Ohlásí se jednou za nabití.";
@@ -31,6 +32,7 @@ namespace LoadView
             d["Accurate CPU temperature"] = "Přesná teplota CPU";
             d["Add a shortcut to your Startup folder."] = "Přidá zástupce do složky Po spuštění.";
             d["Advanced"] = "Pokročilé";
+            d["All files"] = "Všechny soubory";
             d["Also ignore"] = "Nevšímat si ani";
             d["Also show"] = "Zobrazit také";
             d["Also show its country and flag"] = "Zobrazovat i její zemi a vlajku";
@@ -97,6 +99,7 @@ namespace LoadView
             d["Check what to show.  ▲ ▼ sets the order: in text, two rows filled column by column; graphical, one row."] = "Zaškrtněte, co se má zobrazit.  ▲ ▼ mění pořadí: v textu dva řádky plněné po sloupcích, v grafickém stylu jeden řádek.";
             d["Checking the download..."] = "Kontroluji stažený soubor...";
             d["Chipset & others"] = "Čipset a ostatní";
+            d["Choose folder..."] = "Vybrat složku...";
             d["Choose the device..."] = "Vyberte zařízení...";
             d["Click the microphone's line to mute or unmute it"] = "Kliknutím na řádek mikrofonu ho ztlumit nebo ztlumení zrušit";
             d["Click to mute or unmute it."] = "Kliknutím mikrofon ztlumíte nebo ztlumení zrušíte.";
@@ -169,6 +172,7 @@ namespace LoadView
             d["Every display"] = "Všechny monitory";
             d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Názvy exe oddělené čárkami, jak je ukazuje Správce úloh na kartě Podrobnosti: discord, obs64.";
             d["Exit"] = "Ukončit";
+            d["Export settings..."] = "Exportovat nastavení...";
             d["failure predicted"] = "hrozí porucha";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Otáčky ventilátorů jsou na řídicím čipu základní desky, takže potřebují ovladač senzorů a přepínač níže. Mnoho notebooků je nevystavuje ani tak; sekce zůstane skrytá, když není co zobrazit.";
             d["Fans"] = "Ventilátory";
@@ -213,6 +217,8 @@ namespace LoadView
             d["How often the public IP is looked up. \"Refresh WAN now\" in the menu does it on demand."] = "Jak často se zjišťuje veřejná IP. Položka „Obnovit WAN teď“ v menu to udělá na požádání.";
             d["How see-through the overlay is."] = "Jak moc je panel průhledný.";
             d["Ignore apps that always listen (NVIDIA Broadcast, Krisp, ...)"] = "Nevšímat si aplikací, které poslouchají pořád (NVIDIA Broadcast, Krisp, ...)";
+            d["Import settings..."] = "Importovat nastavení...";
+            d["Imported. OK keeps these settings, Cancel goes back to the ones before."] = "Načteno. OK toto nastavení ponechá, Zrušit vrátí to předchozí.";
             d["In the taskbar (experimental)"] = "V hlavním panelu (experimentální)";
             d["In the taskbar puts it inside the taskbar itself. The strip reserves a thin band above the taskbar, so maximized windows stop above it."] = "„V hlavním panelu“ ho vloží přímo do hlavního panelu. Pruh si nad hlavním panelem vyhradí tenký pás, takže maximalizovaná okna končí nad ním.";
             d["In TOP RAM and TOP VRAM, add up Windows' own background processes into one line."] = "V TOP RAM a TOP VRAM sečte vlastní procesy Windows na pozadí do jednoho řádku.";
@@ -231,6 +237,7 @@ namespace LoadView
             d["It has not answered a single ping here for 3 minutes, so it is pinged once a minute until it does."] = "Tady za 3 minuty neodpověděl na jediný ping, takže dostává ping jen jednou za minutu, dokud neodpoví.";
             d["Keep an outage log"] = "Vést záznam výpadků";
             d["Keep clear of the buttons"] = "Nezakrývat tlačítka";
+            d["Keep in sync through a folder"] = "Synchronizovat přes složku";
             d["Keep the current configuration as your own defaults, or go back to them."] = "Uložte současné nastavení jako vlastní výchozí, nebo se k němu vraťte.";
             d["Keep the strip for the overlay, the way the taskbar keeps its own: maximized windows stop at its edge instead of covering it. Unticked, windows can still go underneath."] = "Vyhradí pruh panelu, stejně jako si hlavní panel vyhrazuje ten svůj: maximalizovaná okna se zastaví u jeho okraje, místo aby ho překryla. Nezaškrtnuté: okna můžou zajet pod něj.";
             d["KEYB"] = "KLÁV";
@@ -263,7 +270,9 @@ namespace LoadView
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže přesná teplota CPU potřebuje znovu jednorázové nastavení (čtecí komponenta, která běží se systémovými právy, se musí obnovit).";
             d["LoadView has been updated, so TOP NET needs its one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView byl aktualizován, takže TOP SÍŤ potřebuje znovu jednorázové nastavení (pomocník, který běží se systémovými právy, se musí obnovit).";
             d["LoadView has stopped trying for now. Try again starts it once more."] = "LoadView to zatím přestal zkoušet. Zkusit znovu ho spustí ještě jednou.";
+            d["LoadView only reads and writes one file in the folder; moving it between your PCs is up to your cloud drive or NAS. Off, nothing is read or written there."] = "LoadView ve složce jen čte a zapisuje jeden soubor; mezi vašimi počítači ho přenáší váš cloudový disk nebo NAS. Vypnuto: nic se tam nečte ani nezapisuje.";
             d["LoadView Settings"] = "Nastavení LoadView";
+            d["LoadView settings"] = "Nastavení LoadView";
             d["LoadView will not start it again by itself until you click Try again or LoadView is updated."] = "LoadView ho sám znovu nespustí, dokud nekliknete na Zkusit znovu nebo dokud se LoadView neaktualizuje.";
             d["LoadView {0} is out - you have {1}."] = "Vyšel LoadView {0} – vy máte {1}.";
             d["LoadView — accurate CPU temperature"] = "LoadView — přesná teplota CPU";
@@ -443,6 +452,8 @@ namespace LoadView
             d["Same as the interface"] = "Stejně jako rozhraní";
             d["Save current as defaults"] = "Uložit jako výchozí";
             d["Saved the current settings as the defaults."] = "Současné nastavení bylo uloženo jako výchozí.";
+            d["Saved. On the other PC: Settings > Advanced > Import settings."] = "Uloženo. Na druhém PC: Nastavení > Pokročilé > Importovat nastavení.";
+            d["Saves them to a file, LoadView-settings.ini, to open on the other PC with Import settings."] = "Uloží je do souboru LoadView-settings.ini, který na druhém PC otevřete tlačítkem Importovat nastavení.";
             d["scale"] = "stupnice";
             d["Scale the graph to the highest recent value instead of a fixed maximum."] = "Přizpůsobí stupnici nejvyšší nedávné hodnotě místo pevného maxima.";
             d["Sections"] = "Sekce";
@@ -454,6 +465,7 @@ namespace LoadView
             d["Sent. Windows reports the screen locked: LoadView holds its notifications until you are back."] = "Odesláno. Windows hlásí zamčenou obrazovku: LoadView svá upozornění podrží, dokud se nevrátíte.";
             d["Set it up now?"] = "Nastavit to teď?";
             d["Setting up…"] = "Nastavuje se…";
+            d["Settings on other PCs"] = "Nastavení na dalších počítačích";
             d["Settings..."] = "Nastavení...";
             d["shared"] = "sdílená";
             d["Shared with the Fans and Batteries pages, so the sections match."] = "Společné se stránkami Ventilátory a Baterie, aby sekce vypadaly stejně.";
@@ -499,6 +511,7 @@ namespace LoadView
             d["Strip above the taskbar"] = "Pruh nad hlavním panelem";
             d["strip above the taskbar"] = "pruh nad hlavním panelem";
             d["Style"] = "Styl";
+            d["Takes in a file made with Export settings, or another PC's settings.ini. OK keeps them, Cancel goes back to the ones before."] = "Načte soubor vytvořený tlačítkem Exportovat nastavení, nebo settings.ini z jiného PC. OK je ponechá, Zrušit vrátí ta předchozí.";
             d["target changed"] = "změna cíle";
             d["Taskbar"] = "Hlavní panel";
             d["Taskbar meter"] = "Měřič na hlavním panelu";
@@ -537,6 +550,13 @@ namespace LoadView
             d["the drive reports degraded reliability"] = "disk hlásí sníženou spolehlivost";
             d["The drive reports no problems."] = "Disk nehlásí žádné problémy.";
             d["the drive's power-loss protection has failed"] = "na disku selhala ochrana dat při výpadku napájení";
+            d["The file could not be read."] = "Soubor se nepodařilo přečíst.";
+            d["The file is empty."] = "Soubor je prázdný.";
+            d["The file is not complete."] = "Soubor není celý.";
+            d["The file is not there."] = "Soubor tam není.";
+            d["The file is too big to be LoadView's settings."] = "Soubor je na nastavení LoadView příliš velký.";
+            d["The folder for LoadView's settings: one your cloud drive or NAS keeps the same on your PCs."] = "Složka pro nastavení LoadView: taková, kterou váš cloudový disk nebo NAS udržuje stejnou na všech vašich počítačích.";
+            d["The folder is not there."] = "Složka tam není.";
             d["The graph goes red at or above this value."] = "Graf zčervená od této hodnoty výš.";
             d["The graphics card is asleep. LoadView does not wake it just to read its temperature."] = "Grafická karta spí. LoadView ji jen kvůli změření teploty nebudí.";
             d["The helper could not start - probably blocked by your antivirus."] = "Pomocník se nespustil – nejspíš ho blokuje antivirus.";
@@ -563,12 +583,15 @@ namespace LoadView
             d["The same switch as Connection under Sections. Off, nothing is pinged - unless the taskbar meter shows the ping."] = "Stejný přepínač jako Připojení na stránce Sekce. Vypnuto: nic se nepinguje – pokud ping neukazuje měřič na hlavním panelu.";
             d["The same switch as Taskbar meter in the right-click menu."] = "Stejný přepínač jako „Měřič na hlavním panelu“ v menu pravého tlačítka.";
             d["The section right under the clock. Off, LoadView does not look at either of them, unless the taskbar meter or a notification asks it to. The same switch as Microphone & camera under Sections."] = "Sekce hned pod hodinami. Vypnuto: LoadView se na ně vůbec nedívá, pokud o to nepožádá měřič na hlavním panelu nebo upozornění. Totéž jako Mikrofon a kamera na stránce Sekce.";
+            d["The settings could not be saved: {0}"] = "Nastavení se nepodařilo uložit: {0}";
             d["The setup did not finish. What happened is in C:\\ProgramData\\LoadView\\out\\helper.log."] = "Nastavení se nedokončilo. Co se stalo, najdete v C:\\ProgramData\\LoadView\\out\\helper.log.";
             d["The setup stopped: {0} already exists, and LoadView did not make it. Delete that folder as an administrator, then try again."] = "Nastavení se zastavilo: {0} už existuje a nevytvořil ji LoadView. Smažte tuto složku jako správce a zkuste to znovu.";
             d["The share of the last 60 pings that got no reply."] = "Podíl z posledních 60 pingů, na které nepřišla odpověď.";
             d["The speed the processor actually runs at, turbo included, as Windows measures it while the processor works - not the base clock printed on the box."] = "Takt, kterým procesor skutečně běží, včetně turba, jak ho Windows měří při práci – ne základní takt uvedený na krabici.";
             d["Their use of the microphone and the camera is neither shown nor told."] = "Jejich používání mikrofonu a kamery se neukazuje ani neohlašuje.";
             d["Theme"] = "Motiv";
+            d["This folder already has LoadView's settings, saved {0}. Use them on this PC?\n\nIts window position and hardware choices stay as they are. If not, this PC's settings take their place."] = "V této složce už je nastavení LoadView, uložené {0}. Použít ho na tomto PC?\n\nUmístění okna a volby hardwaru tohoto PC zůstanou, jak jsou. Pokud ne, nahradí ho nastavení z tohoto PC.";
+            d["This is not a file of LoadView's settings."] = "Tohle není soubor s nastavením LoadView.";
             d["This month"] = "Tento měsíc";
             d["This network reaches the internet over IPv6 only, so an IPv4 address cannot be pinged. A host name or an IPv6 address as the target can."] = "Tato síť se do internetu dostane jen přes IPv6, takže na adresu IPv4 ping nedojde. Na cíl zadaný názvem nebo adresou IPv6 ano.";
             d["This release has no file LoadView can update itself from. Use the download page."] = "Toto vydání nemá soubor, ze kterého by se LoadView mohl aktualizovat sám. Použijte stránku ke stažení.";
@@ -654,10 +677,10 @@ namespace LoadView
             d["Window width (px)"] = "Šířka okna (px)";
             d["Windows as one line"] = "Windows jako jeden řádek";
             d["Windows could not look up {0}. The name can be checked on the Connection page in Settings."] = "Windows nedokázal najít adresu {0}. Název lze zkontrolovat v Nastavení na stránce Připojení.";
+            d["Windows did not allow reading the file."] = "Windows nedovolil soubor přečíst.";
             d["Windows did not allow the network trace (error {0})."] = "Windows nepovolil sledování sítě (chyba {0}).";
             d["Windows did not say where the taskbar buttons are, so the meter may cover some of them."] = "Windows neprozradil, kde jsou tlačítka hlavního panelu, takže je měřič může zčásti zakrývat.";
             d["Windows no longer has an official way into the taskbar. LoadView uses one that works on current Windows 10 and 11 but that an update could break; if Windows does not let the meter in, it is laid over the taskbar instead. The strip is the documented way."] = "Windows už nemá oficiální způsob, jak se dostat do hlavního panelu. LoadView používá postup, který na současných Windows 10 a 11 funguje, ale aktualizace ho může rozbít; když Windows měřič dovnitř nepustí, položí se přes hlavní panel. Pruh je zdokumentovaný způsob.";
-            d["Windows records which app uses the microphone or the camera - the same record its own microphone icon by the clock comes from - and LoadView only reads it, checking that the app is still running. Which microphone is in use and whether it is muted, it asks Windows' audio engine. Nothing is recorded, and nothing goes online."] = "Windows si zapisuje, která aplikace používá mikrofon nebo kameru – z téhož záznamu bere i svou ikonu mikrofonu u hodin – a LoadView ho jen čte a ověřuje, že aplikace pořád běží. Na to, který mikrofon se používá a jestli je ztlumený, se ptá zvukového systému Windows. Nic se neukládá a nic neodchází na internet.";
             d["Windows regional format"] = "Formát oblasti Windows";
             d["Windows says the internet works, so pings to {0} are probably blocked on this network. Another target can be set on the Connection page in Settings."] = "Podle Windows internet funguje, takže ping na {0} je v této síti nejspíš blokovaný. Jiný cíl lze nastavit v Nastavení na stránce Připojení.";
             d["Windows tells the Wi-Fi standard and band only to apps allowed to use the location (Settings › Privacy & security › Location). LoadView shows what it can read without it, and never the network's name."] = "Standard a pásmo Wi-Fi Windows sdělí jen aplikacím, které smějí používat polohu (Nastavení › Ochrana osobních údajů a zabezpečení › Poloha). LoadView ukazuje, co přečte i bez ní, a název sítě nikdy.";
@@ -666,6 +689,7 @@ namespace LoadView
             d["Windows will ask for administrator permission once, and again after each LoadView update. Otherwise the temperature appears silently on every launch, and it keeps working even if your Windows account is not an administrator. It also works with Windows Memory Integrity turned on."] = "Windows jednou požádá o oprávnění správce a pak znovu po každé aktualizaci LoadView. Jinak se teplota zobrazí potichu při každém spuštění a funguje i tehdy, když váš účet Windows není správce. Funguje také se zapnutou integritou paměti Windows.";
             d["Windows will ask for administrator permission once, and again after each LoadView update. Set it up now?"] = "Windows jednou požádá o oprávnění správce, a znovu po každé aktualizaci LoadView. Nastavit to teď?";
             d["Windows will ask for administrator permission once. Run it now?"] = "Windows jednou požádá o oprávnění správce. Spustit to teď?";
+            d["Windows' audio engine tells LoadView which apps take the sound of a microphone, and whether it is muted; Windows' camera service tells which apps stream from a camera. Where Windows still keeps its record of who uses them - the one its own microphone icon by the clock comes from - LoadView reads that too. Nothing is recorded, and nothing goes online."] = "Zvukový systém Windows hlásí LoadView, které aplikace berou zvuk z mikrofonu a jestli je ztlumený; služba kamer Windows hlásí, které aplikace snímají kamerou. Kde Windows ještě vede svůj záznam o tom, kdo je používá – ten, ze kterého bere i ikonu mikrofonu u hodin – čte LoadView i ten. Nic se neukládá a nic neodchází na internet.";
             d["Windows' own check finds no internet on this network, and has not found it here before: often a sign-in page (a hotel, a train) or a network that lets nothing out. Not counted as an outage."] = "Vlastní kontrola Windows v této síti internet nenachází a nenašla ho tu ani předtím: často jde o přihlašovací stránku (hotel, vlak) nebo o síť, která ven nic nepustí. Jako výpadek se to nepočítá.";
             d["Wireless devices"] = "Bezdrátová zařízení";
             d["Wireless devices are watched while the BATTERIES section or the taskbar meter shows them, and only those ticked on the Batteries page. The laptop rules read just the computer's own battery."] = "Bezdrátová zařízení se hlídají, jen když je ukazuje sekce BATERIE nebo měřič na hlavním panelu, a jen ta zaškrtnutá na stránce Baterie. Pravidla pro notebook čtou jen jeho vlastní baterii.";
@@ -677,6 +701,7 @@ namespace LoadView
             d["Your estimate for what no meter sees: board, memory, drives, fans, power supply losses, the monitor. Added to the graph's total too, which then shows as approximate."] = "Váš odhad toho, co žádný měřič nevidí: deska, paměti, disky, ventilátory, ztráty zdroje, monitor. Přičte se i k celku v grafu, který se pak ukáže jako přibližný.";
             d["Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup of the IP section."] = "Veřejná IP je teď jiná: třeba se připojila nebo spadla VPN. Porovnává se při každém zjišťování v sekci IP.";
             d["Your public IP is now {0} (was {1})."] = "Veřejná IP je teď {0} (předtím {1}).";
+            d["Your settings, for another PC: everything but where the window sits and what belongs to this PC's hardware - which tiles show, the accurate CPU temperature."] = "Vaše nastavení pro další počítač: všechno kromě umístění okna a toho, co patří k hardwaru tohoto PC – které dlaždice se ukazují, přesná teplota CPU.";
             d["{0} at {1} for {2} s"] = "{0} má {1} už {2} s";
             d["{0} battery at {1}"] = "{0}: baterie na {1}";
             d["{0} display (not connected)"] = "Monitor {0} (nepřipojený)";

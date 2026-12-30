@@ -1867,12 +1867,6 @@ T = {
   "Woher das kommt",
   "D'où viennent ces informations",
   "Da dove viene"),
-"Windows records which app uses the microphone or the camera - the same record its own microphone icon by the clock comes from - and LoadView only reads it, checking that the app is still running. Which microphone is in use and whether it is muted, it asks Windows' audio engine. Nothing is recorded, and nothing goes online.": (
-  "Windows si zapisuje, která aplikace používá mikrofon nebo kameru – z téhož záznamu bere i svou ikonu mikrofonu u hodin – a LoadView ho jen čte a ověřuje, že aplikace pořád běží. Na to, který mikrofon se používá a jestli je ztlumený, se ptá zvukového systému Windows. Nic se neukládá a nic neodchází na internet.",
-  "Windows anota qué aplicación usa el micrófono o la cámara (el mismo registro del que sale su propio icono de micrófono junto al reloj) y LoadView solo lo lee, comprobando que la aplicación sigue abierta. Qué micrófono se usa y si está silenciado se lo pregunta al motor de audio de Windows. No se graba nada y nada sale a internet.",
-  "Windows hält fest, welche App das Mikrofon oder die Kamera verwendet – daraus stammt auch sein eigenes Mikrofonsymbol neben der Uhr –, und LoadView liest das nur und prüft, ob die App noch läuft. Welches Mikrofon verwendet wird und ob es stumm ist, fragt es das Audiosystem von Windows. Nichts wird aufgenommen, nichts geht ins Internet.",
-  "Windows note quelle application utilise le micro ou la caméra (le même relevé dont vient sa propre icône de micro près de l'horloge), et LoadView ne fait que le lire, en vérifiant que l'application tourne encore. Quel micro est utilisé et s'il est coupé, il le demande au moteur audio de Windows. Rien n'est enregistré, et rien ne part sur Internet.",
-  "Windows annota quale app usa il microfono o la fotocamera (lo stesso registro da cui viene la sua icona del microfono vicino all'orologio) e LoadView si limita a leggerlo, controllando che l'app sia ancora aperta. Quale microfono è in uso e se è silenziato lo chiede al motore audio di Windows. Non viene registrato nulla e nulla va su internet."),
 "{0} is using the camera.": (
   "{0} používá kameru.",
   "{0} está usando la cámara.",
@@ -1885,6 +1879,162 @@ T = {
   "{0} verwendet das Mikrofon.",
   "{0} utilise le micro.",
   "{0} sta usando il microfono."),
+"Settings on other PCs": (
+  "Nastavení na dalších počítačích",
+  "Configuración en otros PC",
+  "Einstellungen auf anderen PCs",
+  "Paramètres sur d'autres PC",
+  "Impostazioni su altri PC"),
+"Your settings, for another PC: everything but where the window sits and what belongs to this PC's hardware - which tiles show, the accurate CPU temperature.": (
+  "Vaše nastavení pro další počítač: všechno kromě umístění okna a toho, co patří k hardwaru tohoto PC – které dlaždice se ukazují, přesná teplota CPU.",
+  "Tu configuración, para otro PC: todo salvo dónde está la ventana y lo que depende del hardware de este PC (qué mosaicos se muestran, la temperatura de CPU precisa).",
+  "Ihre Einstellungen für einen anderen PC: alles außer der Fensterposition und dem, was zur Hardware dieses PCs gehört – welche Kacheln erscheinen, die genaue CPU-Temperatur.",
+  "Vos paramètres, pour un autre PC : tout sauf l'emplacement de la fenêtre et ce qui tient au matériel de ce PC (les tuiles affichées, la température CPU précise).",
+  "Le tue impostazioni, per un altro PC: tutto tranne la posizione della finestra e ciò che riguarda l'hardware di questo PC (quali riquadri compaiono, la temperatura CPU precisa)."),
+"Export settings...": (
+  "Exportovat nastavení...",
+  "Exportar configuración...",
+  "Einstellungen exportieren...",
+  "Exporter les paramètres...",
+  "Esporta impostazioni..."),
+"Import settings...": (
+  "Importovat nastavení...",
+  "Importar configuración...",
+  "Einstellungen importieren...",
+  "Importer les paramètres...",
+  "Importa impostazioni..."),
+"Saves them to a file, LoadView-settings.ini, to open on the other PC with Import settings.": (
+  "Uloží je do souboru LoadView-settings.ini, který na druhém PC otevřete tlačítkem Importovat nastavení.",
+  "La guarda en un archivo, LoadView-settings.ini, que se abre en el otro PC con Importar configuración.",
+  "Speichert sie in einer Datei, LoadView-settings.ini, die Sie auf dem anderen PC mit Einstellungen importieren öffnen.",
+  "Les enregistre dans un fichier, LoadView-settings.ini, à ouvrir sur l'autre PC avec Importer les paramètres.",
+  "Le salva in un file, LoadView-settings.ini, da aprire sull'altro PC con Importa impostazioni."),
+"Takes in a file made with Export settings, or another PC's settings.ini. OK keeps them, Cancel goes back to the ones before.": (
+  "Načte soubor vytvořený tlačítkem Exportovat nastavení, nebo settings.ini z jiného PC. OK je ponechá, Zrušit vrátí ta předchozí.",
+  "Carga un archivo hecho con Exportar configuración, o el settings.ini de otro PC. OK la conserva; Cancelar vuelve a la de antes.",
+  "Übernimmt eine mit Einstellungen exportieren erstellte Datei oder die settings.ini eines anderen PCs. OK behält sie, Abbrechen kehrt zu den vorherigen zurück.",
+  "Reprend un fichier créé avec Exporter les paramètres, ou le settings.ini d'un autre PC. OK les garde, Annuler revient aux précédents.",
+  "Carica un file creato con Esporta impostazioni, o il settings.ini di un altro PC. OK le mantiene, Annulla torna a quelle di prima."),
+"Keep in sync through a folder": (
+  "Synchronizovat přes složku",
+  "Sincronizar mediante una carpeta",
+  "Über einen Ordner synchron halten",
+  "Synchroniser via un dossier",
+  "Sincronizza tramite una cartella"),
+"LoadView only reads and writes one file in the folder; moving it between your PCs is up to your cloud drive or NAS. Off, nothing is read or written there.": (
+  "LoadView ve složce jen čte a zapisuje jeden soubor; mezi vašimi počítači ho přenáší váš cloudový disk nebo NAS. Vypnuto: nic se tam nečte ani nezapisuje.",
+  "LoadView solo lee y escribe un archivo en la carpeta; llevarlo entre tus PC es cosa de tu unidad en la nube o tu NAS. Desactivado, allí no se lee ni se escribe nada.",
+  "LoadView liest und schreibt im Ordner nur eine Datei; sie zwischen Ihren PCs zu übertragen, übernimmt Ihr Cloud-Laufwerk oder NAS. Aus: Dort wird nichts gelesen oder geschrieben.",
+  "LoadView ne fait que lire et écrire un fichier dans le dossier ; le transporter entre vos PC, c'est le rôle de votre lecteur cloud ou de votre NAS. Désactivé, rien n'y est lu ni écrit.",
+  "LoadView legge e scrive un solo file nella cartella; a portarlo tra i tuoi PC ci pensa il tuo cloud o il NAS. Disattivato, lì non si legge né si scrive nulla."),
+"Choose folder...": (
+  "Vybrat složku...",
+  "Elegir carpeta...",
+  "Ordner wählen...",
+  "Choisir le dossier...",
+  "Scegli cartella..."),
+"A folder that OneDrive, Google Drive, Dropbox or a NAS keeps the same on your PCs. LoadView keeps one file there, LoadView-settings.ini, and takes in what your other PCs change - the last change wins. The folder is remembered on this PC only, so it can be on a different drive on each.": (
+  "Složka, kterou OneDrive, Google Drive, Dropbox nebo NAS udržuje stejnou na všech vašich počítačích. LoadView si v ní vede jeden soubor, LoadView-settings.ini, a přebírá z něj, co změníte na jiném PC – platí poslední změna. Cesta ke složce se pamatuje jen na tomto PC, takže na každém může být na jiném disku.",
+  "Una carpeta que OneDrive, Google Drive, Dropbox o un NAS mantiene igual en tus PC. LoadView guarda allí un archivo, LoadView-settings.ini, y recoge lo que cambies en tus otros PC: vale el último cambio. La carpeta solo se recuerda en este PC, así que en cada uno puede estar en otra unidad.",
+  "Ein Ordner, den OneDrive, Google Drive, Dropbox oder ein NAS auf Ihren PCs gleich hält. LoadView legt dort eine Datei ab, LoadView-settings.ini, und übernimmt, was Sie auf Ihren anderen PCs ändern – die letzte Änderung gilt. Der Ordner wird nur auf diesem PC gespeichert und kann daher auf jedem PC auf einem anderen Laufwerk liegen.",
+  "Un dossier que OneDrive, Google Drive, Dropbox ou un NAS garde identique sur vos PC. LoadView y tient un fichier, LoadView-settings.ini, et reprend ce que vous changez sur vos autres PC : le dernier changement l'emporte. Le dossier n'est mémorisé que sur ce PC ; il peut donc être sur un autre lecteur sur chacun.",
+  "Una cartella che OneDrive, Google Drive, Dropbox o un NAS mantiene uguale sui tuoi PC. LoadView vi tiene un file, LoadView-settings.ini, e riprende ciò che cambi sugli altri PC: vale l'ultima modifica. La cartella è ricordata solo su questo PC, quindi su ognuno può trovarsi su un'unità diversa."),
+"The folder for LoadView's settings: one your cloud drive or NAS keeps the same on your PCs.": (
+  "Složka pro nastavení LoadView: taková, kterou váš cloudový disk nebo NAS udržuje stejnou na všech vašich počítačích.",
+  "La carpeta para la configuración de LoadView: una que tu unidad en la nube o tu NAS mantenga igual en tus PC.",
+  "Der Ordner für die Einstellungen von LoadView: einer, den Ihr Cloud-Laufwerk oder NAS auf Ihren PCs gleich hält.",
+  "Le dossier des paramètres de LoadView : un dossier que votre lecteur cloud ou votre NAS garde identique sur vos PC.",
+  "La cartella per le impostazioni di LoadView: una che il tuo cloud o il NAS mantiene uguale sui tuoi PC."),
+"This folder already has LoadView's settings, saved {0}. Use them on this PC?\n\nIts window position and hardware choices stay as they are. If not, this PC's settings take their place.": (
+  "V této složce už je nastavení LoadView, uložené {0}. Použít ho na tomto PC?\n\nUmístění okna a volby hardwaru tohoto PC zůstanou, jak jsou. Pokud ne, nahradí ho nastavení z tohoto PC.",
+  "Esta carpeta ya tiene configuración de LoadView, guardada el {0}. ¿Usarla en este PC?\n\nLa posición de la ventana y lo que depende del hardware de este PC no cambian. Si no, la configuración de este PC ocupa su lugar.",
+  "Dieser Ordner enthält schon Einstellungen von LoadView, gespeichert am {0}. Auf diesem PC verwenden?\n\nFensterposition und die Hardware-Auswahl dieses PCs bleiben, wie sie sind. Wenn nicht, treten die Einstellungen dieses PCs an ihre Stelle.",
+  "Ce dossier contient déjà des paramètres de LoadView, enregistrés le {0}. Les utiliser sur ce PC ?\n\nLa position de la fenêtre et les choix liés au matériel de ce PC restent tels quels. Sinon, les paramètres de ce PC les remplacent.",
+  "Questa cartella contiene già impostazioni di LoadView, salvate il {0}. Usarle su questo PC?\n\nLa posizione della finestra e le scelte legate all'hardware di questo PC restano come sono. Altrimenti, le impostazioni di questo PC prendono il loro posto."),
+"LoadView settings": (
+  "Nastavení LoadView",
+  "Configuración de LoadView",
+  "LoadView-Einstellungen",
+  "Paramètres de LoadView",
+  "Impostazioni di LoadView"),
+"All files": (
+  "Všechny soubory",
+  "Todos los archivos",
+  "Alle Dateien",
+  "Tous les fichiers",
+  "Tutti i file"),
+"Saved. On the other PC: Settings > Advanced > Import settings.": (
+  "Uloženo. Na druhém PC: Nastavení > Pokročilé > Importovat nastavení.",
+  "Guardado. En el otro PC: Configuración > Avanzado > Importar configuración.",
+  "Gespeichert. Auf dem anderen PC: Einstellungen > Erweitert > Einstellungen importieren.",
+  "Enregistré. Sur l'autre PC : Paramètres > Avancé > Importer les paramètres.",
+  "Salvato. Sull'altro PC: Impostazioni > Avanzate > Importa impostazioni."),
+"The settings could not be saved: {0}": (
+  "Nastavení se nepodařilo uložit: {0}",
+  "No se pudo guardar la configuración: {0}",
+  "Die Einstellungen konnten nicht gespeichert werden: {0}",
+  "Impossible d'enregistrer les paramètres : {0}",
+  "Impossibile salvare le impostazioni: {0}"),
+"Imported. OK keeps these settings, Cancel goes back to the ones before.": (
+  "Načteno. OK toto nastavení ponechá, Zrušit vrátí to předchozí.",
+  "Importado. OK conserva esta configuración; Cancelar vuelve a la de antes.",
+  "Importiert. OK behält diese Einstellungen, Abbrechen kehrt zu den vorherigen zurück.",
+  "Importé. OK garde ces paramètres, Annuler revient aux précédents.",
+  "Importato. OK mantiene queste impostazioni, Annulla torna a quelle di prima."),
+"Windows' audio engine tells LoadView which apps take the sound of a microphone, and whether it is muted; Windows' camera service tells which apps stream from a camera. Where Windows still keeps its record of who uses them - the one its own microphone icon by the clock comes from - LoadView reads that too. Nothing is recorded, and nothing goes online.": (
+  "Zvukový systém Windows hlásí LoadView, které aplikace berou zvuk z mikrofonu a jestli je ztlumený; služba kamer Windows hlásí, které aplikace snímají kamerou. Kde Windows ještě vede svůj záznam o tom, kdo je používá – ten, ze kterého bere i ikonu mikrofonu u hodin – čte LoadView i ten. Nic se neukládá a nic neodchází na internet.",
+  "El motor de audio de Windows le dice a LoadView qué aplicaciones toman el sonido de un micrófono y si está silenciado; el servicio de cámaras de Windows, qué aplicaciones transmiten desde una cámara. Donde Windows aún lleva su registro de quién los usa (del que sale su propio icono de micrófono junto al reloj), LoadView también lo lee. No se graba nada y nada sale a internet.",
+  "Das Audiosystem von Windows meldet LoadView, welche Apps den Ton eines Mikrofons abnehmen und ob es stumm ist; der Kameradienst von Windows, welche Apps von einer Kamera streamen. Wo Windows noch festhält, wer sie verwendet – woraus auch sein eigenes Mikrofonsymbol neben der Uhr stammt –, liest LoadView auch das. Nichts wird aufgenommen, nichts geht ins Internet.",
+  "Le moteur audio de Windows indique à LoadView quelles applications prennent le son d'un micro, et s'il est coupé ; le service caméra de Windows, quelles applications diffusent depuis une caméra. Là où Windows tient encore son relevé de qui les utilise (celui d'où vient sa propre icône de micro près de l'horloge), LoadView le lit aussi. Rien n'est enregistré, et rien ne part sur Internet.",
+  "Il motore audio di Windows dice a LoadView quali app prendono il suono di un microfono e se è silenziato; il servizio fotocamere di Windows, quali app trasmettono da una fotocamera. Dove Windows tiene ancora il suo registro di chi li usa (lo stesso da cui viene la sua icona del microfono vicino all'orologio), LoadView legge anche quello. Non viene registrato nulla e nulla va su internet."),
+"The file is empty.": (
+  "Soubor je prázdný.",
+  "El archivo está vacío.",
+  "Die Datei ist leer.",
+  "Le fichier est vide.",
+  "Il file è vuoto."),
+"This is not a file of LoadView's settings.": (
+  "Tohle není soubor s nastavením LoadView.",
+  "Este no es un archivo de configuración de LoadView.",
+  "Das ist keine Einstellungsdatei von LoadView.",
+  "Ce n'est pas un fichier de paramètres de LoadView.",
+  "Questo non è un file di impostazioni di LoadView."),
+"The file is not complete.": (
+  "Soubor není celý.",
+  "El archivo no está completo.",
+  "Die Datei ist nicht vollständig.",
+  "Le fichier n'est pas complet.",
+  "Il file non è completo."),
+"The file is too big to be LoadView's settings.": (
+  "Soubor je na nastavení LoadView příliš velký.",
+  "El archivo es demasiado grande para ser configuración de LoadView.",
+  "Die Datei ist zu groß für Einstellungen von LoadView.",
+  "Le fichier est trop gros pour être des paramètres de LoadView.",
+  "Il file è troppo grande per essere impostazioni di LoadView."),
+"The file is not there.": (
+  "Soubor tam není.",
+  "El archivo no está.",
+  "Die Datei ist nicht da.",
+  "Le fichier n'est pas là.",
+  "Il file non c'è."),
+"The folder is not there.": (
+  "Složka tam není.",
+  "La carpeta no está.",
+  "Der Ordner ist nicht da.",
+  "Le dossier n'est pas là.",
+  "La cartella non c'è."),
+"Windows did not allow reading the file.": (
+  "Windows nedovolil soubor přečíst.",
+  "Windows no permitió leer el archivo.",
+  "Windows hat das Lesen der Datei nicht erlaubt.",
+  "Windows n'a pas permis de lire le fichier.",
+  "Windows non ha permesso di leggere il file."),
+"The file could not be read.": (
+  "Soubor se nepodařilo přečíst.",
+  "No se pudo leer el archivo.",
+  "Die Datei konnte nicht gelesen werden.",
+  "Impossible de lire le fichier.",
+  "Impossibile leggere il file."),
 }
 
 # Deliberately the same in every language.
@@ -1896,7 +2046,7 @@ IDENTITY = {"CPU", "GPU", "IP", "OK", "Auto", "TOP CPU", "TOP RAM", "TOP GPU", "
 LANGS = [("Czech", 0), ("Spanish", 1), ("German", 2), ("French", 3), ("Italian", 4)]
 
 def cs_escape(s):
-    return s.replace("\\", "\\\\").replace("\"", "\\\"")
+    return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", "\\r").replace("\n", "\\n")
 
 if __name__ == "__main__":
     import io, sys

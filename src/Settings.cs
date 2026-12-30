@@ -281,6 +281,16 @@ namespace LoadView
         // defaults.ini; the overlay alone writes it.
         public string HelperBlocked = "";
 
+        // The sync folder (Settings > Advanced; see SettingsSync): a folder a cloud drive or a NAS keeps the
+        // same on the user's PCs, where the portable part of the settings is kept in one file. All four are
+        // this PC's own - the folder can be on another drive on each PC - so they never go into that file,
+        // an export or defaults.ini. Seen: when the file this PC last took in or wrote was saved; Pending:
+        // when this PC's own change was made that the folder has not had yet ("" = none). Both UTC, "o".
+        public bool SyncOn = false;
+        public string SyncFolder = "";
+        public string SyncSeen = "";
+        public string SyncPending = "";
+
         // Notifications (see Notifier): a master switch, then a switch per rule with its number.
         // On by default are the ones Windows itself never tells: a wireless device running flat, a
         // drive filling up, a temperature tile that stays red. None of them reads anything LoadView
@@ -537,21 +547,35 @@ namespace LoadView
 
         private static Settings LoadFrom(string path)
         {
-            Settings s = new Settings();
-            Dictionary<string, string> kv = new Dictionary<string, string>();
-            try
-            {
-                foreach (string line in File.ReadAllLines(path))
-                {
-                    int eq = line.IndexOf('=');
-                    if (eq <= 0) continue;
-                    string key = line.Substring(0, eq).Trim().ToLowerInvariant();
-                    string val = line.Substring(eq + 1).Trim();
-                    kv[key] = val;
-                }
-            }
-            catch { return s; }
+            string[] lines;
+            try { lines = File.ReadAllLines(path); }
+            catch { return new Settings(); }
+            return FromKv(ReadKv(lines));
+        }
 
+        // "key=value" lines, keys lower case; comment lines (";" or "#") and lines without a key skipped.
+        internal static Dictionary<string, string> ReadKv(IEnumerable<string> lines)
+        {
+            Dictionary<string, string> kv = new Dictionary<string, string>();
+            foreach (string line in lines)
+            {
+                if (line == null) continue;
+                string t = line.TrimStart();
+                if (t.StartsWith(";") || t.StartsWith("#")) continue;
+                int eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+                string key = line.Substring(0, eq).Trim().ToLowerInvariant();
+                string val = line.Substring(eq + 1).Trim();
+                if (key.Length > 0) kv[key] = val;
+            }
+            return kv;
+        }
+
+        // The settings a file's keys make, every value checked and clamped as it is read: a key that is
+        // missing keeps its default, an unknown one is ignored.
+        internal static Settings FromKv(Dictionary<string, string> kv)
+        {
+            Settings s = new Settings();
             bool hx = false, hy = false;
             s.X = GetInt(kv, "x", s.X, ref hx);
             s.Y = GetInt(kv, "y", s.Y, ref hy);
@@ -679,6 +703,10 @@ namespace LoadView
             s.CheckUpdates = GetBool(kv, "checkupdates", s.CheckUpdates);
             s.NetworkAsked = GetBool(kv, "networkasked", s.NetworkAsked);
             s.HelperBlocked = GetString(kv, "helperblocked", s.HelperBlocked).Trim();
+            s.SyncOn = GetBool(kv, "syncon", s.SyncOn);
+            s.SyncFolder = GetString(kv, "syncfolder", "");
+            s.SyncSeen = Stamp(GetString(kv, "syncseen", ""));
+            s.SyncPending = Stamp(GetString(kv, "syncpending", ""));
             s.IpLanRefreshSec = GetInt(kv, "iplanrefreshsec", s.IpLanRefreshSec);
             s.IpWanRefreshSec = GetInt(kv, "ipwanrefreshsec", s.IpWanRefreshSec);
             s.ShowWanCountry = GetBool(kv, "showwancountry", s.ShowWanCountry);
@@ -864,182 +892,263 @@ namespace LoadView
             {
                 string dir = Path.GetDirectoryName(path);
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
-
-                List<string> l = new List<string>();
-                if (includePosition)
-                {
-                    l.Add("x=" + X.ToString(CultureInfo.InvariantCulture));
-                    l.Add("y=" + Y.ToString(CultureInfo.InvariantCulture));
-                    l.Add("networkasked=" + B(NetworkAsked));
-                    if (!string.IsNullOrEmpty(HelperBlocked)) l.Add("helperblocked=" + HelperBlocked);
-                }
-                l.Add("opacity=" + Opacity.ToString("0.00", CultureInfo.InvariantCulture));
-                l.Add("theme=" + ThemeName(Theme));
-                l.Add("language=" + Lang.UiName(Language));
-                l.Add("daylanguage=" + Lang.DayName(DayLanguage));
-                l.Add("dockeverywhere=" + B(DockEverywhere));
-                l.Add("dockall=" + DockName(DockAll));
-                l.Add("meteron=" + B(MeterOn));
-                l.Add("meterplace=" + (MeterPlace == MeterPlace.Strip ? "strip" : "taskbar"));
-                l.Add("meteritems=" + string.Join(",", MeterItems.ToArray()));
-                l.Add("metertextsize=" + F(MeterTextSize));
-                l.Add("meterstyle=" + (MeterStyle == MeterStyle.Graphic ? "graphic" : "text"));
-                // A particular display is this machine's own, like the positions: defaults.ini, which can
-                // go to another PC, keeps only "main" or "all".
-                if (includePosition || !MeterDisplay.IsOne) l.Add("meterdisplay=" + MeterDisplay.Save());
-                l.Add("meteravoid=" + B(MeterAvoid));
-                l.Add("meterposition=" + PositionName(MeterPosition));
-                l.Add("hideoverlay=" + B(HideOverlay));
-                l.Add("width=" + Width.ToString(CultureInfo.InvariantCulture));
-                l.Add("graphheight=" + GraphHeight.ToString(CultureInfo.InvariantCulture));
-                l.Add("driverowheight=" + DriveRowHeight.ToString(CultureInfo.InvariantCulture));
-                l.Add("order=" + string.Join(",", Order.ToArray()));
-
-                l.Add("showseconds=" + B(ShowSeconds));
-                l.Add("clocksize=" + F(ClockSize));
-                l.Add("datesize=" + F(DateSize));
-                l.Add("daysize=" + F(DaySize));
-                l.Add("datebold=" + B(DateBold));
-                l.Add("daybold=" + B(DayBold));
-                l.Add("clockcolor=" + Hex(ClockColor));
-                l.Add("datecolor=" + Hex(DateColor));
-                l.Add("daycolor=" + Hex(DayColor));
-
-                l.Add("temptiles=" + string.Join(",", TempTiles.ToArray()));
-                l.Add("fantiles=" + string.Join(",", FanTiles.ToArray()));
-                l.Add("widesensors=" + B(WideSensors));
-                l.Add("batterytiles=" + string.Join(",", BatteryTiles.ToArray()));
-                l.Add("batterylow=" + BatteryLowPct.ToString(CultureInfo.InvariantCulture));
-                l.Add("batterylogitech=" + B(BatteryLogitech));
-                l.Add("batteryvendors=" + B(BatteryVendors));
-                l.Add("tileheight=" + TileHeight.ToString(CultureInfo.InvariantCulture));
-                l.Add("tilecolumns=" + TileColumns.ToString(CultureInfo.InvariantCulture));
-                l.Add("tilelabelsize=" + F(TileLabelSize));
-                l.Add("tilevaluesize=" + F(TileValueSize));
-                l.Add("tilesfill=" + B(TilesFill));
-                l.Add("collapsed=" + string.Join(",", Collapsed.ToArray()));
-
-                l.Add("drivelabelsize=" + F(DriveLabelSize));
-                l.Add("drivelabelbold=" + B(DriveLabelBold));
-                l.Add("diskhealth=" + DiskHealthName(DiskHealthLines));
-                l.Add("listsize=" + F(ListSize));
-                l.Add("toprows=" + TopRows.ToString(CultureInfo.InvariantCulture));
-                l.Add("groupbyapp=" + B(GroupByApp));
-                l.Add("windowsasone=" + B(WindowsAsOne));
-                l.Add("ramverdict=" + B(ShowRamVerdict));
-                l.Add("ipsize=" + F(IpSize));
-                l.Add("nettotalssize=" + F(NetTotalsSize));
-
-                l.Add("netunitbytes=" + B(NetUnitBytes));
-                l.Add("externalip=" + B(ExternalIpEnabled));
-
-                l.Add("tempfahrenheit=" + B(TempFahrenheit));
-                l.Add("temphotcpuc=" + D(TempHotCpuC));
-                l.Add("temphotgpuc=" + D(TempHotGpuC));
-                l.Add("temphotdiskc=" + D(TempHotDiskC));
-                l.Add("temphototherc=" + D(TempHotOtherC));
-                l.Add("accuratecputempdriver=" + B(AccurateCpuTempDriver));
-                l.Add("readsleepinggpu=" + B(ReadSleepingGpu));
-
-                l.Add("cpucolor=" + Hex(CpuColor));
-                l.Add("gpucolor=" + Hex(GpuColor));
-                l.Add("memcolor=" + Hex(MemColor));
-                l.Add("diskcolor=" + Hex(DiskColor));
-                l.Add("netdowncolor=" + Hex(NetDownColor));
-                l.Add("netupcolor=" + Hex(NetUpColor));
-                l.Add("powercolor=" + Hex(PowerColor));
-
-                l.Add("cpumax=" + D(CpuMax));
-                l.Add("gpumax=" + D(GpuMax));
-                l.Add("memmax=" + D(MemMax));
-                l.Add("diskmax=" + D(DiskMax));
-                l.Add("netmax=" + D(NetMax));
-                l.Add("powermax=" + D(PowerMax));
-
-                l.Add("cpualert=" + D(CpuAlert));
-                l.Add("gpualert=" + D(GpuAlert));
-                l.Add("memalert=" + D(MemAlert));
-                l.Add("diskalert=" + D(DiskAlert));
-                l.Add("netalert=" + D(NetAlert));
-                l.Add("poweralert=" + D(PowerAlert));
-
-                l.Add("cpuclock=" + B(CpuClock));
-                l.Add("cpulimitbadge=" + B(CpuLimitBadge));
-                l.Add("powercpu=" + B(PowerCpu));
-                l.Add("powergpu=" + B(PowerGpu));
-                l.Add("powerbattery=" + B(PowerBattery));
-                l.Add("powerrestw=" + PowerRestW.ToString(CultureInfo.InvariantCulture));
-                l.Add("powercost=" + B(PowerCostOn));
-                l.Add("powerprice=" + D(PowerPrice));
-                l.Add("powercurrency=" + PowerCurrency);
-                l.Add("powercosthour=" + B(PowerCostHour));
-                l.Add("powercostday=" + B(PowerCostDay));
-                l.Add("powercostmonth=" + B(PowerCostMonth));
-
-                l.Add("alwaysontop=" + B(AlwaysOnTop));
-                l.Add("locked=" + B(Locked));
-                l.Add("refreshms=" + RefreshMs.ToString(CultureInfo.InvariantCulture));
-                l.Add("debuglog=" + B(DebugLog));
-                l.Add("checkupdates=" + B(CheckUpdates));
-                l.Add("iplanrefreshsec=" + IpLanRefreshSec.ToString(CultureInfo.InvariantCulture));
-                l.Add("ipwanrefreshsec=" + IpWanRefreshSec.ToString(CultureInfo.InvariantCulture));
-                l.Add("showwancountry=" + B(ShowWanCountry));
-                l.Add("showwanflag=" + B(ShowWanFlag));
-                l.Add("conntarget=" + ConnTarget);
-                l.Add("conninterval=" + ConnIntervalSec.ToString(CultureInfo.InvariantCulture));
-                l.Add("connredms=" + ConnRedMs.ToString(CultureInfo.InvariantCulture));
-                l.Add("connredloss=" + ConnRedLossPct.ToString(CultureInfo.InvariantCulture));
-                l.Add("connlink=" + B(ConnLink));
-                l.Add("connvpn=" + B(ConnVpn));
-                l.Add("connlog=" + B(ConnLog));
-                l.Add("connsize=" + F(ConnSize));
-
-                l.Add("notify=" + B(NotifyOn));
-                l.Add("notifydevicebattery=" + B(NotifyDeviceBattery));
-                l.Add("notifydevicebatterypct=" + NotifyDeviceBatteryPct.ToString(CultureInfo.InvariantCulture));
-                l.Add("notifylaptopfull=" + B(NotifyLaptopFull));
-                l.Add("notifylaptopfullpct=" + NotifyLaptopFullPct.ToString(CultureInfo.InvariantCulture));
-                l.Add("notifylaptoplow=" + B(NotifyLaptopLow));
-                l.Add("notifylaptoplowpct=" + NotifyLaptopLowPct.ToString(CultureInfo.InvariantCulture));
-                l.Add("notifyhot=" + B(NotifyHot));
-                l.Add("notifyhotsec=" + NotifyHotSec.ToString(CultureInfo.InvariantCulture));
-                l.Add("notifydrivefull=" + B(NotifyDriveFull));
-                l.Add("notifydrivefreepct=" + NotifyDriveFreePct.ToString(CultureInfo.InvariantCulture));
-                l.Add("notifydrivefreegb=" + NotifyDriveFreeGb.ToString(CultureInfo.InvariantCulture));
-                l.Add("notifyipchange=" + B(NotifyIpChange));
-                l.Add("notifythrottle=" + B(NotifyThrottle));
-                l.Add("notifythrottlesec=" + NotifyThrottleSec.ToString(CultureInfo.InvariantCulture));
-                l.Add("notifydiskhealth=" + B(NotifyDiskHealth));
-                l.Add("notifydiskerrors=" + B(NotifyDiskErrors));
-                l.Add("notifyconnlost=" + B(NotifyConnLost));
-                l.Add("notifyconnlostsec=" + NotifyConnLostSec.ToString(CultureInfo.InvariantCulture));
-                l.Add("notifyhighping=" + B(NotifyHighPing));
-                l.Add("notifyhighpingsec=" + NotifyHighPingSec.ToString(CultureInfo.InvariantCulture));
-                l.Add("notifymic=" + B(NotifyMic));
-                l.Add("notifycam=" + B(NotifyCam));
-                l.Add("miccamera=" + B(MicCamera));
-                l.Add("micalways=" + B(MicAlways));
-                l.Add("micclickmute=" + B(MicClickMute));
-                l.Add("micignorealways=" + B(MicIgnoreAlways));
-                l.Add("micignore=" + CleanList(MicIgnore));
-
-                foreach (string key in AllSections)
-                    l.Add("show_" + key + "=" + B(GetShow(key)));
-
-                if (includePosition)
-                {
-                    foreach (KeyValuePair<string, int[]> e in Positions)
-                        l.Add("pos." + e.Key + "=" +
-                              e.Value[0].ToString(CultureInfo.InvariantCulture) + "," +
-                              e.Value[1].ToString(CultureInfo.InvariantCulture));
-                    // Per-setup docks are positional state too, so they stay out of defaults.ini.
-                    foreach (KeyValuePair<string, DockChoice> e in Docks)
-                        l.Add("dock." + e.Key + "=" + DockName(e.Value));
-                }
-
-                File.WriteAllLines(path, l.ToArray());
+                File.WriteAllLines(path, Lines(includePosition).ToArray());
             }
             catch { /* ignore */ }
+        }
+
+        // The file's lines: everything with includePosition (settings.ini), else without what is this
+        // PC's alone in any case (defaults.ini; see also PortableLines).
+        internal List<string> Lines(bool includePosition)
+        {
+            List<string> l = new List<string>();
+            if (includePosition)
+            {
+                l.Add("x=" + X.ToString(CultureInfo.InvariantCulture));
+                l.Add("y=" + Y.ToString(CultureInfo.InvariantCulture));
+                l.Add("networkasked=" + B(NetworkAsked));
+                if (!string.IsNullOrEmpty(HelperBlocked)) l.Add("helperblocked=" + HelperBlocked);
+                l.Add("syncon=" + B(SyncOn));
+                if (!string.IsNullOrEmpty(SyncFolder)) l.Add("syncfolder=" + SyncFolder);
+                if (!string.IsNullOrEmpty(SyncSeen)) l.Add("syncseen=" + SyncSeen);
+                if (!string.IsNullOrEmpty(SyncPending)) l.Add("syncpending=" + SyncPending);
+            }
+            l.Add("opacity=" + Opacity.ToString("0.00", CultureInfo.InvariantCulture));
+            l.Add("theme=" + ThemeName(Theme));
+            l.Add("language=" + Lang.UiName(Language));
+            l.Add("daylanguage=" + Lang.DayName(DayLanguage));
+            l.Add("dockeverywhere=" + B(DockEverywhere));
+            l.Add("dockall=" + DockName(DockAll));
+            l.Add("meteron=" + B(MeterOn));
+            l.Add("meterplace=" + (MeterPlace == MeterPlace.Strip ? "strip" : "taskbar"));
+            l.Add("meteritems=" + string.Join(",", MeterItems.ToArray()));
+            l.Add("metertextsize=" + F(MeterTextSize));
+            l.Add("meterstyle=" + (MeterStyle == MeterStyle.Graphic ? "graphic" : "text"));
+            // A particular display is this machine's own, like the positions: defaults.ini, which can
+            // go to another PC, keeps only "main" or "all".
+            if (includePosition || !MeterDisplay.IsOne) l.Add("meterdisplay=" + MeterDisplay.Save());
+            l.Add("meteravoid=" + B(MeterAvoid));
+            l.Add("meterposition=" + PositionName(MeterPosition));
+            l.Add("hideoverlay=" + B(HideOverlay));
+            l.Add("width=" + Width.ToString(CultureInfo.InvariantCulture));
+            l.Add("graphheight=" + GraphHeight.ToString(CultureInfo.InvariantCulture));
+            l.Add("driverowheight=" + DriveRowHeight.ToString(CultureInfo.InvariantCulture));
+            l.Add("order=" + string.Join(",", Order.ToArray()));
+
+            l.Add("showseconds=" + B(ShowSeconds));
+            l.Add("clocksize=" + F(ClockSize));
+            l.Add("datesize=" + F(DateSize));
+            l.Add("daysize=" + F(DaySize));
+            l.Add("datebold=" + B(DateBold));
+            l.Add("daybold=" + B(DayBold));
+            l.Add("clockcolor=" + Hex(ClockColor));
+            l.Add("datecolor=" + Hex(DateColor));
+            l.Add("daycolor=" + Hex(DayColor));
+
+            l.Add("temptiles=" + string.Join(",", TempTiles.ToArray()));
+            l.Add("fantiles=" + string.Join(",", FanTiles.ToArray()));
+            l.Add("widesensors=" + B(WideSensors));
+            l.Add("batterytiles=" + string.Join(",", BatteryTiles.ToArray()));
+            l.Add("batterylow=" + BatteryLowPct.ToString(CultureInfo.InvariantCulture));
+            l.Add("batterylogitech=" + B(BatteryLogitech));
+            l.Add("batteryvendors=" + B(BatteryVendors));
+            l.Add("tileheight=" + TileHeight.ToString(CultureInfo.InvariantCulture));
+            l.Add("tilecolumns=" + TileColumns.ToString(CultureInfo.InvariantCulture));
+            l.Add("tilelabelsize=" + F(TileLabelSize));
+            l.Add("tilevaluesize=" + F(TileValueSize));
+            l.Add("tilesfill=" + B(TilesFill));
+            l.Add("collapsed=" + string.Join(",", Collapsed.ToArray()));
+
+            l.Add("drivelabelsize=" + F(DriveLabelSize));
+            l.Add("drivelabelbold=" + B(DriveLabelBold));
+            l.Add("diskhealth=" + DiskHealthName(DiskHealthLines));
+            l.Add("listsize=" + F(ListSize));
+            l.Add("toprows=" + TopRows.ToString(CultureInfo.InvariantCulture));
+            l.Add("groupbyapp=" + B(GroupByApp));
+            l.Add("windowsasone=" + B(WindowsAsOne));
+            l.Add("ramverdict=" + B(ShowRamVerdict));
+            l.Add("ipsize=" + F(IpSize));
+            l.Add("nettotalssize=" + F(NetTotalsSize));
+
+            l.Add("netunitbytes=" + B(NetUnitBytes));
+            l.Add("externalip=" + B(ExternalIpEnabled));
+
+            l.Add("tempfahrenheit=" + B(TempFahrenheit));
+            l.Add("temphotcpuc=" + D(TempHotCpuC));
+            l.Add("temphotgpuc=" + D(TempHotGpuC));
+            l.Add("temphotdiskc=" + D(TempHotDiskC));
+            l.Add("temphototherc=" + D(TempHotOtherC));
+            l.Add("accuratecputempdriver=" + B(AccurateCpuTempDriver));
+            l.Add("readsleepinggpu=" + B(ReadSleepingGpu));
+
+            l.Add("cpucolor=" + Hex(CpuColor));
+            l.Add("gpucolor=" + Hex(GpuColor));
+            l.Add("memcolor=" + Hex(MemColor));
+            l.Add("diskcolor=" + Hex(DiskColor));
+            l.Add("netdowncolor=" + Hex(NetDownColor));
+            l.Add("netupcolor=" + Hex(NetUpColor));
+            l.Add("powercolor=" + Hex(PowerColor));
+
+            l.Add("cpumax=" + D(CpuMax));
+            l.Add("gpumax=" + D(GpuMax));
+            l.Add("memmax=" + D(MemMax));
+            l.Add("diskmax=" + D(DiskMax));
+            l.Add("netmax=" + D(NetMax));
+            l.Add("powermax=" + D(PowerMax));
+
+            l.Add("cpualert=" + D(CpuAlert));
+            l.Add("gpualert=" + D(GpuAlert));
+            l.Add("memalert=" + D(MemAlert));
+            l.Add("diskalert=" + D(DiskAlert));
+            l.Add("netalert=" + D(NetAlert));
+            l.Add("poweralert=" + D(PowerAlert));
+
+            l.Add("cpuclock=" + B(CpuClock));
+            l.Add("cpulimitbadge=" + B(CpuLimitBadge));
+            l.Add("powercpu=" + B(PowerCpu));
+            l.Add("powergpu=" + B(PowerGpu));
+            l.Add("powerbattery=" + B(PowerBattery));
+            l.Add("powerrestw=" + PowerRestW.ToString(CultureInfo.InvariantCulture));
+            l.Add("powercost=" + B(PowerCostOn));
+            l.Add("powerprice=" + D(PowerPrice));
+            l.Add("powercurrency=" + PowerCurrency);
+            l.Add("powercosthour=" + B(PowerCostHour));
+            l.Add("powercostday=" + B(PowerCostDay));
+            l.Add("powercostmonth=" + B(PowerCostMonth));
+
+            l.Add("alwaysontop=" + B(AlwaysOnTop));
+            l.Add("locked=" + B(Locked));
+            l.Add("refreshms=" + RefreshMs.ToString(CultureInfo.InvariantCulture));
+            l.Add("debuglog=" + B(DebugLog));
+            l.Add("checkupdates=" + B(CheckUpdates));
+            l.Add("iplanrefreshsec=" + IpLanRefreshSec.ToString(CultureInfo.InvariantCulture));
+            l.Add("ipwanrefreshsec=" + IpWanRefreshSec.ToString(CultureInfo.InvariantCulture));
+            l.Add("showwancountry=" + B(ShowWanCountry));
+            l.Add("showwanflag=" + B(ShowWanFlag));
+            l.Add("conntarget=" + ConnTarget);
+            l.Add("conninterval=" + ConnIntervalSec.ToString(CultureInfo.InvariantCulture));
+            l.Add("connredms=" + ConnRedMs.ToString(CultureInfo.InvariantCulture));
+            l.Add("connredloss=" + ConnRedLossPct.ToString(CultureInfo.InvariantCulture));
+            l.Add("connlink=" + B(ConnLink));
+            l.Add("connvpn=" + B(ConnVpn));
+            l.Add("connlog=" + B(ConnLog));
+            l.Add("connsize=" + F(ConnSize));
+
+            l.Add("notify=" + B(NotifyOn));
+            l.Add("notifydevicebattery=" + B(NotifyDeviceBattery));
+            l.Add("notifydevicebatterypct=" + NotifyDeviceBatteryPct.ToString(CultureInfo.InvariantCulture));
+            l.Add("notifylaptopfull=" + B(NotifyLaptopFull));
+            l.Add("notifylaptopfullpct=" + NotifyLaptopFullPct.ToString(CultureInfo.InvariantCulture));
+            l.Add("notifylaptoplow=" + B(NotifyLaptopLow));
+            l.Add("notifylaptoplowpct=" + NotifyLaptopLowPct.ToString(CultureInfo.InvariantCulture));
+            l.Add("notifyhot=" + B(NotifyHot));
+            l.Add("notifyhotsec=" + NotifyHotSec.ToString(CultureInfo.InvariantCulture));
+            l.Add("notifydrivefull=" + B(NotifyDriveFull));
+            l.Add("notifydrivefreepct=" + NotifyDriveFreePct.ToString(CultureInfo.InvariantCulture));
+            l.Add("notifydrivefreegb=" + NotifyDriveFreeGb.ToString(CultureInfo.InvariantCulture));
+            l.Add("notifyipchange=" + B(NotifyIpChange));
+            l.Add("notifythrottle=" + B(NotifyThrottle));
+            l.Add("notifythrottlesec=" + NotifyThrottleSec.ToString(CultureInfo.InvariantCulture));
+            l.Add("notifydiskhealth=" + B(NotifyDiskHealth));
+            l.Add("notifydiskerrors=" + B(NotifyDiskErrors));
+            l.Add("notifyconnlost=" + B(NotifyConnLost));
+            l.Add("notifyconnlostsec=" + NotifyConnLostSec.ToString(CultureInfo.InvariantCulture));
+            l.Add("notifyhighping=" + B(NotifyHighPing));
+            l.Add("notifyhighpingsec=" + NotifyHighPingSec.ToString(CultureInfo.InvariantCulture));
+            l.Add("notifymic=" + B(NotifyMic));
+            l.Add("notifycam=" + B(NotifyCam));
+            l.Add("miccamera=" + B(MicCamera));
+            l.Add("micalways=" + B(MicAlways));
+            l.Add("micclickmute=" + B(MicClickMute));
+            l.Add("micignorealways=" + B(MicIgnoreAlways));
+            l.Add("micignore=" + CleanList(MicIgnore));
+
+            foreach (string key in AllSections)
+                l.Add("show_" + key + "=" + B(GetShow(key)));
+
+            if (includePosition)
+            {
+                foreach (KeyValuePair<string, int[]> e in Positions)
+                    l.Add("pos." + e.Key + "=" +
+                          e.Value[0].ToString(CultureInfo.InvariantCulture) + "," +
+                          e.Value[1].ToString(CultureInfo.InvariantCulture));
+                // Per-setup docks are positional state too, so they stay out of defaults.ini.
+                foreach (KeyValuePair<string, DockChoice> e in Docks)
+                    l.Add("dock." + e.Key + "=" + DockName(e.Value));
+            }
+            return l;
+        }
+
+        // ---- settings carried to another PC (Export / Import, the sync folder) ----
+
+        // What stays on each PC even so, besides what defaults.ini leaves out already (positions, docks,
+        // the sync folder, NetworkAsked, HelperBlocked): what belongs to this PC's hardware or drivers. The
+        // tiles are lists of this PC's sensor and battery IDs, and another PC's would hide its own (an empty
+        // list shows all); the accurate CPU temperature driver and the chipset sensors are set up per PC,
+        // with Windows' consent, and must never be switched on by a file; reading a sleeping graphics card,
+        // talking to the makers' devices and the rest-of-the-PC estimate are about this PC's parts; a
+        // particular display is this PC's screen.
+        internal static readonly string[] PerPcKeys =
+        {
+            "meterdisplay", "temptiles", "fantiles", "batterytiles", "widesensors", "accuratecputempdriver",
+            "readsleepinggpu", "batterylogitech", "batteryvendors", "powerrestw"
+        };
+
+        private static HashSet<string> _portable;
+
+        // The keys another PC's settings may set here: what defaults.ini has, less PerPcKeys - a list of
+        // what is allowed, so a key added later is carried only once it is written by Lines.
+        internal static HashSet<string> PortableKeys
+        {
+            get
+            {
+                if (_portable == null)
+                {
+                    HashSet<string> keys = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (string line in new Settings().Lines(false))
+                    {
+                        int eq = line.IndexOf('=');
+                        if (eq > 0) keys.Add(line.Substring(0, eq));
+                    }
+                    foreach (string k in PerPcKeys) keys.Remove(k);
+                    _portable = keys;
+                }
+                return _portable;
+            }
+        }
+
+        // The lines an export and the sync folder's file carry.
+        internal List<string> PortableLines()
+        {
+            List<string> l = new List<string>();
+            foreach (string line in Lines(false))
+            {
+                int eq = line.IndexOf('=');
+                if (eq > 0 && PortableKeys.Contains(line.Substring(0, eq))) l.Add(line);
+            }
+            return l;
+        }
+
+        // This PC's settings with another PC's portable ones put in: its own positions, docks, sync folder
+        // and hardware choices kept; a portable key the other file lacks (an older LoadView) keeps this PC's
+        // value; anything else the file holds is ignored. Read and checked like settings.ini itself.
+        internal static Settings Merge(Settings local, Dictionary<string, string> incoming)
+        {
+            Dictionary<string, string> kv = ReadKv(local.Lines(true));
+            if (incoming != null)
+                foreach (KeyValuePair<string, string> e in incoming)
+                    if (PortableKeys.Contains(e.Key)) kv[e.Key] = e.Value;
+            return FromKv(kv);
+        }
+
+        // A sync stamp as written ("o", UTC), or "" when it is not one.
+        internal static string Stamp(string v)
+        {
+            DateTime t;
+            if (string.IsNullOrEmpty(v) || !DateTime.TryParse(v, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out t))
+                return "";
+            return t.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture);
         }
 
         // Keep only known keys (in saved order), then append any known keys that are missing
