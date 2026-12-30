@@ -701,7 +701,7 @@ namespace LoadView
             d["Your estimate for what no meter sees: board, memory, drives, fans, power supply losses, the monitor. Added to the graph's total too, which then shows as approximate."] = "Tu estimación de lo que ningún medidor ve: placa, memoria, unidades, ventiladores, pérdidas de la fuente, el monitor. También se suma al total del gráfico, que entonces se muestra como aproximado.";
             d["Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup of the IP section."] = "Tu IP pública ahora es otra: por ejemplo, una VPN se ha conectado o se ha caído. Se compara en cada consulta de la sección IP.";
             d["Your public IP is now {0} (was {1})."] = "Tu IP pública ahora es {0} (antes {1}).";
-            d["Your settings, for another PC: everything but where the window sits and what belongs to this PC's hardware - which tiles show, the accurate CPU temperature."] = "Tu configuración, para otro PC: todo salvo dónde está la ventana y lo que depende del hardware de este PC (qué mosaicos se muestran, la temperatura de CPU precisa).";
+            d["Your settings, for another PC: everything but where the window sits, which internet connections LoadView may make there, and what belongs to each PC's hardware - which tiles show, the accurate CPU temperature."] = "Tu configuración, para otro PC: todo salvo dónde está la ventana, qué conexiones a internet puede hacer LoadView allí y lo que depende del hardware de cada PC (qué mosaicos se muestran, la temperatura de CPU precisa).";
             d["{0} at {1} for {2} s"] = "{0} a {1} durante {2} s";
             d["{0} battery at {1}"] = "{0}: batería al {1}";
             d["{0} display (not connected)"] = "Monitor de {0} (no conectado)";

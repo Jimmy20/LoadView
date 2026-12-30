@@ -542,6 +542,8 @@ namespace LoadView
         private const int AudioRetryMs = 30000;
         // The audio engine gone from under the watch: made afresh this soon.
         private const int GoneRetryMs = 1000;
+        // The cameras' monitor could not be made: tried again this often while the camera is wanted.
+        private const int CamRetryMs = 5 * 60 * 1000;
 
         private readonly object _gate = new object();   // the requests below
         private bool _wantMic, _wantCam;
@@ -991,7 +993,11 @@ namespace LoadView
         {
             if (_cams == null)
             {
-                if (_camsFailedUtc != DateTime.MinValue && (DateTime.UtcNow - _camsFailedUtc).TotalMinutes < 5) return null;
+                if (_camsFailedUtc != DateTime.MinValue)
+                {
+                    double left = CamRetryMs - (DateTime.UtcNow - _camsFailedUtc).TotalMilliseconds;
+                    if (left > 0) { Kick((int)left + 10); return null; }
+                }
                 try
                 {
                     _cams = new CamSide(delegate { Kick(RecordPauseMs); });
@@ -1002,6 +1008,7 @@ namespace LoadView
                     _cams = null;
                     _camsFailedUtc = DateTime.UtcNow;
                     Log.Write("camera watch: sensor activity monitor", ex);
+                    Kick(CamRetryMs + 10);
                     return null;
                 }
             }
@@ -1357,11 +1364,20 @@ namespace LoadView
                 try
                 {
                     Dictionary<string, int[]> told = Read(report);
+                    string before = Key(Streaming());
                     lock (_lock) foreach (KeyValuePair<string, int[]> e in told) _byCamera[e.Key] = e.Value;
-                    _changed();
+                    if (Key(Streaming()) != before) _changed();   // a report that changes nothing asks for no look
                 }
                 catch (Exception) { }
                 return 0;
+            }
+
+            private static string Key(List<int> pids)
+            {
+                pids.Sort();
+                StringBuilder sb = new StringBuilder();
+                foreach (int p in pids) sb.Append(p).Append(',');
+                return sb.ToString();
             }
 
             public List<int> Streaming()
@@ -1647,7 +1663,7 @@ namespace LoadView
                             else
                             {
                                 listed.Add(inst);
-                                if (!ep.Watched.ContainsKey(inst))
+                                if (!ep.Watched.ContainsKey(inst) && !ep.Expired.Contains(inst))
                                 {
                                     if (ep.Watched.Count >= MaxWatched) watchedAll = false;
                                     else
@@ -1661,7 +1677,17 @@ namespace LoadView
                                 }
                             }
                             int state;
-                            if (s.GetState(out state) != 0 || state != CoreAudio.AudioSessionStateActive) continue;
+                            if (s.GetState(out state) != 0) continue;
+                            if (state == CoreAudio.AudioSessionStateExpired && inst != null)
+                            {
+                                // Its program has ended: let go of it, so that holding it does not keep it
+                                // listed - nor a session of every program that ever used the microphone.
+                                WatchedSession w;
+                                if (ep.Watched.TryGetValue(inst, out w)) { w.Release(); ep.Watched.Remove(inst); }
+                                ep.Expired.Add(inst);
+                                continue;
+                            }
+                            if (state != CoreAudio.AudioSessionStateActive) continue;
                             if (s.IsSystemSoundsSession() == 0) continue;
                             int pid;
                             if (s.GetProcessId(out pid) < 0 || pid <= 0) unknown = true;
@@ -1671,6 +1697,7 @@ namespace LoadView
                     }
                 }
                 finally { Free(se); }
+                ep.Expired.IntersectWith(listed);
                 List<string> gone = null;
                 foreach (string inst in ep.Watched.Keys)
                     if (!listed.Contains(inst)) { if (gone == null) gone = new List<string>(); gone.Add(inst); }
@@ -1753,6 +1780,7 @@ namespace LoadView
                 public readonly Dictionary<string, WatchedSession> Watched =
                     new Dictionary<string, WatchedSession>(StringComparer.Ordinal);   // by instance ID
                 public bool EventsOk;          // every session it has, and new ones, tell of their changes
+                public readonly HashSet<string> Expired = new HashSet<string>(StringComparer.Ordinal);   // not watched again
                 public bool InUse;
                 private volatile int _muted = -1;   // written by the audio engine's callback too
 
@@ -1769,6 +1797,7 @@ namespace LoadView
                 {
                     foreach (WatchedSession w in Watched.Values) w.Release();
                     Watched.Clear();
+                    Expired.Clear();
                     if (Sessions != null && Notify != null)
                         try { Sessions.UnregisterSessionNotification(Notify); } catch (Exception) { }
                     Notify = null;
@@ -1913,6 +1942,7 @@ namespace LoadView
         public const int CLSCTX_ALL = 0x17;   // CLSCTX_INPROC_SERVER | INPROC_HANDLER | LOCAL_SERVER | REMOTE_SERVER
         public const int STGM_READ = 0;
         public const int AudioSessionStateActive = 1;
+        public const int AudioSessionStateExpired = 2;   // audiosessiontypes.h: no streams left (its program has ended)
         public const ushort VT_LPWSTR = 31;
         public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         public const uint SYNCHRONIZE = 0x00100000;

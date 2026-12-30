@@ -1933,8 +1933,9 @@ namespace LoadView
         private void BuildTransfer()
         {
             GroupHeader("Settings on other PCs");
-            Hint("Your settings, for another PC: everything but where the window sits and what belongs to this PC's "
-                + "hardware - which tiles show, the accurate CPU temperature.", 2);
+            Hint("Your settings, for another PC: everything but where the window sits, which internet connections "
+                + "LoadView may make there, and what belongs to each PC's hardware - which tiles show, the accurate CPU "
+                + "temperature.", 3);
 
             Button export = new Button();
             export.Text = Lang.T("Export settings...");
@@ -1971,11 +1972,12 @@ namespace LoadView
             _syncBox.ForeColor = Ink;
             _syncBox.BorderStyle = BorderStyle.FixedSingle;
             _syncBox.Text = _syncPath;
-            _syncBox.SetBounds(LabelX, _y, 330, 24);
-            _panel.Controls.Add(_syncBox);
             Button choose = new Button();
             choose.Text = Lang.T("Choose folder...");
-            choose.SetBounds(_syncBox.Right + 10, _y - 3, Math.Max(140, TextRenderer.MeasureText(choose.Text, Font).Width + 24), 30);
+            int chooseW = Math.Max(140, TextRenderer.MeasureText(choose.Text, Font).Width + 24);
+            _syncBox.SetBounds(LabelX, _y, Math.Max(160, HintW - chooseW - 10), 24);   // the pair as wide as the hints
+            _panel.Controls.Add(_syncBox);
+            choose.SetBounds(_syncBox.Right + 10, _y - 3, chooseW, 30);
             StyleButton(choose);
             choose.Click += delegate { ChooseSyncFolder(); };
             _panel.Controls.Add(choose);
@@ -2038,7 +2040,9 @@ namespace LoadView
                         m.SyncFolder = folder;
                         m.SyncSeen = saved;
                         m.SyncPending = "";
-                        TakeIn(m);
+                        m.SyncReset = true;
+                        // Not from inside the handler of a control the rebuild disposes.
+                        BeginInvoke(new MethodInvoker(delegate { TakeIn(m); }));
                         return true;
                     }
                     pending = SyncRules.Now();
@@ -2048,6 +2052,7 @@ namespace LoadView
             _working.SyncFolder = folder;
             _working.SyncSeen = seen;
             _working.SyncPending = pending;
+            _working.SyncReset = true;
             if (_syncBox != null) _syncBox.Text = folder;
             SetSyncTick(true);
             return true;
@@ -2110,17 +2115,25 @@ namespace LoadView
                 return;
             }
             CommitToWorking();
-            TakeIn(Settings.Merge(_working, kv));
-            MessageBox.Show(this, Lang.T("Imported. OK keeps these settings, Cancel goes back to the ones before."), "LoadView",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Settings m = Settings.Merge(_working, kv);
+            BeginInvoke(new MethodInvoker(delegate
+            {
+                TakeIn(m);
+                MessageBox.Show(this, Lang.T("Imported. OK keeps these settings, Cancel goes back to the ones before."), "LoadView",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }));
         }
 
         // Settings from elsewhere, shown in the dialog and previewed live - kept on OK, as any change is.
+        // The preview goes first: the overlay applies a new language itself, menus and all, which it would not
+        // see as new if the dialog had applied it already.
         private void TakeIn(Settings s)
         {
+            if (IsDisposed) return;
             bool asked = _working.NetworkAsked;   // answered on this PC
             _working = s;
             _working.NetworkAsked = asked;
+            if (_preview != null) _preview(_working.Clone());
             Lang.Apply(_working.Language);
             RebuildPages();
             Text = Lang.T("LoadView Settings");
@@ -2128,7 +2141,6 @@ namespace LoadView
             if (_cancel != null) _cancel.Text = Lang.T("Cancel");
             if (_liveHint != null) _liveHint.Text = Lang.T("Changes apply live.  Cancel reverts them.");
             LayoutBottom();
-            if (_preview != null) _preview(_working.Clone());
             UpdateMeterNow();
         }
 
@@ -2273,11 +2285,19 @@ namespace LoadView
             BeginInvoke(new MethodInvoker(delegate
             {
                 bool asked = _working.NetworkAsked;   // answered on this PC; defaults cannot un-ask it
+                Settings was = _working;
                 _working = Settings.LoadDefaults();
                 _working.NetworkAsked = asked;
+                // The sync folder is this PC's own too, and defaults.ini has none.
+                _working.SyncOn = was.SyncOn;
+                _working.SyncFolder = was.SyncFolder;
+                _working.SyncSeen = was.SyncSeen;
+                _working.SyncPending = was.SyncPending;
+                _working.SyncReset = was.SyncReset;
+                // The preview first: the overlay applies a new language itself, menus and all (see TakeIn).
+                if (_preview != null) _preview(_working.Clone());
                 Lang.Apply(_working.Language);
                 RebuildPages();
-                if (_preview != null) _preview(_working.Clone());
             }));
         }
 

@@ -1885,12 +1885,12 @@ T = {
   "Einstellungen auf anderen PCs",
   "Paramètres sur d'autres PC",
   "Impostazioni su altri PC"),
-"Your settings, for another PC: everything but where the window sits and what belongs to this PC's hardware - which tiles show, the accurate CPU temperature.": (
-  "Vaše nastavení pro další počítač: všechno kromě umístění okna a toho, co patří k hardwaru tohoto PC – které dlaždice se ukazují, přesná teplota CPU.",
-  "Tu configuración, para otro PC: todo salvo dónde está la ventana y lo que depende del hardware de este PC (qué mosaicos se muestran, la temperatura de CPU precisa).",
-  "Ihre Einstellungen für einen anderen PC: alles außer der Fensterposition und dem, was zur Hardware dieses PCs gehört – welche Kacheln erscheinen, die genaue CPU-Temperatur.",
-  "Vos paramètres, pour un autre PC : tout sauf l'emplacement de la fenêtre et ce qui tient au matériel de ce PC (les tuiles affichées, la température CPU précise).",
-  "Le tue impostazioni, per un altro PC: tutto tranne la posizione della finestra e ciò che riguarda l'hardware di questo PC (quali riquadri compaiono, la temperatura CPU precisa)."),
+"Your settings, for another PC: everything but where the window sits, which internet connections LoadView may make there, and what belongs to each PC's hardware - which tiles show, the accurate CPU temperature.": (
+  "Vaše nastavení pro další počítač: všechno kromě umístění okna, toho, jaká internetová připojení tam LoadView smí navazovat, a toho, co patří k hardwaru každého PC – které dlaždice se ukazují, přesná teplota CPU.",
+  "Tu configuración, para otro PC: todo salvo dónde está la ventana, qué conexiones a internet puede hacer LoadView allí y lo que depende del hardware de cada PC (qué mosaicos se muestran, la temperatura de CPU precisa).",
+  "Ihre Einstellungen für einen anderen PC: alles außer der Fensterposition, den Internetverbindungen, die LoadView dort herstellen darf, und dem, was zur Hardware des jeweiligen PCs gehört – welche Kacheln erscheinen, die genaue CPU-Temperatur.",
+  "Vos paramètres, pour un autre PC : tout sauf l'emplacement de la fenêtre, les connexions Internet que LoadView peut y établir et ce qui tient au matériel de chaque PC (les tuiles affichées, la température CPU précise).",
+  "Le tue impostazioni, per un altro PC: tutto tranne la posizione della finestra, le connessioni a internet che LoadView può fare lì e ciò che riguarda l'hardware di ogni PC (quali riquadri compaiono, la temperatura CPU precisa)."),
 "Export settings...": (
   "Exportovat nastavení...",
   "Exportar configuración...",

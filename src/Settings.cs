@@ -290,6 +290,9 @@ namespace LoadView
         public string SyncFolder = "";
         public string SyncSeen = "";
         public string SyncPending = "";
+        // Not saved: Settings has just chosen the sync folder (again), with Seen and Pending saying where to
+        // start from - whose settings go on. The overlay takes them as they are, once (see SaveSettings).
+        public bool SyncReset;
 
         // Notifications (see Notifier): a master switch, then a switch per rule with its number.
         // On by default are the ones Windows itself never tells: a wireless device running flat, a
@@ -1081,17 +1084,22 @@ namespace LoadView
 
         // ---- settings carried to another PC (Export / Import, the sync folder) ----
 
-        // What stays on each PC even so, besides what defaults.ini leaves out already (positions, docks,
-        // the sync folder, NetworkAsked, HelperBlocked): what belongs to this PC's hardware or drivers. The
-        // tiles are lists of this PC's sensor and battery IDs, and another PC's would hide its own (an empty
-        // list shows all); the accurate CPU temperature driver and the chipset sensors are set up per PC,
-        // with Windows' consent, and must never be switched on by a file; reading a sleeping graphics card,
-        // talking to the makers' devices and the rest-of-the-PC estimate are about this PC's parts; a
-        // particular display is this PC's screen.
+        // What stays on each PC even so, besides what defaults.ini leaves out already (positions, docks per
+        // display setup, the sync folder, NetworkAsked, HelperBlocked):
+        //  - what belongs to this PC's hardware or drivers. The tiles are lists of this PC's sensor and
+        //    battery IDs, and another PC's would hide its own (an empty list shows all); the accurate CPU
+        //    temperature driver and the chipset sensors are set up per PC, with Windows' consent, and must
+        //    never be switched on by a file; reading a sleeping graphics card, talking to the makers' devices
+        //    and the rest-of-the-PC estimate are about this PC's parts; a particular display is its screen;
+        //  - the internet connections asked about on this PC's first start (NetworkPrompt): the public IP,
+        //    its country and flag, the update check - an answer given on one PC is no answer for another
+        //    (a work PC, say), and a shared folder must not be a way round it;
+        //  - docking on every display setup, which is about this PC's screens like the per-setup docks.
         internal static readonly string[] PerPcKeys =
         {
             "meterdisplay", "temptiles", "fantiles", "batterytiles", "widesensors", "accuratecputempdriver",
-            "readsleepinggpu", "batterylogitech", "batteryvendors", "powerrestw"
+            "readsleepinggpu", "batterylogitech", "batteryvendors", "powerrestw",
+            "externalip", "showwancountry", "showwanflag", "checkupdates", "dockeverywhere", "dockall"
         };
 
         private static HashSet<string> _portable;

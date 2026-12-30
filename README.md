@@ -146,12 +146,16 @@ About shows the version and changelog.
   size and time). A folder that is not there yet — a cloud drive still mounting — is waited for, never taken
   as empty. If the folder already holds settings when you switch this on, LoadView asks whose to keep.
 
-What stays on each PC either way: where the window sits (and its docks), the sync folder itself, which
-temperature, fan and battery **tiles** show (they are that PC's sensors and devices — another PC's list would
-hide them), the **accurate CPU temperature** driver and the chipset sensors (set up per PC, with Windows'
-consent — a file never switches them on), reading a sleeping graphics card, the battery requests to devices,
-the rest-of-the-PC watts and a particular display for the taskbar meter. LoadView itself sends nothing
-anywhere: it reads and writes the one file, and your cloud client moves it.
+What stays on each PC either way: where the window sits (and its docks, *Use on every display setup*
+included), the sync folder itself, **which internet connections LoadView may make** (the answers to the
+first-start question — public IP, its country and flag, the update check: what you allowed at home is no
+answer for a work PC), which temperature, fan and battery **tiles** show (they are that PC's sensors and
+devices — another PC's list would hide them), the **accurate CPU temperature** driver and the chipset sensors
+(set up per PC, with Windows' consent — a file never switches them on), reading a sleeping graphics card, the
+battery requests to devices, the rest-of-the-PC watts and a particular display for the taskbar meter.
+LoadView itself sends nothing anywhere: it reads and writes the one file, and your cloud client moves it.
+With nothing changed on a PC, it simply takes in what the folder holds; only when two PCs both changed
+something does the later change win — so a PC whose clock is off cannot put old settings back.
 
 ## Start with Windows
 

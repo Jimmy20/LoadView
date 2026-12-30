@@ -131,21 +131,28 @@ namespace LoadView
     // The last change wins - a PC's own, or another's through the folder. Pure, so it is tested.
     internal static class SyncRules
     {
-        // folderThere: the folder exists; fileThere: so does the file; whole: it was read and is complete;
-        // stuck: it has been incomplete, unchanged, for too long to be still being written (a write cut off,
-        // which only a new one ends); same: it holds what this PC has. saved: when the file's settings
+        // folderThere: the folder exists. fileThere: so does the file; missingLong: it has been missing too
+        // long to be on its way (a cloud drive still bringing it, or swapping it for a new copy). readable:
+        // it could be read at all (not offline, not locked, not too big) - an unreadable file is never
+        // written over. whole: it is complete; stuck: it has stayed incomplete, unchanged, too long to be
+        // still being written (a write cut off). same: it holds what this PC has. saved: when its settings
         // were changed; seen: when the file this PC last took in or wrote was; pending: when this PC's own
         // change was made that the folder has not had yet ("" = none).
-        public static SyncStep Decide(bool folderThere, bool fileThere, bool whole, bool stuck, bool same,
-            string saved, string seen, string pending)
+        //
+        // With nothing of its own to send, a PC takes in whatever differs - whatever the stamps say, so a
+        // clock that is wrong on one PC cannot make another PC's older settings win. Stamps decide only
+        // when both PCs have changed something: then the later change wins.
+        public static SyncStep Decide(bool folderThere, bool fileThere, bool missingLong, bool readable, bool whole,
+            bool stuck, bool same, string saved, string seen, string pending)
         {
             if (!folderThere) return SyncStep.Wait;
-            if (!fileThere) return SyncStep.Write;
+            if (!fileThere) return missingLong ? SyncStep.Write : SyncStep.Wait;
+            if (!readable) return SyncStep.Wait;
             if (!whole) return stuck ? SyncStep.Write : SyncStep.Wait;
             if (same) return SyncStep.Nothing;
+            if (string.IsNullOrEmpty(pending)) return SyncStep.Take;
             if (Later(saved, seen)) return Later(pending, saved) ? SyncStep.Write : SyncStep.Take;
-            // The file is not newer than what this PC last had of it: this PC's change it has not had yet,
-            // or a copy put back from before.
+            // Nobody has written since this PC last synced: its own change goes in.
             return SyncStep.Write;
         }
 
@@ -168,6 +175,7 @@ namespace LoadView
     {
         public Dictionary<string, string> Settings;
         public string Saved;
+        internal int Generation;   // which folder, which start of syncing (see SettingsSync.Took)
     }
 
     // The sync folder (Settings > Advanced > Keep in sync through a folder): the portable part of the
@@ -178,34 +186,43 @@ namespace LoadView
     // The file is looked at when the overlay starts, when Windows says it changed (a FileSystemWatcher -
     // which a network or cloud drive may not support) and, as a backstop, once a minute: then only its size
     // and time are asked, and it is read only when they changed. A folder that is not there (a cloud drive
-    // not mounted yet, a NAS asleep) is waited for, never taken as empty.
+    // not mounted yet, a NAS asleep) is waited for, never taken as empty; so is a file that is missing for a
+    // moment, or cannot be read.
     //
     // The overlay owns the settings: this tells it what to take in (Take) and what to remember (State),
     // both on a worker thread, and is told of every save (Update, Differs, Took) on the UI thread. The
-    // folder is only ever touched on the worker, as a network path can keep a call waiting for long.
+    // folder is only ever touched on the worker - the watcher too - as a network path can keep a call
+    // waiting for long; the lock is never held while it is.
     internal sealed class SettingsSync : IDisposable
     {
         private const int CheckMs = 60000;      // the backstop
-        private const int WaitMs = 30000;       // the folder not there, or the file being written
+        private const int WaitMs = 30000;       // the folder not there, the file missing, unreadable or being written
         private const int SettleMs = 2000;      // after Windows says the file changed: the cloud drive writes in steps
         private const int StuckSec = 120;       // an incomplete file this long unchanged is a write cut off
+        private const int MissingSec = 90;      // a file missing this long is not merely on its way
 
         private readonly object _gate = new object();
         private bool _on;
         private string _folder = "";
+        private int _gen;                        // a new one for each folder, and each time syncing starts afresh
         private Settings _local;                 // this PC's settings as last saved (a copy)
-        private string _localText;               // their portable part
-        private string _fileText;                // what the file holds, as this PC's portable part would read; null: not known
+        private string _localText;               // their portable part, as read back
+        private string _fileText;                // what the file holds, likewise; null: not known
         private string _seen = "", _pending = "";
+        private string _wrotePending = "";       // the change of this PC's own last written (see Update)
         private bool _running, _again, _disposed, _force;
         private Timer _timer;
+        private DateTime _due = DateTime.MinValue;
         private FileSystemWatcher _watcher;
         private string _watched;                 // the folder _watcher is on
+        private bool _watcherBroken;
+        // The worker's own.
         private DateTime _statTime = DateTime.MinValue;
         private long _statLength = -1;
-        private DateTime _incompleteSince = DateTime.MinValue;
+        private int _statGen = -1;
+        private DateTime _incompleteSince = DateTime.MinValue, _missingSince = DateTime.MinValue;
 
-        // Test hooks: the clock for "stuck", and no FileSystemWatcher.
+        // Test hooks: the clock for "stuck" and "missing", and no FileSystemWatcher.
         internal Func<DateTime> UtcNow = delegate { return DateTime.UtcNow; };
         internal bool NoWatcher;
         internal int Looks;
@@ -222,88 +239,102 @@ namespace LoadView
 
         public bool On { get { lock (_gate) return _on; } }
 
+        // The portable part as read back - what another PC would make of it - so a value written in a
+        // form of its own compares equal to the same value read from the file.
+        private static string Normal(Settings s) { return SettingsFile.Portable(Settings.Merge(s, null)); }
+
         // The settings as saved (a copy, UI thread): at start, and after every save. A different folder,
-        // or sync switched on, starts afresh; a change of the portable part goes to the folder.
+        // sync switched on, or a folder chosen again in Settings (SyncReset) starts afresh; a change of the
+        // portable part goes to the folder.
         public void Update(Settings s)
         {
             if (s == null) return;
-            bool look;
+            bool look, stop, onNow;
+            string text = Normal(s);
             lock (_gate)
             {
                 if (_disposed) return;
                 string folder = (s.SyncFolder ?? "").Trim();
                 bool on = s.SyncOn && folder.Length > 0;
-                bool fresh = on != _on || !string.Equals(folder, _folder, StringComparison.OrdinalIgnoreCase);
+                bool fresh = on != _on || s.SyncReset || !string.Equals(folder, _folder, StringComparison.OrdinalIgnoreCase);
                 _on = on;
                 _folder = folder;
                 _local = s.Clone();
-                _localText = SettingsFile.Portable(_local);
+                _localText = text;
                 string seen = s.SyncSeen ?? "", pending = s.SyncPending ?? "";
                 if (fresh)
                 {
+                    _gen++;
                     _seen = seen;
                     _pending = pending;
+                    _wrotePending = "";
                     _fileText = null;
-                    _statLength = -1;
-                    _incompleteSince = DateTime.MinValue;
                 }
                 else
                 {
                     // What the overlay has may be a step behind what this has done meanwhile (State is
-                    // handed over to its thread): only what is newer is taken - a later sync, or a change
-                    // of this PC's own made since the last one.
+                    // handed over to its thread): a later sync is taken, and a pending change unless it is
+                    // the one written already.
                     if (SyncRules.Later(seen, _seen)) _seen = seen;
-                    if (SyncRules.Later(pending, _seen) && SyncRules.Later(pending, _pending)) _pending = pending;
+                    if (pending.Length > 0 && pending != _wrotePending) _pending = pending;
                 }
-                look = on && (fresh || _fileText == null || _localText != _fileText);
-                if (!on) StopWatcher();
+                look = on && (fresh || _fileText == null || _localText != _fileText || _pending.Length > 0);
+                stop = !on && _watcher != null;
+                onNow = on;
             }
-            if (look) Request(true);
-            else ArmTimer();
+            if (look || stop) Request(true);
+            else if (onNow) Schedule(CheckMs);
         }
 
         // Whether these settings, about to be saved, are a change of this PC's own that the folder has not
         // had: their portable part is not what it was at the last save, nor what the file holds (UI thread).
         public bool Differs(Settings s)
         {
+            if (s == null) return false;
+            string text = Normal(s);
             lock (_gate)
             {
-                if (!_on || s == null) return false;
-                string text = SettingsFile.Portable(s);
+                if (!_on) return false;
                 if (_localText != null && text == _localText) return false;
                 return _fileText == null || text != _fileText;
             }
         }
 
-        // The overlay has taken in another PC's settings (UI thread, before saving them): the file holds
-        // these now.
-        public void Took(Settings s)
+        // The overlay takes in another PC's settings (UI thread, before saving them): the file holds these
+        // now. False - not to be taken - when syncing has started afresh since (another folder, say).
+        public bool Took(SyncTake t, Settings merged)
         {
-            lock (_gate) _fileText = SettingsFile.Portable(s);
+            if (t == null || merged == null) return false;
+            string text = Normal(merged);
+            lock (_gate)
+            {
+                if (_disposed || !_on || t.Generation != _gen) return false;
+                _fileText = text;
+                return true;
+            }
         }
 
         // A look soon, the file read whatever its size and time (after Settings closes, say).
         public void LookSoon() { Request(true); }
 
-        private void ArmTimer()
+        // The timer set for ms from now - unless a look is due sooner already.
+        private void Schedule(int ms)
         {
             lock (_gate)
             {
                 if (_disposed || _timer == null) return;
-                try { _timer.Change(_on ? CheckMs : Timeout.Infinite, Timeout.Infinite); }
+                DateTime now = DateTime.UtcNow, at = now.AddMilliseconds(Math.Max(0, ms));
+                if (_due > now && _due <= at) return;
+                _due = at;
+                try { _timer.Change(Math.Max(0, ms), Timeout.Infinite); }
                 catch (ObjectDisposedException) { }
             }
         }
 
         private void Kick(int ms)
         {
-            lock (_gate)
-            {
-                if (_disposed || _timer == null) return;
-                _force = true;
-                try { _timer.Change(Math.Max(0, ms), Timeout.Infinite); }
-                catch (ObjectDisposedException) { }
-            }
+            lock (_gate) _force = true;
+            Schedule(ms);
         }
 
         private void Request(bool force)
@@ -327,18 +358,16 @@ namespace LoadView
                 int next = CheckMs;
                 try { next = Look(); }
                 catch (Exception ex) { Log.Write("sync folder", ex); next = WaitMs; }
+                bool on;
                 lock (_gate)
                 {
                     if (_disposed) { _running = false; return; }
-                    if (!_again)
-                    {
-                        _running = false;
-                        try { _timer.Change(_on ? next : Timeout.Infinite, Timeout.Infinite); }
-                        catch (ObjectDisposedException) { }
-                        return;
-                    }
-                    _again = false;
+                    if (_again) { _again = false; continue; }
+                    _running = false;
+                    on = _on;
                 }
+                if (on && next > 0) Schedule(next);
+                return;
             }
         }
 
@@ -348,6 +377,7 @@ namespace LoadView
             bool on, force;
             string folder, seen, pending, localText, fileText;
             Settings local;
+            int gen;
             lock (_gate)
             {
                 on = _on;
@@ -358,15 +388,23 @@ namespace LoadView
                 seen = _seen;
                 pending = _pending;
                 force = _force;
+                gen = _gen;
                 _force = false;
             }
             Looks++;
-            if (!on || local == null) return CheckMs;
+            if (!on || local == null) { StopWatcher(); return 0; }
+            if (gen != _statGen)
+            {
+                _statGen = gen;
+                _statTime = DateTime.MinValue;
+                _statLength = -1;
+                _incompleteSince = _missingSince = DateTime.MinValue;
+            }
 
             bool folderThere = false;
             try { folderThere = Directory.Exists(folder); } catch (Exception) { }
             if (!folderThere) return WaitMs;
-            Watch(folder);
+            Watch(folder, gen);
 
             string path = Path.Combine(folder, SettingsFile.FileName);
             FileInfo fi = new FileInfo(path);
@@ -383,57 +421,68 @@ namespace LoadView
 
             // Nothing new, nothing to send: the size and time are enough.
             bool unchanged = fileThere && time == _statTime && length == _statLength;
-            if (!force && unchanged && fileText != null && localText == fileText) return CheckMs;
+            if (!force && unchanged && fileText != null && localText == fileText && pending.Length == 0) return CheckMs;
 
+            DateTime now = UtcNow();
             Dictionary<string, string> kv = null;
             string saved = "";
-            bool whole = false, same = false, stuck = false;
-            string mergedText = null;
-            if (fileThere)
+            bool readable = false, whole = false, same = false, stuck = false, missingLong = false;
+            if (!fileThere)
             {
+                if (_missingSince == DateTime.MinValue) _missingSince = now;
+                missingLong = (now - _missingSince).TotalSeconds >= MissingSec;
+                _incompleteSince = DateTime.MinValue;
+            }
+            else
+            {
+                _missingSince = DateTime.MinValue;
                 string why;
                 string text = SettingsFile.Read(path, out why);
-                if (text != null)
+                readable = text != null;
+                if (readable)
                 {
                     whole = SettingsFile.TryParse(text, true, out kv, out saved, out why);
-                    if (whole)
-                    {
-                        mergedText = SettingsFile.Portable(Settings.Merge(local, kv));
-                        same = mergedText == localText;
-                    }
+                    if (whole) same = Normal(Settings.Merge(local, kv)) == localText;
                 }
-                DateTime now = UtcNow();
-                if (whole) _incompleteSince = DateTime.MinValue;
+                if (!readable || whole) _incompleteSince = DateTime.MinValue;
                 else
                 {
                     if (!unchanged || _incompleteSince == DateTime.MinValue) _incompleteSince = now;
                     stuck = (now - _incompleteSince).TotalSeconds >= StuckSec;
                 }
+                if (!readable) Log.Write("sync folder: " + why);
                 _statTime = time;
                 _statLength = length;
             }
 
-            SyncStep step = SyncRules.Decide(true, fileThere, whole, stuck, same, saved, seen, pending);
+            SyncStep step = SyncRules.Decide(true, fileThere, missingLong, readable, whole, stuck, same, saved, seen, pending);
             switch (step)
             {
                 case SyncStep.Wait:
                     return WaitMs;
                 case SyncStep.Nothing:
-                    lock (_gate) _fileText = localText;
-                    if (seen != saved || pending.Length > 0) Remember(saved, "");
+                    lock (_gate)
+                    {
+                        if (gen != _gen) return CheckMs;
+                        _fileText = localText;
+                    }
+                    if (seen != saved || pending.Length > 0) Remember(gen, saved, "", pending);
                     return CheckMs;
                 case SyncStep.Take:
                     Action<SyncTake> take = Take;
-                    if (take != null)
+                    if (take != null && Current(gen))
                     {
                         SyncTake t = new SyncTake();
                         t.Settings = kv;
                         t.Saved = saved;
+                        t.Generation = gen;
                         take(t);
                     }
                     return CheckMs;
-                default:   // Write
-                    string stamp = pending.Length > 0 ? pending : SyncRules.Now();
+                default:   // Write: this PC's change with its own time; else (a file missing or cut off) the
+                           // settings this PC last synced, with the time they had - not passed off as new
+                    if (!Current(gen)) return CheckMs;
+                    string stamp = pending.Length > 0 ? pending : (seen.Length > 0 ? seen : SyncRules.Now());
                     SettingsFile.Write(path, SettingsFile.Text(local, stamp));
                     try
                     {
@@ -442,76 +491,114 @@ namespace LoadView
                         _statLength = fi.Length;
                     }
                     catch (Exception) { }
-                    _incompleteSince = DateTime.MinValue;
-                    lock (_gate) _fileText = localText;
-                    Remember(Settings.Stamp(stamp), "");
+                    _incompleteSince = _missingSince = DateTime.MinValue;
+                    lock (_gate)
+                    {
+                        if (gen == _gen) { _fileText = localText; if (pending.Length > 0) _wrotePending = pending; }
+                    }
+                    Remember(gen, Settings.Stamp(stamp), "", pending);
                     return CheckMs;
             }
         }
 
-        private void Remember(string seen, string pending)
+        private bool Current(int gen) { lock (_gate) return !_disposed && gen == _gen; }
+
+        // How far the folder has got. done: the pending change this was about; a newer one that came in
+        // meanwhile stays pending.
+        private void Remember(int gen, string seen, string pending, string done)
         {
             lock (_gate)
             {
+                if (gen != _gen) return;
                 _seen = seen;
-                _pending = pending;
+                if (_pending == done) _pending = pending;
             }
             Action<string, string> st = State;
             if (st != null) st(seen, pending);
         }
 
-        // Windows told of the file changing: a look once the cloud drive is likely done writing it.
-        private void Watch(string folder)
+        // Windows told of the file changing: a look once the cloud drive is likely done writing it. Made
+        // on the worker and outside the lock, as opening a folder on a network drive can take long.
+        private void Watch(string folder, int gen)
         {
             if (NoWatcher) return;
+            FileSystemWatcher old;
             lock (_gate)
             {
-                if (_disposed) return;
-                if (_watcher != null && string.Equals(_watched, folder, StringComparison.OrdinalIgnoreCase)) return;
-                StopWatcher();
-                try
+                if (_disposed || gen != _gen) return;
+                if (_watcher != null && !_watcherBroken && string.Equals(_watched, folder, StringComparison.OrdinalIgnoreCase)) return;
+                old = _watcher;
+                _watcher = null;
+                _watched = null;
+                _watcherBroken = false;
+            }
+            Drop(old);
+            FileSystemWatcher w = null;
+            try
+            {
+                w = new FileSystemWatcher(folder, SettingsFile.FileName);
+                w.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size;
+                w.IncludeSubdirectories = false;
+                FileSystemEventHandler changed = delegate { Kick(SettleMs); };
+                w.Changed += changed;
+                w.Created += changed;
+                w.Deleted += changed;
+                w.Renamed += delegate { Kick(SettleMs); };
+                // The watch has failed (the share went away): made afresh at the next look.
+                w.Error += delegate { lock (_gate) _watcherBroken = true; Kick(SettleMs); };
+                w.EnableRaisingEvents = true;
+            }
+            catch (Exception ex)
+            {
+                // A drive that cannot be watched: the minute's backstop is all there is.
+                Log.Write("sync folder: cannot watch " + folder + ": " + ex.Message);
+                Drop(w);
+                return;
+            }
+            lock (_gate)
+            {
+                if (!_disposed && gen == _gen && _watcher == null)
                 {
-                    FileSystemWatcher w = new FileSystemWatcher(folder, SettingsFile.FileName);
-                    w.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size;
-                    w.IncludeSubdirectories = false;
-                    FileSystemEventHandler changed = delegate { Kick(SettleMs); };
-                    w.Changed += changed;
-                    w.Created += changed;
-                    w.Renamed += delegate { Kick(SettleMs); };
-                    w.Error += delegate { Kick(SettleMs); };
-                    w.EnableRaisingEvents = true;
                     _watcher = w;
                     _watched = folder;
-                }
-                catch (Exception ex)
-                {
-                    // A drive that cannot be watched: the minute's backstop is all there is.
-                    Log.Write("sync folder: cannot watch " + folder + ": " + ex.Message);
-                    _watcher = null;
-                    _watched = null;
+                    w = null;
                 }
             }
+            Drop(w);   // syncing started afresh meanwhile
         }
 
         private void StopWatcher()
         {
-            if (_watcher == null) return;
-            try { _watcher.EnableRaisingEvents = false; _watcher.Dispose(); } catch (Exception) { }
-            _watcher = null;
-            _watched = null;
+            FileSystemWatcher old;
+            lock (_gate)
+            {
+                old = _watcher;
+                _watcher = null;
+                _watched = null;
+            }
+            Drop(old);
+        }
+
+        private static void Drop(FileSystemWatcher w)
+        {
+            if (w == null) return;
+            try { w.EnableRaisingEvents = false; w.Dispose(); } catch (Exception) { }
         }
 
         public void Dispose()
         {
             Timer t;
+            FileSystemWatcher old;
             lock (_gate)
             {
                 if (_disposed) return;
                 _disposed = true;
-                StopWatcher();
+                old = _watcher;
+                _watcher = null;
                 t = _timer;
                 _timer = null;
             }
+            if (old != null) ThreadPool.QueueUserWorkItem(delegate { Drop(old); });   // not on the UI thread
             if (t != null) t.Dispose();
         }
     }
