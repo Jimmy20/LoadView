@@ -535,7 +535,7 @@ namespace LoadView
                     if (f.ShowDialog(this) == DialogResult.OK)
                     {
                         PreviewSettings(f.Result);
-                        SaveSettings();          // persist only on OK
+                        SaveSettings(true);      // persist only on OK - kept, so the sync folder is told
                         _helperStateUnsaved = false;
                         staged = f.StagedUpdate;
                     }
@@ -3206,7 +3206,10 @@ namespace LoadView
                 SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
 
-        private void SaveSettings()
+        private void SaveSettings() { SaveSettings(false); }
+
+        // kept: the Settings dialog's OK - what it previewed is kept now, though it has not quite closed.
+        private void SaveSettings(bool kept)
         {
             // Docked, the window sits in the strip; its floating position is what stays remembered.
             if (!Docked)
@@ -3219,12 +3222,16 @@ namespace LoadView
             _settings.Opacity = Opacity;
             // The sync folder is told first: whether this is a change of this PC's own it is to have (or a
             // folder just chosen in Settings, which starts it afresh) - and how far it has got goes into
-            // settings.ini with the rest, for the next start.
+            // settings.ini with the rest, for the next start. Not while Settings is open: _settings is then
+            // its live preview, not yet kept (a tray action can save meanwhile); its OK tells it.
             if (_sync != null)
             {
-                _sync.Update(_settings.Clone());
-                _settings.SyncStart = SyncStart.None;
-                _settings.SyncBase = null;
+                if (!_inSettings || kept)
+                {
+                    _sync.Update(_settings.Clone());
+                    _settings.SyncStart = SyncStart.None;
+                    _settings.SyncBase = null;
+                }
                 _settings.SyncSeen = _sync.Seen;
                 _settings.SyncPending = _sync.Pending;
             }

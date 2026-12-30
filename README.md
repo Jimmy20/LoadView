@@ -148,8 +148,9 @@ About shows the version and changelog.
 
 What stays on each PC either way: where the window sits (and its docks, *Use on every display setup*
 included), the sync folder itself, **which internet connections LoadView may make** (the answers to the
-first-start question — public IP, its country and flag, the update check: what you allowed at home is no
-answer for a work PC), which temperature, fan and battery **tiles** show (they are that PC's sensors and
+first-start question — public IP, its country and flag, the update check — and whether it pings: the
+*Connection* section's switch and the taskbar meter's `PING`; what you allowed at home is no answer for a
+work PC), which temperature, fan and battery **tiles** show (they are that PC's sensors and
 devices — another PC's list would hide them), the **accurate CPU temperature** driver and the chipset sensors
 (set up per PC, with Windows' consent — a file never switches them on), reading a sleeping graphics card, the
 battery requests to devices, the rest-of-the-PC watts and a particular display for the taskbar meter.

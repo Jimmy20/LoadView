@@ -228,6 +228,8 @@ namespace LoadView
         private FileSystemWatcher _watcher;
         private string _watched;                 // the folder _watcher is on
         private bool _watcherBroken;
+        private int _watchFailures;              // in a row, for this folder: after a few, the backstop alone
+        private long _watchFailedMs = -1;        // when the last one was (Mono)
         // The worker's own.
         private DateTime _statTime = DateTime.MinValue;
         private long _statLength = -1;
@@ -280,6 +282,7 @@ namespace LoadView
                     _pending = s.SyncPending ?? "";
                     _fileText = null;
                     _forceWrite = s.SyncStart == SyncStart.Mine;
+                    _watchFailures = 0;
                     if (_forceWrite && _pending.Length == 0) _pending = SyncRules.Now();
                     // The folder's settings were taken in, and changed in the same dialog after that.
                     if (s.SyncStart == SyncStart.Folder && s.SyncBase != null && text != s.SyncBase) _pending = SyncRules.Now();
@@ -454,7 +457,13 @@ namespace LoadView
                 if (readable)
                 {
                     whole = SettingsFile.TryParse(text, true, out kv, out saved, out why);
-                    if (whole) same = SettingsFile.Normal(Settings.Merge(local, kv)) == localText;
+                    if (whole)
+                    {
+                        string held = SettingsFile.Normal(Settings.Merge(local, kv));
+                        same = held == localText;
+                        // What the file holds now, for telling a change of this PC's own (see Update).
+                        lock (_gate) if (gen == _gen) _fileText = held;
+                    }
                 }
                 if (!readable || whole) _incompleteSince = DateTime.MinValue;
                 else
@@ -498,8 +507,14 @@ namespace LoadView
                     return CheckMs;
                 default:   // Write: this PC's change with its own time; else (a file missing or cut off) the
                            // settings this PC last synced, with the time they had - not passed off as new
-                    if (!Current(gen)) return CheckMs;
                     string stamp = pending.Length > 0 ? pending : (seen.Length > 0 ? seen : SyncRules.Now());
+                    // What the file is about to hold, before it does: a change made while it is being written -
+                    // undoing this one, say - is then this PC's own, and goes in next.
+                    lock (_gate)
+                    {
+                        if (_disposed || gen != _gen) return CheckMs;
+                        _fileText = localText;
+                    }
                     SettingsFile.Write(path, SettingsFile.Text(local, stamp));
                     try
                     {
@@ -509,14 +524,7 @@ namespace LoadView
                     }
                     catch (Exception) { }
                     _incompleteSince = _missingSince = DateTime.MinValue;
-                    lock (_gate)
-                    {
-                        if (gen == _gen)
-                        {
-                            _fileText = localText;   // what went in; a change saved meanwhile goes in next
-                            _forceWrite = false;
-                        }
-                    }
+                    lock (_gate) if (gen == _gen) _forceWrite = false;
                     Remember(gen, Settings.Stamp(stamp), pending);
                     return CheckMs;
             }
@@ -551,6 +559,10 @@ namespace LoadView
             {
                 if (_disposed || gen != _gen) return;
                 if (_watcher != null && !_watcherBroken && string.Equals(_watched, folder, StringComparison.OrdinalIgnoreCase)) return;
+                // A drive that cannot tell of changes (some NAS and cloud drives): tried again a minute after
+                // it failed, and after three failures not at all - the minute's backstop is all there is.
+                if (_watchFailures >= 3) return;
+                if (_watchFailures > 0 && Mono.ElapsedMilliseconds - _watchFailedMs < CheckMs) return;
                 old = _watcher;
                 _watcher = null;
                 _watched = null;
@@ -563,13 +575,30 @@ namespace LoadView
                 w = new FileSystemWatcher(folder, SettingsFile.FileName);
                 w.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size;
                 w.IncludeSubdirectories = false;
-                FileSystemEventHandler changed = delegate { Kick(SettleMs); };
+                FileSystemEventHandler changed = delegate
+                {
+                    lock (_gate) _watchFailures = 0;   // it does tell of changes
+                    Kick(SettleMs);
+                };
                 w.Changed += changed;
                 w.Created += changed;
                 w.Deleted += changed;
                 w.Renamed += delegate { Kick(SettleMs); };
-                // The watch has failed (the share went away): made afresh at the next look.
-                w.Error += delegate { lock (_gate) _watcherBroken = true; Kick(SettleMs); };
+                // The watch has failed (the share went away, or the drive cannot watch): a look soon, in case
+                // a change was missed, and the watcher made afresh later (see above) - not straight away.
+                w.Error += delegate
+                {
+                    bool first;
+                    lock (_gate)
+                    {
+                        first = !_watcherBroken;
+                        _watcherBroken = true;
+                        _watchFailures++;
+                        _watchFailedMs = Mono.ElapsedMilliseconds;
+                        if (_watchFailures == 3) Log.Write("sync folder: Windows cannot watch the folder; it is looked at once a minute");
+                    }
+                    if (first) Kick(SettleMs);
+                };
                 w.EnableRaisingEvents = true;
             }
             catch (Exception ex)

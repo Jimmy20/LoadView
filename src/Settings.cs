@@ -1096,13 +1096,15 @@ namespace LoadView
         //    and the rest-of-the-PC estimate are about this PC's parts; a particular display is its screen;
         //  - the internet connections asked about on this PC's first start (NetworkPrompt): the public IP,
         //    its country and flag, the update check - an answer given on one PC is no answer for another
-        //    (a work PC, say), and a shared folder must not be a way round it;
+        //    (a work PC, say), and a shared folder must not be a way round it. Likewise whether this PC
+        //    pings: the CONNECTION section's switch here, and the taskbar meter's PING (see PortableLines);
         //  - docking on every display setup, which is about this PC's screens like the per-setup docks.
         internal static readonly string[] PerPcKeys =
         {
             "meterdisplay", "temptiles", "fantiles", "batterytiles", "widesensors", "accuratecputempdriver",
             "readsleepinggpu", "batterylogitech", "batteryvendors", "powerrestw",
-            "externalip", "showwancountry", "showwanflag", "checkupdates", "dockeverywhere", "dockall"
+            "externalip", "showwancountry", "showwanflag", "checkupdates", "dockeverywhere", "dockall",
+            "show_" + SecConn
         };
 
         private static HashSet<string> _portable;
@@ -1141,6 +1143,13 @@ namespace LoadView
                 Func<bool, Color> def = ThemeDefault(key);
                 if (def != null && IsThemeDefault(GetColor(ReadKv(new string[] { line }), key, Color.Empty), def))
                     l.Add(key + "=" + Hex(def(true)));
+                else if (key == "meteritems")
+                {
+                    // The meter's items travel; its PING does not (whether this PC pings is its own).
+                    List<string> items = new List<string>(MeterItems);
+                    items.Remove(TaskbarMeter.Ping);
+                    l.Add(key + "=" + string.Join(",", items.ToArray()));
+                }
                 else l.Add(line);
             }
             return l;
@@ -1182,6 +1191,16 @@ namespace LoadView
                     {
                         // A default colour: this PC keeps its own default, or goes back to it.
                         if (!IsThemeDefault(GetColor(kv, e.Key, Color.Empty), def)) kv[e.Key] = Hex(def(global::LoadView.Theme.IsDark));
+                        continue;
+                    }
+                    if (e.Key == "meteritems")
+                    {
+                        // The other PC's items, with this PC's own PING (or none), where this PC had it.
+                        List<string> items = MeterList(e.Value);
+                        items.Remove(TaskbarMeter.Ping);
+                        int at = local.MeterItems.IndexOf(TaskbarMeter.Ping);
+                        if (at >= 0) items.Insert(Math.Min(at, items.Count), TaskbarMeter.Ping);
+                        kv[e.Key] = string.Join(",", items.ToArray());
                         continue;
                     }
                     kv[e.Key] = e.Value;

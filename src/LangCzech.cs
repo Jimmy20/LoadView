@@ -592,6 +592,7 @@ namespace LoadView
             d["Their use of the microphone and the camera is neither shown nor told."] = "Jejich používání mikrofonu a kamery se neukazuje ani neohlašuje.";
             d["Theme"] = "Motiv";
             d["This folder already has LoadView's settings, saved {0}. Use them on this PC?\n\nIts window position and hardware choices stay as they are. If not, this PC's settings take their place."] = "V této složce už je nastavení LoadView, uložené {0}. Použít ho na tomto PC?\n\nUmístění okna a volby hardwaru tohoto PC zůstanou, jak jsou. Pokud ne, nahradí ho nastavení z tohoto PC.";
+            d["This folder seems to have LoadView's settings already, but they cannot be read right now. Use them on this PC once they can be?\n\nIts window position and hardware choices stay as they are. If not, this PC's settings take their place."] = "V této složce už asi je nastavení LoadView, ale teď ho nejde přečíst. Použít ho na tomto PC, až to půjde?\n\nUmístění okna a volby hardwaru tohoto PC zůstanou, jak jsou. Pokud ne, nahradí ho nastavení z tohoto PC.";
             d["This is not a file of LoadView's settings."] = "Tohle není soubor s nastavením LoadView.";
             d["This month"] = "Tento měsíc";
             d["This network reaches the internet over IPv6 only, so an IPv4 address cannot be pinged. A host name or an IPv6 address as the target can."] = "Tato síť se do internetu dostane jen přes IPv6, takže na adresu IPv4 ping nedojde. Na cíl zadaný názvem nebo adresou IPv6 ano.";

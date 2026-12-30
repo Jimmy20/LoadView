@@ -2041,6 +2041,12 @@ T = {
   "Der Helfer muss neu eingerichtet werden: LoadView bietet das an, sobald die Einstellungen geschlossen sind – klicken Sie auf OK.",
   "L'assistant doit être reconfiguré : LoadView le proposera dès la fermeture des Paramètres – cliquez sur OK.",
   "L'assistente deve essere riconfigurato: LoadView lo proporrà appena chiudi le Impostazioni – fai clic su OK."),
+"This folder seems to have LoadView's settings already, but they cannot be read right now. Use them on this PC once they can be?\n\nIts window position and hardware choices stay as they are. If not, this PC's settings take their place.": (
+  "V této složce už asi je nastavení LoadView, ale teď ho nejde přečíst. Použít ho na tomto PC, až to půjde?\n\nUmístění okna a volby hardwaru tohoto PC zůstanou, jak jsou. Pokud ne, nahradí ho nastavení z tohoto PC.",
+  "Parece que esta carpeta ya tiene configuración de LoadView, pero ahora no se puede leer. ¿Usarla en este PC cuando se pueda?\n\nLa posición de la ventana y lo que depende del hardware de este PC no cambian. Si no, la configuración de este PC ocupa su lugar.",
+  "Dieser Ordner scheint schon Einstellungen von LoadView zu enthalten, die sich gerade aber nicht lesen lassen. Sie auf diesem PC verwenden, sobald das geht?\n\nFensterposition und die Hardware-Auswahl dieses PCs bleiben, wie sie sind. Wenn nicht, treten die Einstellungen dieses PCs an ihre Stelle.",
+  "Ce dossier semble déjà contenir des paramètres de LoadView, mais ils sont illisibles pour l'instant. Les utiliser sur ce PC dès que possible ?\n\nLa position de la fenêtre et les choix liés au matériel de ce PC restent tels quels. Sinon, les paramètres de ce PC les remplacent.",
+  "Questa cartella sembra contenere già impostazioni di LoadView, ma ora non si possono leggere. Usarle su questo PC appena possibile?\n\nLa posizione della finestra e le scelte legate all'hardware di questo PC restano come sono. Altrimenti, le impostazioni di questo PC prendono il loro posto."),
 }
 
 # Deliberately the same in every language.

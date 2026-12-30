@@ -2012,8 +2012,8 @@ namespace LoadView
             {
                 d.Description = Lang.T("The folder for LoadView's settings: one your cloud drive or NAS keeps the same on your PCs.");
                 d.ShowNewFolderButton = true;
-                try { if (_syncPath.Length > 0 && Directory.Exists(_syncPath)) d.SelectedPath = _syncPath; }
-                catch (Exception) { }
+                // Not a network path: one that is away would keep the dialog (and the overlay) waiting.
+                if (_syncPath.Length > 0 && !_syncPath.StartsWith(@"\\")) d.SelectedPath = _syncPath;
                 if (d.ShowDialog(this) != DialogResult.OK || string.IsNullOrEmpty(d.SelectedPath)) return false;
                 return UseSyncFolder(d.SelectedPath);
             }
@@ -2027,35 +2027,44 @@ namespace LoadView
             CommitToWorking();
             string seen = "", pending = "";
             SyncStart start = SyncStart.None;
-            string text = FolderFile(folder);
-            if (text != null)
+            string text, why, saved;
+            Dictionary<string, string> kv;
+            bool there = FolderFile(folder, out text);
+            if (there && text != null && SettingsFile.TryParse(text, true, out kv, out saved, out why))
             {
-                string why, saved;
-                Dictionary<string, string> kv;
-                if (SettingsFile.TryParse(text, true, out kv, out saved, out why))
+                // A question Yes and No answer, in whatever language Windows words its buttons.
+                DialogResult r = MessageBox.Show(this, Lang.F("This folder already has LoadView's settings, saved {0}. "
+                    + "Use them on this PC?\n\nIts window position and hardware choices stay as they are. If not, "
+                    + "this PC's settings take their place.", When(saved)),
+                    "LoadView", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (r == DialogResult.Cancel) return false;
+                if (r == DialogResult.Yes)
                 {
-                    // A question Yes and No answer, in whatever language Windows words its buttons.
-                    DialogResult r = MessageBox.Show(this, Lang.F("This folder already has LoadView's settings, saved {0}. "
-                        + "Use them on this PC?\n\nIts window position and hardware choices stay as they are. If not, "
-                        + "this PC's settings take their place.", When(saved)),
-                        "LoadView", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-                    if (r == DialogResult.Cancel) return false;
-                    if (r == DialogResult.Yes)
-                    {
-                        Settings m = Settings.Merge(_working, kv);
-                        m.SyncOn = true;
-                        m.SyncFolder = folder;
-                        m.SyncSeen = saved;
-                        m.SyncPending = "";
-                        m.SyncStart = SyncStart.Folder;
-                        m.SyncBase = SettingsFile.Normal(m);   // a change after this, before OK, is this PC's own
-                        // Not from inside the handler of a control the rebuild disposes.
-                        BeginInvoke(new MethodInvoker(delegate { TakeIn(m); }));
-                        return true;
-                    }
-                    pending = SyncRules.Now();
-                    start = SyncStart.Mine;
+                    Settings m = Settings.Merge(_working, kv);
+                    m.SyncOn = true;
+                    m.SyncFolder = folder;
+                    m.SyncSeen = saved;
+                    m.SyncPending = "";
+                    m.SyncStart = SyncStart.Folder;
+                    m.SyncBase = SettingsFile.Normal(m);   // a change after this, before OK, is this PC's own
+                    // Not from inside the handler of a control the rebuild disposes.
+                    BeginInvoke(new MethodInvoker(delegate { TakeIn(m); }));
+                    return true;
                 }
+                pending = SyncRules.Now();
+                start = SyncStart.Mine;
+            }
+            else if (there)
+            {
+                // There, but not to be read now (a cloud drive still bringing it, another PC writing it, a
+                // network folder away): asked all the same, and done once it can be read.
+                DialogResult q = MessageBox.Show(this, Lang.T("This folder seems to have LoadView's settings already, but "
+                    + "they cannot be read right now. Use them on this PC once they can be?\n\nIts window position and "
+                    + "hardware choices stay as they are. If not, this PC's settings take their place."),
+                    "LoadView", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (q == DialogResult.Cancel) return false;
+                start = q == DialogResult.Yes ? SyncStart.Folder : SyncStart.Mine;
+                if (start == SyncStart.Mine) pending = SyncRules.Now();
             }
             _syncPath = folder;
             _working.SyncFolder = folder;
@@ -2068,12 +2077,13 @@ namespace LoadView
             return true;
         }
 
-        // The sync file's text in that folder, or null when there is none - or it cannot be told within a few
-        // seconds (a network folder that is away): read on a worker, so the dialog - and the overlay, on the
-        // same thread - waits that long at most.
-        private static string FolderFile(string folder)
+        // Whether the folder has the sync file - and its text, or null when it cannot be read - told within a
+        // few seconds: read on a worker, so the dialog (and the overlay, on the same thread) waits that long at
+        // most. A folder that does not answer in time counts as having one that cannot be read.
+        private static bool FolderFile(string folder, out string text)
         {
-            string text = null;
+            string got = null;
+            bool there = false;
             ManualResetEvent done = new ManualResetEvent(false);
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -2081,14 +2091,15 @@ namespace LoadView
                 {
                     string path = Path.Combine(folder, SettingsFile.FileName);
                     string why;
-                    if (File.Exists(path)) text = SettingsFile.Read(path, out why);
+                    if (File.Exists(path)) { there = true; got = SettingsFile.Read(path, out why); }
                 }
                 catch (Exception) { }
                 finally { try { done.Set(); } catch (ObjectDisposedException) { } }
             });
             bool inTime = done.WaitOne(3000);
             if (inTime) done.Close();   // else the worker sets it later; left to the finalizer
-            return inTime ? text : null;
+            text = inTime ? got : null;
+            return inTime ? there : true;
         }
 
         // A stamp for people: local time, in the Windows regional format.
