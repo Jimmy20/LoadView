@@ -27,23 +27,30 @@ namespace LoadView
     // shown only when:
     //   * it is the model of Apple earbuds paired with this PC - their Device ID gives the model in the
     //     same numbers as the advertisement - Windows says they are connected now (so they are out of
-    //     the case and close to this PC), and no other connected pair is of the same model;
+    //     the case and close to this PC), and no other connected pair is of the same model (ticked on
+    //     the Batteries page or not: its messages would look the same);
     //   * it was heard at least twice in one listening window, no weaker than -80 dBm, and it is not
     //     far from the level Windows itself knows for them, where it knows one;
+    //   * it is what one pair says, as it says it: nothing is filled in from another message (two
+    //     strangers each knowing one bud do not make a pair, a stranger's case level does not go on
+    //     mine), and the case only when every message of that pair says the same;
     //   * with nothing shown yet: it is clearly the loudest of its model (8 dB ahead of any other), and
     //     the next window hears the same - someone walking past is heard once, not twice;
-    //   * with a reading shown: it agrees with it (a battery moves 10 % at a time), and agreement only
-    //     chooses between candidates about as loud as the loudest. A louder one that does not agree gives
-    //     no reading; if it stays clearly the loudest for three windows in a row, the reading shown is
-    //     taken to have been someone else's and dropped, and the choice starts again.
+    //   * with a reading shown: it agrees with it (a battery moves 10 % at a time; more upwards while
+    //     a bud charges), among candidates about as loud as the loudest, and of those that agree the
+    //     one closest to it - a stranger's pair as loud as mine and a step away must not take over and
+    //     lead the tile away; two as close: nothing. A louder one that does not agree gives no reading;
+    //     if it stays clearly the loudest for three windows in a row, the reading shown is taken to have
+    //     been someone else's and dropped, and the choice starts again.
     //   Anything else shows nothing rather than maybe a stranger's battery.
     // The address is never even read. During a window only the parsed levels of the paired model are
     // held, after it only the reading taken; nothing is logged or saved.
     //
     // What it costs: nothing at all until Apple earbuds paired with this PC are connected while their
     // tile is shown and the setting is on. Then one window of 3-15 s a minute, the first one at once,
-    // on one watcher started and stopped. Windows itself drops every advertisement that does not begin
-    // with Apple's proximity header, so LoadView hears only those. No thread or timer of its own:
+    // on one watcher started and stopped; less often while windows hear nothing, or hear the model but
+    // cannot tell whose it is. Windows itself drops every advertisement that does not begin with
+    // Apple's proximity header, so LoadView hears only those. No thread or timer of its own:
     // BatteryProvider's thread ticks it, Windows' watcher calls back on the thread pool, and the timing
     // runs on a monotonic clock, not the wall clock.
     internal sealed class AppleBattery : IDisposable
@@ -60,6 +67,9 @@ namespace LoadView
         private const long EveryMs = 60000;
         private const long ConfirmMs = 20000;         // a first reading's second window comes sooner
         private static readonly long[] QuietMs = { 60000, 120000, 300000 };   // after windows that heard nothing
+        // After windows that heard the model but could not tell whose it was (a stranger's pair as loud
+        // as mine, say): listening every minute for 15 s would change nothing, so less and less often.
+        private static readonly long[] UndecidedMs = { 120000, 240000, 480000 };
         private const long RetryMs = 300000;          // Bluetooth off, say
         private static readonly long[] BackoffMs = { 300000, 900000, 3600000, 14400000 };   // Start() failing
         // The buds are shown this long after the last window that heard them - one missed window - and
@@ -71,6 +81,9 @@ namespace LoadView
         // within 15; older than that, the last reading says nothing. A first reading waits this long
         // for the window that confirms it.
         private const long AgreeNearMs = 300000, AgreeFarMs = 900000, PendingMs = 180000;
+        // How much further a bud on charge (then or now) may have risen and still agree: AirPods charge
+        // some 10 % in a few minutes, and the windows that heard nothing in between are minutes too.
+        internal const int ChargeRise = 20;
 
         // Apple's own service on AirPods (their accessory protocol), for "Report a device" only.
         internal static readonly Guid AapService = new Guid("74EC2172-0BAD-4D01-8F77-997B2BE0722A");
@@ -210,7 +223,8 @@ namespace LoadView
                 a.CaseCharging = (flags & 0x40) != 0;
             }
             // In the ear: bit 1 for the sender, bit 3 for the other bud - turned round once more while
-            // the sender sits in the case (bit 6).
+            // the sender sits in the case (bit 6). Nothing shows it yet: read and kept tested so that the
+            // message is understood whole, should a later version show which bud is in an ear.
             bool swap = !leftSends ^ ((status & 0x40) != 0);
             a.LeftInEar = (status & (swap ? 0x08 : 0x02)) != 0;
             a.RightInEar = (status & (swap ? 0x02 : 0x08)) != 0;
@@ -222,34 +236,54 @@ namespace LoadView
 
         // ---------- choosing ----------
 
-        // Advertisements that may come from one pair: equal wherever both know a level (a bud in the
-        // case may not know the other's, and the case is known only while a bud is in it).
+        // Advertisements that come from one pair, as far as can be told: the same buds (or the one
+        // battery), known or not, as the message that began it says them. A message that knows one bud
+        // only may join a whole pair it fits, adding to how often and how loud it was heard but nothing
+        // to its levels. Nothing is filled in from another message: a stranger's message must not lend
+        // my pair a level it did not send.
         internal sealed class Candidate
         {
             public int? Left, Right, Case, Single;
             public bool LeftCharging, RightCharging, CaseCharging, SingleCharging;
             public int Heard;
             public long RssiSum;
+            private int? _case;
+            private bool _caseCharging, _caseMixed;
             public int Rssi { get { return Heard == 0 ? -127 : (int)Math.Round((double)RssiSum / Heard); } }
 
+            // The same buds as this candidate's, unknown ones included.
+            public bool Same(Advert a) { return Left == a.Left && Right == a.Right && Single == a.Single; }
+
+            // A message knowing less than this whole pair, and the same where it knows.
             public bool Fits(Advert a)
             {
-                return Same(Left, a.Left) && Same(Right, a.Right) && Same(Case, a.Case) && Same(Single, a.Single);
+                return In(Left, a.Left) && In(Right, a.Right) && In(Single, a.Single);
             }
 
-            private static bool Same(int? x, int? y) { return !x.HasValue || !y.HasValue || x.Value == y.Value; }
+            private static bool In(int? mine, int? theirs) { return !theirs.HasValue || mine == theirs; }
 
-            // The levels come from the strongest advertisement that knew them (the first added).
+            // The levels and charging come from the message that began it (the strongest); the case only
+            // when every message says the same - one that does not know it, or knows another, is no
+            // agreement (a stranger's message that fits my buds must not give my case its level).
             public void Add(Advert a)
             {
-                if (!Left.HasValue && a.Left.HasValue) { Left = a.Left; LeftCharging = a.LeftCharging; }
-                if (!Right.HasValue && a.Right.HasValue) { Right = a.Right; RightCharging = a.RightCharging; }
-                if (!Case.HasValue && a.Case.HasValue) { Case = a.Case; CaseCharging = a.CaseCharging; }
-                if (!Single.HasValue && a.Single.HasValue) { Single = a.Single; SingleCharging = a.SingleCharging; }
+                if (Heard == 0)
+                {
+                    Left = a.Left; Right = a.Right; Single = a.Single;
+                    LeftCharging = a.LeftCharging; RightCharging = a.RightCharging; SingleCharging = a.SingleCharging;
+                    _case = a.Case;
+                    _caseCharging = a.CaseCharging;
+                }
+                else if (a.Case != _case) _caseMixed = true;
+                Case = _caseMixed ? null : _case;
+                CaseCharging = !_caseMixed && _case.HasValue && _caseCharging;
                 Heard++;
                 RssiSum += a.Rssi;
             }
         }
+
+        // Both buds known, or the one battery.
+        private static bool Whole(Advert a) { return a.Single.HasValue || (a.Left.HasValue && a.Right.HasValue); }
 
         // This window's advertisements of one model, gathered into candidates, loudest first.
         internal static List<Candidate> Group(List<Advert> heard, int model)
@@ -265,15 +299,27 @@ namespace LoadView
                 int c = mine[y].Rssi.CompareTo(mine[x].Rssi);
                 return c != 0 ? c : x.CompareTo(y);
             });
-            List<Candidate> list = new List<Candidate>();
+            List<Candidate> whole = new List<Candidate>(), part = new List<Candidate>();
+            // The whole messages first: each pair as it says itself.
             foreach (int i in order)
             {
-                Candidate into = null;
-                foreach (Candidate c in list) if (c.Fits(mine[i])) { into = c; break; }
-                if (into == null) { into = new Candidate(); list.Add(into); }
+                if (!Whole(mine[i])) continue;
+                Candidate into = whole.Find(delegate(Candidate c) { return c.Same(mine[i]); });
+                if (into == null) { into = new Candidate(); whole.Add(into); }
                 into.Add(mine[i]);
             }
-            return Loudest(list);
+            // Then those that know one bud: with the loudest whole pair they fit, or among themselves as
+            // they are - two that know different buds are two candidates, not one pair.
+            foreach (int i in order)
+            {
+                if (Whole(mine[i])) continue;
+                Candidate into = whole.Find(delegate(Candidate c) { return c.Fits(mine[i]); });
+                if (into == null) into = part.Find(delegate(Candidate c) { return c.Same(mine[i]); });
+                if (into == null) { into = new Candidate(); part.Add(into); }
+                into.Add(mine[i]);
+            }
+            whole.AddRange(part);
+            return Loudest(whole);
         }
 
         private static List<Candidate> Loudest(List<Candidate> list)
@@ -323,29 +369,63 @@ namespace LoadView
                 verdict = ok.Count == 1 ? "taken" : "taken: clearly the loudest";
                 return best;
             }
+            // Of those that agree, the closest to the reading shown - not the loudest: a stranger's pair as
+            // loud as mine and one step away would otherwise become the reading, and the next window's
+            // step away from that, and so lead the tile down its own battery. Two as close: no telling.
+            Candidate pick = null;
+            int nearest = int.MaxValue;
+            bool tie = false;
             foreach (Candidate c in close)
-                if (Agrees(c, last, tolerance)) { verdict = "taken: agrees with the last reading"; return c; }
+            {
+                if (!Agrees(c, last, tolerance)) continue;
+                int d = Distance(c, last);
+                if (d < nearest) { pick = c; nearest = d; tie = false; }
+                else if (d == nearest) tie = true;
+            }
+            if (pick != null && !tie) { verdict = "taken: agrees with the last reading"; return pick; }
+            if (pick != null) { verdict = "two agree with the last reading as well"; return null; }
             verdict = "disagrees with the last reading";
             contradicted = close.Count == 1;
             return null;
         }
 
         // Within the tolerance on every bud both know, and on at least one. The case does not count: it
-        // is known only now and then. With no last reading nothing agrees.
+        // is known only now and then. A bud on charge, then or now, may also have risen by ChargeRise
+        // more. With no last reading nothing agrees.
         internal static bool Agrees(Candidate c, Candidate last, int tolerance)
         {
             if (last == null) return false;
             int known = 0;
-            if (!Near(c.Left, last.Left, tolerance, ref known) || !Near(c.Right, last.Right, tolerance, ref known)
-                || !Near(c.Single, last.Single, tolerance, ref known)) return false;
+            if (!Near(c.Left, last.Left, c.LeftCharging || last.LeftCharging, tolerance, ref known)
+                || !Near(c.Right, last.Right, c.RightCharging || last.RightCharging, tolerance, ref known)
+                || !Near(c.Single, last.Single, c.SingleCharging || last.SingleCharging, tolerance, ref known)) return false;
             return known > 0;
         }
 
-        private static bool Near(int? x, int? y, int tolerance, ref int known)
+        private static bool Near(int? now, int? was, bool charging, int tolerance, ref int known)
         {
-            if (!x.HasValue || !y.HasValue) return true;
+            if (!now.HasValue || !was.HasValue) return true;
             known++;
-            return Math.Abs(x.Value - y.Value) <= tolerance;
+            int d = now.Value - was.Value;
+            return Math.Abs(d) <= tolerance || (charging && d > 0 && d <= tolerance + ChargeRise);
+        }
+
+        // How far a candidate is from the last reading, over the buds the last reading knows: the
+        // difference where both know a level, half a step where the candidate does not know it (so that
+        // the whole pair that matches comes before one that knows a single bud).
+        internal static int Distance(Candidate c, Candidate last)
+        {
+            int d = 0;
+            d += Gap(c.Left, last.Left);
+            d += Gap(c.Right, last.Right);
+            d += Gap(c.Single, last.Single);
+            return d;
+        }
+
+        private static int Gap(int? now, int? was)
+        {
+            if (!was.HasValue) return 0;
+            return now.HasValue ? Math.Abs(now.Value - was.Value) : 5;
         }
 
         // Windows' own level for AirPods (the hands-free profile's, in tens too) is one number for both
@@ -397,11 +477,14 @@ namespace LoadView
         internal Func<long> Clock;
         private long _windowStart, _next;
         private int _quiet;                       // windows in a row that heard none of the paired models
+        private int _undecided;                   // windows in a row that heard them but took no reading
         private int _failures;                    // Start() failing in a row
         private bool _enabled, _disposed;
         private string _stopped;                  // why it will not listen again in this session
         private string _problem;                  // why the last window could not listen, for the report
-        private string _logged;                   // the last failure written to the log, not to repeat it
+        // The kinds of failure written to the log already: each once a session, not again every time it
+        // comes back (two kinds taking turns included).
+        private readonly HashSet<string> _logged = new HashSet<string>();
 
         // Milliseconds of a clock that only moves forward (not the wall clock, which can be set back).
         private long Now()
@@ -447,6 +530,7 @@ namespace LoadView
                             // Just connected (or first seen): listen at once.
                             _next = now;
                             _quiet = 0;
+                            _undecided = 0;
                         }
                         if (!connected) Forget(t);   // back in the case: the next time is another story
                         t.Connected = connected;
@@ -456,7 +540,17 @@ namespace LoadView
                     foreach (Guid g in gone) _targets.Remove(g);
                     _models.Clear();
                     foreach (Target t in _targets.Values)
-                        if (Listened(t) && !Twin(t)) _models.Add(t.Model.Id);
+                    {
+                        if (!Listened(t)) continue;
+                        if (Twin(t))
+                        {
+                            // Another pair of this model connected: whose message is whose cannot be told
+                            // from now on, so what is shown goes now, not when it ages out.
+                            Forget(t);
+                            continue;
+                        }
+                        _models.Add(t.Model.Id);
+                    }
                 }
                 if (_models.Count == 0 && _source != null)
                 {
@@ -480,11 +574,12 @@ namespace LoadView
 
         private static bool Listened(Target t) { return t.Connected && t.Shown; }
 
-        // Another listened-for target of the same model: whose advertisement is whose cannot be told.
+        // Another connected pair of the same model, its tile ticked or not: whose advertisement is whose
+        // cannot be told.
         private bool Twin(Target t)
         {
             foreach (Target o in _targets.Values)
-                if (o != t && Listened(o) && o.Model.Id == t.Model.Id) return true;
+                if (o != t && o.Connected && o.Model.Id == t.Model.Id) return true;
             return false;
         }
 
@@ -589,9 +684,8 @@ namespace LoadView
                 _failures++;
             }
             else _next = now + RetryMs;
-            if (problem != _logged)
+            if (_logged.Add(problem))
             {
-                _logged = problem;
                 Log.Write("airpods: cannot listen (" + problem + ")" + (never ? ", not again in this session" : ""));
             }
         }
@@ -638,7 +732,7 @@ namespace LoadView
         // The end of a window: a reading for each target listened for, or the old one left to age.
         private bool Decide(long now, long open)
         {
-            bool changed = false, any = false, pending = false;
+            bool changed = false, any = false, pending = false, decided = false;
             foreach (Target t in _targets.Values)
             {
                 if (!Listened(t)) continue;
@@ -681,10 +775,12 @@ namespace LoadView
                         pick = null;
                         pending = true;
                     }
+                    decided = true;
                 }
                 else if (last == null) t.Pending = null;
                 if (pick != null)
                 {
+                    decided = true;
                     t.Last = pick;
                     t.LastMs = now;
                     t.Contradicted = 0;
@@ -707,7 +803,13 @@ namespace LoadView
             _heardOtherLast = _heardOther;
             _heard.Clear();
             _quiet = any ? 0 : _quiet + 1;
-            _next = now + (pending ? ConfirmMs : any ? EveryMs : QuietMs[Math.Min(_quiet, QuietMs.Length) - 1]);
+            _undecided = !any ? _undecided : decided ? 0 : _undecided + 1;
+            long gap;
+            if (pending) gap = ConfirmMs;
+            else if (!any) gap = QuietMs[Math.Min(_quiet, QuietMs.Length) - 1];
+            else if (decided) gap = EveryMs;
+            else gap = UndecidedMs[Math.Min(_undecided, UndecidedMs.Length) - 1];
+            _next = now + gap;
             return changed;
         }
 
@@ -780,6 +882,7 @@ namespace LoadView
                 if (t.Model.Unverified) lines.Add("model " + t.Model.Id.ToString("X4") + " is known from few sources: read without the case");
                 if (!t.Connected) lines.Add("listening: only while it is connected");
                 else if (!t.Shown) lines.Add("listening: not while its tile is unticked");
+                else if (Twin(t)) lines.Add("listening: not while another pair of this model is connected");
                 if (_problem != null) lines.Add("last attempt to listen failed: " + _problem);
                 if (t.Verdict == null) { lines.Add("no window yet"); return lines; }
                 long ago = Math.Max(0, (Now() - t.WindowMs) / 1000);

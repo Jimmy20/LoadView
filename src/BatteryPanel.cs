@@ -94,8 +94,10 @@ namespace LoadView
                     int before = _rowCounts.Count == lines.Length ? _rowCounts[i] : 0;
                     if (r.Count < before)
                     {
+                        // Kept at as many rows as before while an em less would still need them; should an
+                        // em less need even more rows, the fewer that fit are taken (no growing here).
                         List<string> spare = Pack(lines[i], room - em);
-                        if (spare.Count >= before) r = spare;
+                        if (spare.Count == before) r = spare;
                     }
                 }
                 counts.Add(r.Count);
