@@ -223,6 +223,7 @@ namespace LoadView
             _batteries = new BatteryProvider();
             DeviceReport.Earbuds = _batteries.Earbuds;
             DeviceReport.Vendors = _batteries.Vendors;
+            DeviceReport.AirPods = _batteries.AirPods;
 
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
@@ -1044,7 +1045,8 @@ namespace LoadView
             _micWatch.SetIgnored(_settings.MicIgnoreAlways, _settings.MicIgnore);
             _micWatch.SetWanted(WantMic(), WantCam());
             _micSig = null;   // worded again, in the language now set
-            _batteries.SetWanted(WantBatteries(), _settings.BatteryLogitech, _settings.BatteryVendors);
+            _batteries.SetWanted(WantBatteries(), _settings.BatteryLogitech, _settings.BatteryVendors, _settings.BatteryApple);
+            _batteries.SetChosen(_settings.BatteryTiles);
             _batteries.SetSystemWanted(WantSystemBattery());
             bool power = WantPower();
             _sampler.Want(WantClock(), WantLimit(), power && _settings.PowerCpu, power && _settings.PowerGpu);
@@ -2317,6 +2319,10 @@ namespace LoadView
 
         private void RefreshBatteries()
         {
+            // AirPods are listened for only while their tile can be seen: the overlay up with BATTERIES
+            // in it, or the meter showing batteries (Show / Hide does not go through the settings).
+            _batteries.SetAirPodsSeen((Visible && _settings.GetShow(Settings.SecBattery))
+                || (_settings.MeterOn && _settings.MeterItems.Contains(TaskbarMeter.Battery)));
             bool shown = WantBatteries();
             if (!shown && !Notifier.WantsSystemBattery(_settings))
             {
@@ -2341,15 +2347,15 @@ namespace LoadView
             lines.RemoveAll(delegate(string l) { return string.IsNullOrEmpty(l); });
             string detail = string.Join("\n", lines.ToArray());
 
-            // What changes the section's size: which tiles, how wide their text, whether there is a
-            // detail line. The values themselves only need a repaint.
+            // What changes the section's size: which tiles, how wide their text, how many rows the
+            // lines under them take (a long one breaks in two). The values themselves only need a repaint.
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
             for (int i = 0; i < show.Length; i++)
                 sb.Append(show[i].Id).Append('|').Append(show[i].Approx).Append(show[i].Percent >= 100)
                   .Append(show[i].Percent >= 10).Append(show[i].State == ChargeState.Charging).Append(';');
-            sb.Append(lines.Count);
             _battery.Items = show;
             _battery.Detail = detail;
+            sb.Append(_battery.DetailRows(_battery.Width).Count);
             _battery.Invalidate();
             string sig = sb.ToString();
             if (sig != _batterySig && _settings.GetShow(Settings.SecBattery))

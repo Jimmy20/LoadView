@@ -122,7 +122,8 @@ them — **OK** keeps them, **Cancel** reverts. Categories:
   tiles or tiles that **fill the row**.
 - **Fans** — which fan tiles, and the separate switch for chipset + fan sensors.
 - **Batteries** — which batteries in which order, the charge they turn red at, whether to ask
-  Logitech devices and the other makers' (experimental), and *Report a device* (see [Batteries](#batteries)).
+  Logitech devices and the other makers' (experimental), whether to listen for AirPods and Beats
+  (experimental), and *Report a device* (see [Batteries](#batteries)).
 - **Notifications** — one switch for all of them, a **test** notification, and every rule with its
   number (see [Notifications](#notifications)).
 - **New version** (only when there is one) — what changed, **Update now** and the download page (see
@@ -161,6 +162,7 @@ About shows the version and changelog.
 - *Accurate CPU temperature*, *Read chipset + fan sensors* and *Wake it to read it* (set up per PC, with Windows'
   consent — a file never switches them on);
 - *Ask Logitech devices* and *Ask these devices* (battery requests to devices);
+- *AirPods and Beats* (it has this PC's Bluetooth listen for their broadcasts);
 - *Rest of the PC (W)* on the Power page;
 - the data plan under *Data usage*: *Period starts on day*, *Data limit* and *Count* (a desktop on a home line
   and a laptop on a phone's hotspot are on different plans; what the **DATA** section shows travels);
@@ -461,6 +463,12 @@ only a rough level. The section hides itself when there is no battery to show. E
     Maxwell, Sony PULSE Explore and others;
   - **earbuds read directly** over Bluetooth — Sony, Samsung Galaxy Buds and Nothing — with **each bud and
     the case** on a line under the tiles;
+  - **AirPods and Beats** (a switch of their own, *AirPods and Beats*, off by default): Windows shows nothing
+    of their battery, but they announce each bud's and the case's level to iPhones nearby in a Bluetooth
+    broadcast. LoadView listens for it passively — nothing is sent, nothing connects — a few seconds a minute,
+    only while AirPods paired with this PC are connected and their tile is shown, and shows the levels in steps
+    of 10 % (`~`). It leaves out other people's earbuds as well as it can; with several pairs of the same model
+    nearby it may show nothing;
   - an **Android phone** through Phone Link (the card it writes for the Start menu; nothing is asked).
 
   LoadView asks only devices it recognises by their IDs, only what their makers' own apps ask to show the

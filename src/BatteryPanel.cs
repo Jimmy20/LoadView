@@ -67,9 +67,72 @@ namespace LoadView
         private int TileH() { return (int)(TilePx * S); }
         private int HeaderH() { return ShowHeader ? LineH(HeaderFont()) + (int)(2 * S) : 0; }
         private string[] DetailLines() { return string.IsNullOrEmpty(Detail) ? new string[0] : Detail.Split('\n'); }
-        private int DetailH()
+
+        // The lines under the tiles as drawn in a panel this wide: one wider than the panel is broken at
+        // its " · " ("AirPods Pro: L ~70 % · R ~70 % · case ~60 % (12 min ago)" does not fit 250 px). Not
+        // in a band, which takes the width its lines need, within reason, and ends a longer one in "...";
+        // width 0 = not broken either.
+        // A line takes more rows at once, but goes back to fewer only when they fit with an em to spare:
+        // a number that gains a digit and loses it again (9.6 W, 10.4 W, 9.6 W) would otherwise make the
+        // whole overlay jump up and down. Worked out once per text and width, so that the height the
+        // layout asked for and the rows drawn always agree.
+        internal List<string> DetailRows(int width)
         {
-            int n = DetailLines().Length;
+            string key = (BandRows > 0 ? "band " : "") + width + "|" + LabelSize + "|" + DeviceDpi + "|" + Font.Name + "|" + Detail;
+            if (key == _rowsKey) return _rows;
+            string[] lines = DetailLines();
+            List<string> rows = new List<string>();
+            List<int> counts = new List<int>();
+            int room = width - 2 * TilePad(), em = Measure("M");
+            for (int i = 0; i < lines.Length; i++)
+            {
+                List<string> r;
+                if (BandRows > 0 || width <= 0) { r = new List<string>(); r.Add(lines[i]); }
+                else
+                {
+                    r = Pack(lines[i], room);
+                    int before = _rowCounts.Count == lines.Length ? _rowCounts[i] : 0;
+                    if (r.Count < before)
+                    {
+                        List<string> spare = Pack(lines[i], room - em);
+                        if (spare.Count >= before) r = spare;
+                    }
+                }
+                counts.Add(r.Count);
+                rows.AddRange(r);
+            }
+            _rowsKey = key;
+            _rows = rows;
+            _rowCounts = counts;
+            return rows;
+        }
+
+        private string _rowsKey;
+        private List<string> _rows = new List<string>();
+        private List<int> _rowCounts = new List<int>();
+
+        // One line in as few rows as fit, broken only at its " · ".
+        private List<string> Pack(string line, int room)
+        {
+            List<string> rows = new List<string>();
+            if (Measure(line) <= room) { rows.Add(line); return rows; }
+            string[] parts = line.Split(new string[] { " · " }, StringSplitOptions.None);
+            string row = parts[0];
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string longer = row + " · " + parts[i];
+                if (Measure(longer) <= room) row = longer;
+                else { rows.Add(row); row = parts[i]; }
+            }
+            rows.Add(row);
+            return rows;
+        }
+
+        private int Measure(string s) { return TextRenderer.MeasureText(s, LabelFont(), Size.Empty, TextFormatFlags.NoPadding).Width; }
+
+        private int DetailH(int width)
+        {
+            int n = DetailRows(width).Count;
             return n == 0 ? 0 : n * LineH(LabelFont()) + Gap();
         }
 
@@ -100,7 +163,7 @@ namespace LoadView
             if (n == 0) return 0;
             int rows;
             Place(width, out rows);
-            return TilePad() + HeaderH() + rows * TileH() + (rows - 1) * Gap() + DetailH();
+            return TilePad() + HeaderH() + rows * TileH() + (rows - 1) * Gap() + DetailH(width);
         }
 
         // The width this section needs in a band of the given height (and switches it to band mode).
@@ -108,7 +171,7 @@ namespace LoadView
         {
             int n = Items == null ? 0 : Items.Length;
             if (n == 0) { BandRows = 0; return 0; }
-            int room = height - TilePad() - HeaderH() - DetailH();
+            int room = height - TilePad() - HeaderH() - DetailH(0);
             BandRows = Math.Max(1, Math.Min(n, (room + Gap()) / (TileH() + Gap())));
             int rows;
             Rectangle[] r = Place(0, out rows);
@@ -216,7 +279,7 @@ namespace LoadView
             }
 
             int ly = bottom + Gap(), lh = LineH(LabelFont());
-            foreach (string line in DetailLines())
+            foreach (string line in DetailRows(Width))
             {
                 Rectangle dr = new Rectangle(TilePad(), ly, Width - 2 * TilePad(), lh);
                 TextRenderer.DrawText(g, line, LabelFont(), dr, DimColor,

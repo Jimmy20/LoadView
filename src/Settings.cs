@@ -138,6 +138,10 @@ namespace LoadView
         public bool BatteryLogitech = true;
         // The other makers' own protocols (Razer, SteelSeries, ...): experimental, see VendorBattery.
         public bool BatteryVendors = true;
+        // AirPods and Beats, from the broadcast they send for iPhones (see AppleBattery). Off for now: it
+        // is experimental, not yet tried on real AirPods, and it has the PC listen for Bluetooth
+        // advertisements, which is for the user to choose.
+        public bool BatteryApple = false;
 
         // Sections folded to a single row (see Fold), by section key: graphs and process lists.
         public List<string> Collapsed = new List<string>();
@@ -673,6 +677,7 @@ namespace LoadView
             s.BatteryLowPct = GetInt(kv, "batterylow", s.BatteryLowPct);
             s.BatteryLogitech = GetBool(kv, "batterylogitech", s.BatteryLogitech);
             s.BatteryVendors = GetBool(kv, "batteryvendors", s.BatteryVendors);
+            s.BatteryApple = GetBool(kv, "batteryapple", s.BatteryApple);
             s.TileHeight = GetInt(kv, "tileheight", s.TileHeight);
             s.TileColumns = GetInt(kv, "tilecolumns", s.TileColumns);
             s.TileLabelSize = GetFloat(kv, "tilelabelsize", s.TileLabelSize);
@@ -1033,6 +1038,7 @@ namespace LoadView
             l.Add("batterylow=" + BatteryLowPct.ToString(CultureInfo.InvariantCulture));
             l.Add("batterylogitech=" + B(BatteryLogitech));
             l.Add("batteryvendors=" + B(BatteryVendors));
+            l.Add("batteryapple=" + B(BatteryApple));
             l.Add("tileheight=" + TileHeight.ToString(CultureInfo.InvariantCulture));
             l.Add("tilecolumns=" + TileColumns.ToString(CultureInfo.InvariantCulture));
             l.Add("tilelabelsize=" + F(TileLabelSize));
@@ -1183,6 +1189,8 @@ namespace LoadView
         //    temperature driver and the chipset sensors are set up per PC, with Windows' consent, and must
         //    never be switched on by a file; reading a sleeping graphics card, talking to the makers' devices
         //    and the rest-of-the-PC estimate are about this PC's parts; a particular display is its screen;
+        //  - listening for AirPods' broadcasts, which has this PC's Bluetooth radio listen - like asking the
+        //    devices, for each PC to choose, never started by another PC's file;
         //  - the internet connections asked about on this PC's first start (NetworkPrompt): the public IP,
         //    its country and flag, the update check - an answer given on one PC is no answer for another
         //    (a work PC, say), and a shared folder must not be a way round it. Likewise whether this PC
@@ -1198,7 +1206,7 @@ namespace LoadView
         internal static readonly string[] PerPcKeys =
         {
             "meterdisplay", "temptiles", "fantiles", "batterytiles", "widesensors", "accuratecputempdriver",
-            "readsleepinggpu", "batterylogitech", "batteryvendors", "powerrestw",
+            "readsleepinggpu", "batterylogitech", "batteryvendors", "batteryapple", "powerrestw",
             "externalip", "showwancountry", "showwanflag", "checkupdates", "dockeverywhere", "dockall",
             "show_" + SecConn,
             "datastartday", "datacapgb", "datameteredonly",

@@ -34,6 +34,7 @@ namespace LoadView
             d["Accurate CPU temperature"] = "Přesná teplota CPU";
             d["Add a shortcut to your Startup folder."] = "Přidá zástupce do složky Po spuštění.";
             d["Advanced"] = "Pokročilé";
+            d["AirPods and Beats"] = "AirPods a Beats";
             d["All connections"] = "Všechna připojení";
             d["All connections."] = "Všechna připojení.";
             d["All files"] = "Všechny soubory";
@@ -199,6 +200,8 @@ namespace LoadView
             d["Every display"] = "Všechny monitory";
             d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Názvy exe oddělené čárkami, jak je ukazuje Správce úloh na kartě Podrobnosti: discord, obs64.";
             d["Exit"] = "Ukončit";
+            d["Experimental. Apple's earbuds tell their battery only to iPhones nearby, in a Bluetooth broadcast. LoadView listens for it passively - nothing is sent, nothing connects - a few seconds a minute, only while yours are connected to this PC and their tile is shown."] = "Experimentální. Sluchátka od Applu sdělují stav baterie jen iPhonům v okolí, a to vysíláním přes Bluetooth. LoadView ho pasivně poslouchá – nic neodesílá a k ničemu se nepřipojuje – pár sekund za minutu, a jen když jsou ta vaše připojená k tomuto počítači a jejich dlaždice se zobrazuje.";
+            d["Experimental. Each bud and the case in steps of 10 %, from what AirPods and Beats broadcast for iPhones, listened for passively a few seconds a minute while yours are connected. LoadView tries to leave out other people's earbuds; with several pairs of the same model nearby it may show nothing."] = "Experimentální. Každé sluchátko zvlášť i pouzdro, po 10 %, z toho, co AirPods a Beats vysílají pro iPhony – pasivně poslouchané pár sekund za minutu, když jsou ta vaše připojená. LoadView se snaží cizí sluchátka vynechat; s více páry stejného modelu poblíž nemusí ukázat nic.";
             d["Export settings..."] = "Exportovat nastavení...";
             d["failure predicted"] = "hrozí porucha";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Otáčky ventilátorů jsou na řídicím čipu základní desky, takže potřebují ovladač senzorů a přepínač níže. Mnoho notebooků je nevystavuje ani tak; sekce zůstane skrytá, když není co zobrazit.";
@@ -490,7 +493,7 @@ namespace LoadView
             d["Readings that fit beside the taskbar buttons: {0} of {1}."] = "Hodnoty, které se vejdou vedle tlačítek hlavního panelu: {0} z {1}.";
             d["Reads the graphics card every few seconds even while it is switched off. That switches it back on and keeps it on, which drains a laptop's battery several times faster. Off = leave it asleep."] = "Zjišťuje teplotu grafické karty každých pár sekund, i když je vypnutá. Tím ji znovu zapne a drží ji zapnutou, takže se baterie notebooku vybíjí několikrát rychleji. Vypnuto = nechat ji spát.";
             d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt, and one again after each LoadView update) and works even with Windows Memory Integrity on. Otherwise it starts silently. Off = no driver."] = "Čte skutečnou teplotu jader CPU. Při prvním zapnutí nainstaluje bezplatný podepsaný ovladač PawnIO (jeden dotaz na správce a pak znovu po každé aktualizaci LoadView) a funguje i se zapnutou integritou paměti Windows. Jinak se spouští potichu. Vypnuto = bez ovladače.";
-            d["Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and Nothing earbuds (each bud and the case), and an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public descriptions and has tried few on real hardware, so a reading may be missing or wrong."] = "Přijímače a kabely Razer, SteelSeries, Corsair, HyperX, ASUS ROG a desítek menších výrobců, ovladače PlayStation, Switch, 8BitDo a GameSir, sluchátka Sony, Samsung Galaxy Buds a Nothing (každé zvlášť i pouzdro) a telefon s Androidem přes Propojení s telefonem. Každé mluví po svém; LoadView je zná z veřejných popisů a na skutečném hardwaru vyzkoušel jen málo z nich, takže údaj může chybět nebo být špatně.";
+            d["Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and Nothing earbuds (each bud and the case), Apple's AirPods and Beats (their own switch below), and an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public descriptions and has tried few on real hardware, so a reading may be missing or wrong."] = "Přijímače a kabely Razer, SteelSeries, Corsair, HyperX, ASUS ROG a desítek menších výrobců, ovladače PlayStation, Switch, 8BitDo a GameSir, sluchátka Sony, Samsung Galaxy Buds a Nothing (každé zvlášť i pouzdro), AirPods a Beats od Applu (mají vlastní přepínač níže) a telefon s Androidem přes Propojení s telefonem. Každé mluví po svém; LoadView je zná z veřejných popisů a na skutečném hardwaru vyzkoušel jen málo z nich, takže údaj může chybět nebo být špatně.";
             d["Record history"] = "Zaznamenávat historii";
             d["recorded {0} of {1}"] = "zaznamenáno {0} z {1}";
             d["red alert"] = "výstraha";
@@ -819,6 +822,7 @@ namespace LoadView
             d["{0} is using the microphone."] = "{0} používá mikrofon.";
             d["{0} left"] = "zbývá {0}";
             d["{0} min"] = "{0} min";
+            d["{0} min ago"] = "před {0} min";
             d["{0} min {1} s"] = "{0} min {1} s";
             d["{0} of its rated endurance used"] = "spotřebováno {0} jmenovité životnosti";
             d["{0} of your {1} data limit used ({2})."] = "Spotřebováno {0} z datového limitu {1} ({2}).";

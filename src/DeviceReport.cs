@@ -14,8 +14,9 @@ namespace LoadView
     // Enough to add a device: vendor and product IDs, its HID collections and their report sizes, the
     // product name its firmware reports, the Bluetooth services and class it announces, and what
     // LoadView made of it (including the last direct earbud session, bytes of the battery replies
-    // only). Left out on purpose: Bluetooth addresses, serial numbers, device paths and instance IDs,
-    // container IDs - and every other device on the PC, unless the user picks "not in the list".
+    // only, and for AirPods how the last listening went - counts and a verdict). Left out on purpose:
+    // Bluetooth addresses, serial numbers, device paths and instance IDs, container IDs - and every
+    // other device on the PC, unless the user picks "not in the list".
     // Names are masked where they usually carry something personal ("Jana's ...", a per-unit suffix
     // such as "(A1B2)", anything shaped like an address or a serial number).
     internal static class DeviceReport
@@ -26,6 +27,8 @@ namespace LoadView
         internal static EarbudBattery Earbuds;
         // And for what the other makers' receivers answered.
         internal static VendorBattery Vendors;
+        // And how listening for AirPods went.
+        internal static AppleBattery AirPods;
 
         internal sealed class Target
         {
@@ -180,13 +183,25 @@ namespace LoadView
             svcs.Sort(StringComparer.Ordinal);
             sb.Append("  services: ").Append(svcs.Count == 0 ? "-" : string.Join(", ", svcs.ToArray())).Append("\r\n");
             EarbudBattery.Maker m = EarbudBattery.MakerOf(d);
-            sb.Append("  direct reading: ").Append(m == EarbudBattery.Maker.None ? "none for this device" : m.ToString()).Append("\r\n");
+            AppleBattery.Model apple = AppleBattery.ModelOf(d);
+            sb.Append("  direct reading: ").Append(DirectReading(d, m, apple)).Append("\r\n");
             EarbudBattery.Result r = Earbuds != null ? Earbuds.LastSession(d.Container) : null;
             if (r != null)
             {
                 sb.Append("  last session: ").Append(r.Ok ? "ok" : r.Unsupported ? "not supported" : "failed").Append("\r\n");
                 foreach (string line in r.Log) sb.Append("    ").Append(line).Append("\r\n");
             }
+            if (apple != null && AirPods != null)
+                foreach (string line in AirPods.ReportLines(d.Container)) sb.Append("    ").Append(line).Append("\r\n");
+        }
+
+        internal static string DirectReading(BluetoothBattery.BtDevice d, EarbudBattery.Maker m, AppleBattery.Model apple)
+        {
+            if (m != EarbudBattery.Maker.None) return m.ToString();
+            if (apple != null)
+                return "Apple's broadcast (" + apple.Name + ", model " + apple.Id.ToString("X4") + (apple.Unverified ? ", unverified" : "") + ")";
+            if (d.DidVendor == AppleBattery.Apple) return "Apple, model " + d.DidProduct.ToString("X4") + " not known to LoadView";
+            return "none for this device";
         }
 
         // Standard 16-bit services by their short number and name; makers' own by their UUID, which
@@ -215,6 +230,7 @@ namespace LoadView
             if (g == EarbudBattery.SonyV2) return s + " (Sony v2)";
             if (g == EarbudBattery.GalaxyNew || g == EarbudBattery.GalaxyLegacy) return s + " (Samsung)";
             if (g == EarbudBattery.NothingLink) return s + " (Nothing)";
+            if (g == AppleBattery.AapService) return s + " (Apple)";
             return s;
         }
 

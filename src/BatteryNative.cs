@@ -143,6 +143,11 @@ namespace LoadView
         // The level Windows shows in Settings -> Bluetooth & devices (a byte, 0..100).
         internal static readonly DEVPROPKEY BluetoothBattery = new DEVPROPKEY("104ea319-6ee2-4701-bd47-8ddbf425bbe5", 2);
         internal static readonly DEVPROPKEY BluetoothClassOfDevice = new DEVPROPKEY("2bd67d8b-8beb-48d5-87e0-6cda3428040a", 10);
+        // The device's Device ID record on its own node: who numbers the vendor (1 = Bluetooth SIG), the
+        // vendor and the product.
+        internal static readonly DEVPROPKEY BluetoothVidSource = new DEVPROPKEY("2bd67d8b-8beb-48d5-87e0-6cda3428040a", 6);
+        internal static readonly DEVPROPKEY BluetoothVid = new DEVPROPKEY("2bd67d8b-8beb-48d5-87e0-6cda3428040a", 7);
+        internal static readonly DEVPROPKEY BluetoothPid = new DEVPROPKEY("2bd67d8b-8beb-48d5-87e0-6cda3428040a", 8);
     }
 
     // The computer's own battery (or batteries - some laptops have two, and a UPS on USB shows up
@@ -338,6 +343,45 @@ namespace LoadView
             // The services Windows found on it: one child node per service record, named after its UUID.
             public readonly HashSet<Guid> Services = new HashSet<Guid>();
             public int DidVendor = -1, DidProduct = -1;   // Device ID record (_VID&0001vvvv_PID&pppp)
+            // Where the Device ID came from, the surer the higher: 1 a hands-free bypass service's ID,
+            // 2 another service's ID, 3 the device's own properties.
+            public int DidRank;
+        }
+
+        // A Device ID found somewhere: kept if it comes from a surer place than the one already there.
+        internal static void OfferDid(BtDevice g, int vendor, int product, int rank)
+        {
+            if (rank <= g.DidRank) return;
+            g.DidVendor = vendor;
+            g.DidProduct = product;
+            g.DidRank = rank;
+        }
+
+        // BTHENUM\{service}_VID&0001vvvv_PID&pppp\... (Bluetooth SIG numbering only). The hands-free
+        // service may be listed as _HCIBYPASS_VID&... when its audio bypasses the host; that one counts
+        // for less, in case a driver puts the adapter's own numbers there.
+        internal static bool ParseDid(string instanceId, out int vendor, out int product, out bool bypass)
+        {
+            vendor = product = -1;
+            bypass = false;
+            Match did = Regex.Match(instanceId ?? "", @"(_HCIBYPASS)?_VID&0001([0-9A-F]{4})_PID&([0-9A-F]{4})", RegexOptions.IgnoreCase);
+            if (!did.Success) return false;
+            bypass = did.Groups[1].Success;
+            vendor = Convert.ToInt32(did.Groups[2].Value, 16);
+            product = Convert.ToInt32(did.Groups[3].Value, 16);
+            return true;
+        }
+
+        // The device's own Device ID properties: a byte for the source, 16 bits each for vendor and
+        // product. Only the Bluetooth SIG's numbering (source 1), as in the services' IDs.
+        internal static bool DidFromProps(byte[] source, byte[] vid, byte[] pid, out int vendor, out int product)
+        {
+            vendor = product = -1;
+            if (source == null || source.Length < 1 || source[0] != 1 || vid == null || vid.Length < 2 || pid == null || pid.Length < 2)
+                return false;
+            vendor = BitConverter.ToUInt16(vid, 0);
+            product = BitConverter.ToUInt16(pid, 0);
+            return true;
         }
 
         public static List<BatteryReading> Read() { return Read(null); }
@@ -352,6 +396,12 @@ namespace LoadView
 
         internal static List<BatteryReading> ToReadings(List<BtDevice> devices, EarbudBattery earbuds)
         {
+            return ToReadings(devices, earbuds, null);
+        }
+
+        // AirPods and Beats heard by AppleBattery: each bud and the case, in steps of 10 %.
+        internal static List<BatteryReading> ToReadings(List<BtDevice> devices, EarbudBattery earbuds, AppleBattery apple)
+        {
             List<BatteryReading> list = new List<BatteryReading>();
             foreach (BtDevice g in devices)
             {
@@ -359,6 +409,13 @@ namespace LoadView
                 if (!g.Root || string.IsNullOrEmpty(g.Name)) continue;
                 if (g.ConnectedKnown && !g.Connected) continue;
                 EarbudBattery.Result e = earbuds != null ? earbuds.Get(g.Container) : null;
+                int caseAge = 0;
+                bool heard = false;
+                if (e == null && apple != null)
+                {
+                    e = apple.Get(g.Container, out caseAge);
+                    heard = e != null;
+                }
                 if (g.Battery < 0 && e == null) continue;
                 BatteryReading r = new BatteryReading();
                 r.Id = "bt:" + g.Container.ToString("D");
@@ -368,6 +425,11 @@ namespace LoadView
                 r.State = ChargeState.Unknown;
                 r.Source = "Bluetooth";
                 if (e != null) Apply(e, ref r);
+                if (heard)
+                {
+                    r.Approx = true;           // tens of per cent
+                    r.CaseAgeMin = caseAge;
+                }
                 list.Add(r);
             }
             return list;
@@ -440,6 +502,10 @@ namespace LoadView
                         if (conn != null && conn.Length >= 1) { g.ConnectedKnown = true; g.Connected = conn[0] != 0; }
                         byte[] cod = DevEnum.Prop(set, ref d, DevEnum.BluetoothClassOfDevice);
                         if (cod != null && cod.Length >= 4) g.Cod = BitConverter.ToUInt32(cod, 0);
+                        int vid, pid;
+                        if (DidFromProps(DevEnum.Prop(set, ref d, DevEnum.BluetoothVidSource), DevEnum.Prop(set, ref d, DevEnum.BluetoothVid),
+                                DevEnum.Prop(set, ref d, DevEnum.BluetoothPid), out vid, out pid))
+                            OfferDid(g, vid, pid, 3);
                     }
                     else if (up.StartsWith(@"BTHENUM\{", StringComparison.Ordinal))
                     {
@@ -447,12 +513,9 @@ namespace LoadView
                         int close = up.IndexOf('}');
                         Guid svc;
                         if (close > 9 && Guid.TryParse(up.Substring(8, close - 7), out svc)) g.Services.Add(svc);
-                        Match did = Regex.Match(up, @"_VID&0001([0-9A-F]{4})_PID&([0-9A-F]{4})");
-                        if (did.Success && g.DidVendor < 0)
-                        {
-                            g.DidVendor = Convert.ToInt32(did.Groups[1].Value, 16);
-                            g.DidProduct = Convert.ToInt32(did.Groups[2].Value, 16);
-                        }
+                        int vid, pid;
+                        bool bypass;
+                        if (ParseDid(up, out vid, out pid, out bypass)) OfferDid(g, vid, pid, bypass ? 1 : 2);
                     }
                     byte[] b = DevEnum.Prop(set, ref d, DevEnum.BluetoothBattery);
                     if (b != null && b.Length >= 1 && b[0] <= 100) g.Battery = b[0];

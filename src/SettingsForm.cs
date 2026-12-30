@@ -51,7 +51,7 @@ namespace LoadView
             _tileH, _tileCols, _tileLabel, _tileValue;
         private CheckedListBox _tiles, _fans, _batteryList;
         private NumericUpDown _batteryLow;
-        private CheckBox _batteryLogi, _batteryVendors;
+        private CheckBox _batteryLogi, _batteryVendors, _batteryApple;
         private readonly Func<BatteryReading[]> _batteryReadings;
         private Label _fansEmptyHint, _fansNeedDriver;
         // Rows that take room only while they say something (see Reflow), and where everything on
@@ -1708,13 +1708,24 @@ namespace LoadView
             GroupHeader("Other makers (experimental)");
             Hint("Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller "
                 + "makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and "
-                + "Nothing earbuds (each bud and the case), and an Android phone through Phone Link. Each speaks "
-                + "its own way; LoadView knows them from public descriptions and has tried few on real hardware, "
-                + "so a reading may be missing or wrong.", 6);
+                + "Nothing earbuds (each bud and the case), Apple's AirPods and Beats (their own switch below), and "
+                + "an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public "
+                + "descriptions and has tried few on real hardware, so a reading may be missing or wrong.", 6);
             _batteryVendors = AddCheck("Ask these devices", _working.BatteryVendors,
                 "Asks only devices LoadView recognises by their IDs, and only what their makers' apps ask to "
                 + "show the battery - never anything that changes a setting or a mode. At most every two minutes "
                 + "(earbuds every five). Turn it off if it gets in the way of a maker's own app.");
+            // Apple's earbuds are not asked anything: they announce their battery to iPhones nearby, and
+            // LoadView only listens - which is worth saying before anyone wonders. Off by default while it
+            // has not been tried on real AirPods.
+            _batteryApple = AddCheck("AirPods and Beats", _working.BatteryApple,
+                "Experimental. Apple's earbuds tell their battery only to iPhones nearby, in a Bluetooth broadcast. "
+                + "LoadView listens for it passively - nothing is sent, nothing connects - a few seconds a minute, "
+                + "only while yours are connected to this PC and their tile is shown.");
+            Hint("Experimental. Each bud and the case in steps of 10 %, from what AirPods and Beats broadcast for "
+                + "iPhones, listened for passively a few seconds a minute while yours are connected. LoadView tries "
+                + "to leave out other people's earbuds; with several pairs of the same model nearby it may show "
+                + "nothing.", 3);
             Hint("Missing or wrong? Report a device shows what LoadView sees of it, for you to check and "
                 + "send to the author by e-mail. Thank you!", 2);
             Button report = new Button();
@@ -2765,6 +2776,7 @@ namespace LoadView
             _working.BatteryLowPct = (int)_batteryLow.Value;
             _working.BatteryLogitech = _batteryLogi.Checked;
             _working.BatteryVendors = _batteryVendors.Checked;
+            _working.BatteryApple = _batteryApple.Checked;
             _working.WideSensors = _wideSensors.Checked;
             _working.TileHeight = (int)_tileH.Value;
             _working.TileColumns = (int)_tileCols.Value;

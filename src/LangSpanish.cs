@@ -34,6 +34,7 @@ namespace LoadView
             d["Accurate CPU temperature"] = "Temperatura de CPU precisa";
             d["Add a shortcut to your Startup folder."] = "Añade un acceso directo a la carpeta Inicio.";
             d["Advanced"] = "Avanzado";
+            d["AirPods and Beats"] = "AirPods y Beats";
             d["All connections"] = "Todas las conexiones";
             d["All connections."] = "Todas las conexiones.";
             d["All files"] = "Todos los archivos";
@@ -199,6 +200,8 @@ namespace LoadView
             d["Every display"] = "Todos los monitores";
             d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Nombres de exe separados por comas, como los muestra la pestaña Detalles del Administrador de tareas: discord, obs64.";
             d["Exit"] = "Salir";
+            d["Experimental. Apple's earbuds tell their battery only to iPhones nearby, in a Bluetooth broadcast. LoadView listens for it passively - nothing is sent, nothing connects - a few seconds a minute, only while yours are connected to this PC and their tile is shown."] = "Experimental. Los auriculares de Apple solo comunican su batería a los iPhone cercanos, en una emisión Bluetooth. LoadView la escucha de forma pasiva (no envía nada ni se conecta a nada) unos segundos por minuto, solo mientras los tuyos están conectados a este PC y se muestra su mosaico.";
+            d["Experimental. Each bud and the case in steps of 10 %, from what AirPods and Beats broadcast for iPhones, listened for passively a few seconds a minute while yours are connected. LoadView tries to leave out other people's earbuds; with several pairs of the same model nearby it may show nothing."] = "Experimental. Cada auricular y el estuche, en pasos del 10 %, a partir de lo que AirPods y Beats emiten para los iPhone, escuchado de forma pasiva unos segundos por minuto mientras los tuyos están conectados. LoadView intenta descartar los auriculares de otras personas; con varios pares del mismo modelo cerca puede no mostrar nada.";
             d["Export settings..."] = "Exportar configuración...";
             d["failure predicted"] = "fallo previsto";
             d["Fan speeds live on the motherboard's controller chip, so they need the sensor driver plus the switch below. Many laptops expose none even then; the section stays hidden when there is nothing to show."] = "Las velocidades de los ventiladores están en el chip controlador de la placa base, así que necesitan el controlador de sensores y el interruptor de abajo. Muchos portátiles no las ofrecen ni así; la sección se oculta cuando no hay nada que mostrar.";
@@ -490,7 +493,7 @@ namespace LoadView
             d["Readings that fit beside the taskbar buttons: {0} of {1}."] = "Lecturas que caben junto a los botones de la barra de tareas: {0} de {1}.";
             d["Reads the graphics card every few seconds even while it is switched off. That switches it back on and keeps it on, which drains a laptop's battery several times faster. Off = leave it asleep."] = "Lee la tarjeta gráfica cada pocos segundos aunque esté apagada. Eso la vuelve a encender y la mantiene encendida, con lo que la batería del portátil se agota varias veces más rápido. Desactivado = dejarla dormir.";
             d["Reads the true CPU core temperature. On first enable it installs the free, signed PawnIO driver (one administrator prompt, and one again after each LoadView update) and works even with Windows Memory Integrity on. Otherwise it starts silently. Off = no driver."] = "Lee la temperatura real de los núcleos de la CPU. La primera vez instala el controlador PawnIO, gratuito y firmado (una solicitud de administrador, y otra tras cada actualización de LoadView), y funciona incluso con la Integridad de memoria de Windows activada. Por lo demás se inicia sin preguntar. Desactivado = sin controlador.";
-            d["Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and Nothing earbuds (each bud and the case), and an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public descriptions and has tried few on real hardware, so a reading may be missing or wrong."] = "Receptores y cables de Razer, SteelSeries, Corsair, HyperX, ASUS ROG y decenas de fabricantes más pequeños, mandos de PlayStation, Switch, 8BitDo y GameSir, auriculares Sony, Samsung Galaxy Buds y Nothing (cada auricular y el estuche) y un teléfono Android mediante Vincular al móvil. Cada uno habla a su manera; LoadView los conoce por descripciones públicas y ha probado pocos en hardware real, así que una lectura puede faltar o ser incorrecta.";
+            d["Receivers and cables of Razer, SteelSeries, Corsair, HyperX, ASUS ROG and dozens of smaller makers, PlayStation, Switch, 8BitDo and GameSir controllers, Sony, Samsung Galaxy Buds and Nothing earbuds (each bud and the case), Apple's AirPods and Beats (their own switch below), and an Android phone through Phone Link. Each speaks its own way; LoadView knows them from public descriptions and has tried few on real hardware, so a reading may be missing or wrong."] = "Receptores y cables de Razer, SteelSeries, Corsair, HyperX, ASUS ROG y decenas de fabricantes más pequeños, mandos de PlayStation, Switch, 8BitDo y GameSir, auriculares Sony, Samsung Galaxy Buds y Nothing (cada auricular y el estuche), AirPods y Beats de Apple (con su propio interruptor más abajo) y un teléfono Android mediante Vincular al móvil. Cada uno habla a su manera; LoadView los conoce por descripciones públicas y ha probado pocos en hardware real, así que una lectura puede faltar o ser incorrecta.";
             d["Record history"] = "Registrar el historial";
             d["recorded {0} of {1}"] = "registrado {0} de {1}";
             d["red alert"] = "alerta";
@@ -819,6 +822,7 @@ namespace LoadView
             d["{0} is using the microphone."] = "{0} está usando el micrófono.";
             d["{0} left"] = "quedan {0}";
             d["{0} min"] = "{0} min";
+            d["{0} min ago"] = "hace {0} min";
             d["{0} min {1} s"] = "{0} min {1} s";
             d["{0} of its rated endurance used"] = "consumido el {0} de su vida útil nominal";
             d["{0} of your {1} data limit used ({2})."] = "Has usado {0} de tu límite de datos de {1} ({2}).";
