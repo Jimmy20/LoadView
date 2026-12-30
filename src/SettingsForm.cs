@@ -995,7 +995,7 @@ namespace LoadView
             catch { }
             return size > 0
                 ? Lang.F("{0} - {1:0.0} MB", where, size / (1024.0 * 1024.0))
-                : Lang.F("{0} - not there yet: the first part is written a minute after LoadView starts.", where);
+                : Lang.F("{0} - not there yet: the first part is written a minute after Record history is switched on.", where);
         }
 
         // OK with fewer days kept than before: what is older goes at the next write, so it is asked about

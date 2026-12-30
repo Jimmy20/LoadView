@@ -2459,12 +2459,12 @@ T = {
   "Nur auf diesem PC; nichts wird irgendwohin gesendet. Gespeichert jede Minute und beim Schließen von LoadView. Ist LoadView geschlossen oder schläft der PC, gibt es nichts aufzuzeichnen: Das Diagramm zeigt eine Lücke.",
   "Seulement sur ce PC ; rien n'est envoyé nulle part. Écrit chaque minute et à la fermeture de LoadView. Quand LoadView est fermé ou que le PC est en veille, il n'y a rien à enregistrer : le graphique montre un trou.",
   "Solo su questo PC; non viene inviato nulla da nessuna parte. Scritta ogni minuto e alla chiusura di LoadView. Mentre LoadView è chiuso o il PC è in sospensione non c'è nulla da registrare: il grafico mostra un vuoto."),
-"{0} - not there yet: the first part is written a minute after LoadView starts.": (
-  "{0} – zatím neexistuje: první část se zapíše minutu po spuštění LoadView.",
-  "{0} – todavía no existe: la primera parte se escribe un minuto después de iniciar LoadView.",
-  "{0} – noch nicht vorhanden: der erste Teil wird eine Minute nach dem Start von LoadView geschrieben.",
-  "{0} – pas encore là : la première partie est écrite une minute après le démarrage de LoadView.",
-  "{0} – non c'è ancora: la prima parte viene scritta un minuto dopo l'avvio di LoadView."),
+"{0} - not there yet: the first part is written a minute after Record history is switched on.": (
+  "{0} – zatím neexistuje: první část se zapíše minutu po zapnutí Zaznamenávat historii.",
+  "{0} – todavía no existe: la primera parte se escribe un minuto después de activar Registrar el historial.",
+  "{0} – noch nicht vorhanden: der erste Teil wird eine Minute nach dem Einschalten von Verlauf aufzeichnen geschrieben.",
+  "{0} – pas encore là : la première partie est écrite une minute après l'activation de Enregistrer l'historique.",
+  "{0} – non c'è ancora: la prima parte viene scritta un minuto dopo l'attivazione di Registra la cronologia."),
 "Keeping the history for {0} days instead of {1} deletes what is older than {0} days. Go ahead?": (
   "Uchovávat historii {0} dní místo {1} smaže, co je starší než {0} dní. Pokračovat?",
   "Guardar el historial {0} días en lugar de {1} borra lo que tenga más de {0} días. ¿Continuar?",

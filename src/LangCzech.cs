@@ -806,7 +806,7 @@ namespace LoadView
             d["Your public IP is a different one now: a VPN connected or dropped, say. Compared at each lookup of the IP section."] = "Veřejná IP je teď jiná: třeba se připojila nebo spadla VPN. Porovnává se při každém zjišťování v sekci IP.";
             d["Your public IP is now {0} (was {1})."] = "Veřejná IP je teď {0} (předtím {1}).";
             d["Your settings, for another PC: everything but where the window sits, which internet connections LoadView may make there, and what belongs to each PC's hardware - which tiles show, the accurate CPU temperature."] = "Vaše nastavení pro další počítač: všechno kromě umístění okna, toho, jaká internetová připojení tam LoadView smí navazovat, a toho, co patří k hardwaru každého PC – které dlaždice se ukazují, přesná teplota CPU.";
-            d["{0} - not there yet: the first part is written a minute after LoadView starts."] = "{0} – zatím neexistuje: první část se zapíše minutu po spuštění LoadView.";
+            d["{0} - not there yet: the first part is written a minute after Record history is switched on."] = "{0} – zatím neexistuje: první část se zapíše minutu po zapnutí Zaznamenávat historii.";
             d["{0} - {1:0.0} MB"] = "{0} – {1:0.0} MB";
             d["{0} at {1} for {2} s"] = "{0} má {1} už {2} s";
             d["{0} battery at {1}"] = "{0}: baterie na {1}";
