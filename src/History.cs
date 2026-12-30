@@ -808,23 +808,29 @@ namespace LoadView
 
         // The last moment anything was recorded, from every ring: the 10-second one alone would not do, as an
         // hour of recording rewrites it all. A quarter hour counts from its start (its minutes may end
-        // anywhere in it). 0 with none.
+        // anywhere in it). 0 with none; -1 if the file could not be read.
         public long Newest()
         {
             long n = 0, dummy;
-            for (int t = 0; t < Tiers; t++) n = Math.Max(n, Survey(t, long.MaxValue, out dummy));
+            for (int t = 0; t < Tiers; t++)
+            {
+                long e = Survey(t, long.MaxValue, out dummy);
+                if (e < 0) return -1;
+                n = Math.Max(n, e);
+            }
             return n;
         }
 
         // A ring at a glance, without building records: the end of its newest record (a quarter hour's
-        // start; 0 with none), and the seconds recorded in periods that start after `after`.
+        // start; 0 with none), and the seconds recorded in periods that start after `after`. -1 if the file
+        // could not be read.
         public long Survey(int tier, long after, out long secondsAfter)
         {
             secondsAfter = 0;
             long newest = 0;
             using (Stream fs = OpenRead())
             {
-                if (fs == null) return 0;
+                if (fs == null) return -1;
                 byte[] buf = new byte[Chunk * RecordSize];
                 for (int s = 0; s < _cap[tier]; s += Chunk)
                 {
@@ -1249,7 +1255,10 @@ namespace LoadView
     // less recorded after it came from a clock that was ahead, now set right (booted hours or months
     // ahead) - that is erased, and recording goes on; more is history to keep (a date set back by hand, a
     // dead clock battery), so nothing is recorded until the clock has caught up or the history is
-    // deleted, and Settings and the history window say so.
+    // deleted, and Settings and the history window say so. A session that starts behind what was
+    // recorded before it waits a quarter of an hour first - nobody may have touched the clock, and the
+    // time service may still set it forward. And while the file cannot be read, where the newest record
+    // is is not known: nothing is recorded until it is.
     //
     // UI thread only.
     internal sealed class HistoryRecorder
@@ -1266,6 +1275,10 @@ namespace LoadView
         // How much recorded time after the clock is taken for a clock that was ahead, and erased: an hour.
         // Counted in what was recorded, not in how far ahead it was.
         public const long FewAheadSec = 3600;
+        // A session that starts behind history from before it waits this long (in its own ticks) before
+        // anything is erased: the time service may yet set the clock forward (a dual boot east of Greenwich
+        // whose other system keeps the hardware clock in UTC starts Windows hours behind).
+        public const double StartWaitSec = 15 * 60;
         // A file that could not be made (something holds history.bin without letting it be replaced): tried
         // again after 5, 15 and 60 minutes, at most MaxMakeTries times a session - each try writes a
         // megabyte beside it and deletes it again, which is not to happen at every batch.
@@ -1290,6 +1303,8 @@ namespace LoadView
         private long _newest = -1;      // the end of the newest period recorded (Unix s); -1 = not looked up yet
         private bool _behind;           // the clock is before more than ClearAhead erases: nothing is recorded
         private long _aheadFor = -1;    // the _newest ClearAhead found too much after the clock for; -1 = not looked
+        private long _newestBefore = -1;   // the newest record when this session first looked; -1 = not yet
+        private double _waited;         // seconds of ticks spent behind history from before the session
         private DateTime _eraseAgainUtc = DateTime.MinValue;   // an erase that failed: not tried again before
         private int _makeFails;         // files that could not be made this session, and when to try again
         private DateTime _makeAgainUtc = DateTime.MinValue;
@@ -1359,15 +1374,29 @@ namespace LoadView
             if (!_on) return;
             long secs = HistoryCodec.Unix(utc);
             // Set back by more than a nudge since the last tick: what is after the clock is looked at again.
-            if (_lastUtc != DateTime.MinValue && (utc - _lastUtc).TotalSeconds < -BehindTolerance) _aheadFor = -1;
-            if (_newest < 0) _newest = NewestInFile();
+            if (_lastUtc != DateTime.MinValue && (utc - _lastUtc).TotalSeconds < -BehindTolerance) { _aheadFor = -1; _waited = 0; }
+            if (_newest < 0)
+            {
+                _newest = NewestInFile();
+                if (_newest < 0)
+                {
+                    // The file is there but cannot be read just now: whether the clock is behind it is not
+                    // known, so nothing is recorded until it is - the next tick looks again.
+                    Failed(utc, Lang.T("the file could not be opened or made (another program may have it open)"));
+                    _lastUtc = utc;
+                    return;
+                }
+                if (_newestBefore < 0) _newestBefore = _newest;
+            }
             if (secs < _newest - BehindTolerance && !ClearAhead(secs, utc))
             {
+                if (_lastUtc != DateTime.MinValue && utc > _lastUtc) _waited += Math.Min((utc - _lastUtc).TotalSeconds, 15.0);
                 if (!_behind) { CloseOpen(); _behind = true; }
                 _lastUtc = utc;
                 return;
             }
             _behind = false;
+            _waited = 0;
             if (_flushedUtc == DateTime.MinValue) _flushedUtc = utc;   // the first batch a minute from now
             double dt;
             if (_lastUtc == DateTime.MinValue) dt = intervalSec;      // the first tick stands for one interval
@@ -1417,6 +1446,11 @@ namespace LoadView
         {
             if (_aheadFor == _newest) return false;
             if (utc < _eraseAgainUtc && _eraseAgainUtc - utc <= TimeSpan.FromSeconds(FlushEverySec)) return false;
+            // Behind what was recorded before this session - the session started behind it, nobody may have
+            // touched the clock: nothing is recorded for a while, in case the time service sets the clock
+            // forward (then it simply goes on, nothing erased). What this session recorded itself after the
+            // clock (it went back during the session: a clock that was ahead, set right) is looked at at once.
+            if (secs < _newestBefore - BehindTolerance && _waited < StartWaitSec) return false;
             long newer = NewerSeconds(secs);
             if (newer < 0 || newer > FewAheadSec)
             {
@@ -1439,7 +1473,9 @@ namespace LoadView
             _newest = fileNewest;
             foreach (HistoryRecord r in _pend0) _newest = Math.Max(_newest, r.Stamp + HistoryStore.Period[0]);
             foreach (HistoryRecord r in _pend1) _newest = Math.Max(_newest, r.Stamp + HistoryStore.Period[1]);
+            _newestBefore = Math.Min(_newestBefore, _newest);   // what was before the session and after the clock is gone
             _aheadFor = -1;
+            _waited = 0;
             _seen = null;
             Version++;
             Epoch++;   // what an open window read may be gone
@@ -1464,8 +1500,7 @@ namespace LoadView
                 HistoryStore s = StoreToLook(out unreadable);
                 if (s == null) return unreadable ? -1 : mem;
                 long t1, t2;
-                s.Survey(1, secs, out t1);
-                s.Survey(2, secs, out t2);
+                if (s.Survey(1, secs, out t1) < 0 || s.Survey(2, secs, out t2) < 0) return -1;
                 return mem + Math.Max(t1, t2);
             }
             catch (Exception ex) { Log.Write("history: reading", ex); return -1; }
@@ -1513,14 +1548,17 @@ namespace LoadView
 
         // The newest moment the file has a record of, in any ring; looked up once a session (a look at every
         // ring, about a megabyte and a half, without building records), then kept up to date.
+        // -1 if the file is there but could not be read just now: not known, not none.
         private long NewestInFile()
         {
             try
             {
-                HistoryStore s = Store(false);
-                return s != null ? s.Newest() : 0;
+                bool unreadable;
+                HistoryStore s = StoreToLook(out unreadable);
+                if (s == null) return unreadable ? -1 : 0;
+                return s.Newest();
             }
-            catch (Exception ex) { Log.Write("history: reading", ex); return 0; }
+            catch (Exception ex) { Log.Write("history: reading", ex); return -1; }
         }
 
         private void Close(HistoryAccumulator acc, List<HistoryRecord> pending, int max)
@@ -1772,6 +1810,8 @@ namespace LoadView
             _behind = false;
             _aheadFor = -1;
             _eraseAgainUtc = DateTime.MinValue;
+            _newestBefore = 0;   // all that follows is this session's
+            _waited = 0;
             _makeFails = 0;
             _makeAgainUtc = DateTime.MinValue;
             _generation = 0;   // what follows is a new history; Epoch below already says so
