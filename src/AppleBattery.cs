@@ -39,11 +39,15 @@ namespace LoadView
     //   * no other pair of its model about as loud (within 8 dB) in the window: two such pairs cannot
     //     be told apart from the broadcast at all - whichever moved, or was missed once, the other would
     //     take over the tile. So then nothing is shown, the reading shown goes too, and it stays so
-    //     until three windows in a row hear one pair alone; then a first reading as above;
+    //     until five windows in a row hear one pair alone; then a first reading as above, which must
+    //     also be near what was shown before (a battery drains some 10 % in a quarter of an hour) -
+    //     the one heard alone may be the other pair, mine having gone quiet;
     //   * with a reading shown: it agrees with it (a battery moves 10 % at a time; more upwards while
-    //     a bud charges), and of those that agree the closest to it. A louder one that does not agree
-    //     gives no reading; if it stays clearly the loudest for three windows in a row, the reading
-    //     shown is taken to have been someone else's and dropped, and the choice starts again.
+    //     a bud charges), and of those that agree the closest to it; a new level only when the next
+    //     window hears it too (a window that missed mine and heard a stranger's a step away must not
+    //     put theirs on the tile). A louder one that does not agree gives no reading; if it stays
+    //     clearly the loudest for three windows in a row, the reading shown is taken to have been
+    //     someone else's and dropped, and the choice starts again.
     //   Anything else shows nothing rather than maybe a stranger's battery.
     // The address is never even read. During a window only the parsed levels of the paired model are
     // held, after it only the reading taken; nothing is logged or saved.
@@ -73,8 +77,12 @@ namespace LoadView
         // After windows that heard two pairs of the model as loud (or too little to take anything, with
         // nothing shown): listening every minute for 15 s would change nothing, so less and less often.
         private static readonly long[] UndecidedMs = { 120000, 240000, 480000 };
-        // Windows in a row that must hear one pair alone before anything is shown again after two as loud.
-        internal const int LatchClear = 3;
+        // Windows in a row that must hear one pair alone before anything is shown again after two as loud,
+        // and how many more when the one heard alone is not near what was shown before.
+        internal const int LatchClear = 5;
+        private const int LatchAgain = 2;
+        // How long two candidates a step apart, each heard from one bud, are taken for a relayed level.
+        private const long RelayMs = 90000;
         private const long RetryMs = 300000;          // Bluetooth off, say
         private static readonly long[] BackoffMs = { 300000, 900000, 3600000, 14400000 };   // Start() failing
         // The buds are shown this long after the last window that heard them - one missed window - and
@@ -255,6 +263,8 @@ namespace LoadView
             public int Heard;
             public long RssiSum;
             public bool SentLeft, SentRight;      // heard from the left bud, from the right one
+            // The first and last of its messages from each bud, in the order the window heard them.
+            public int FirstLeft = int.MaxValue, LastLeft = -1, FirstRight = int.MaxValue, LastRight = -1;
             private int? _case;
             private bool _caseCharging, _caseMixed;
             public int Rssi { get { return Heard == 0 ? -127 : (int)Math.Round((double)RssiSum / Heard); } }
@@ -273,7 +283,9 @@ namespace LoadView
             // The levels and charging come from the message that began it (the strongest); the case only
             // when every message says the same - one that does not know it, or knows another, is no
             // agreement (a stranger's message that fits my buds must not give my case its level).
-            public void Add(Advert a)
+            public void Add(Advert a) { Add(a, 0); }
+
+            public void Add(Advert a, int order)
             {
                 if (Heard == 0)
                 {
@@ -283,7 +295,18 @@ namespace LoadView
                     _caseCharging = a.CaseCharging;
                 }
                 else if (a.Case != _case) _caseMixed = true;
-                if (a.FromLeft) SentLeft = true; else SentRight = true;
+                if (a.FromLeft)
+                {
+                    SentLeft = true;
+                    FirstLeft = Math.Min(FirstLeft, order);
+                    LastLeft = Math.Max(LastLeft, order);
+                }
+                else
+                {
+                    SentRight = true;
+                    FirstRight = Math.Min(FirstRight, order);
+                    LastRight = Math.Max(LastRight, order);
+                }
                 Case = _caseMixed ? null : _case;
                 CaseCharging = !_caseMixed && _case.HasValue && _caseCharging;
                 Heard++;
@@ -315,7 +338,7 @@ namespace LoadView
                 if (!Whole(mine[i])) continue;
                 Candidate into = whole.Find(delegate(Candidate c) { return c.Same(mine[i]); });
                 if (into == null) { into = new Candidate(); whole.Add(into); }
-                into.Add(mine[i]);
+                into.Add(mine[i], i);
             }
             // Then those that know one bud: with the loudest whole pair they fit, or among themselves as
             // they are - two that know different buds are two candidates, not one pair.
@@ -325,41 +348,82 @@ namespace LoadView
                 Candidate into = whole.Find(delegate(Candidate c) { return c.Fits(mine[i]); });
                 if (into == null) into = part.Find(delegate(Candidate c) { return c.Same(mine[i]); });
                 if (into == null) { into = new Candidate(); part.Add(into); }
-                into.Add(mine[i]);
+                into.Add(mine[i], i);
             }
             whole.AddRange(part);
             return Loudest(whole);
         }
 
-        // A bud relays the other's level, and the relayed one may lag a window behind a change: for that
-        // window the left bud's messages and the right bud's differ by one step on one bud. That is one
-        // pair, not two - the bud's level from its own messages is the fresh one; the other candidate
-        // goes. Only between two candidates each heard from one bud, the other bud each, about as loud.
+        // One pair can say two levels in one window: when a bud's level changes, its own messages switch
+        // from the old level to the new one, and the other bud, which relays it, may keep the old one for
+        // a few messages more. Two candidates one step apart on one bud are then one pair, the later the
+        // fresh one - if the one with the new level was heard from the bud whose level it is, and the
+        // other's messages from each bud all came before its messages from that bud (a stranger's pair
+        // is heard all through the window, mixed in with mine). At most one step on one bud.
+        // Verified: the fresh one was heard from both buds, after the old from each. Otherwise (each heard
+        // from one bud only, the old from the relaying one) nothing shows the order, and a stranger heard
+        // from one bud a step from mine looks the same: then it is taken as one pair only for RelayMs
+        // from when it was first heard so, and what it leaves can wait to be confirmed but confirm nothing.
+        // notAgain: such pairs and when first heard, from the windows before (updated with this one's).
         internal static List<Candidate> Fresh(List<Candidate> list)
         {
+            List<Candidate> unverified;
+            return Fresh(list, null, 0, out unverified);
+        }
+
+        internal static List<Candidate> Fresh(List<Candidate> list, Dictionary<string, long> notAgain, long now,
+            out List<Candidate> unverified)
+        {
+            unverified = new List<Candidate>();
             List<Candidate> stale = new List<Candidate>();
+            Dictionary<string, long> seen = new Dictionary<string, long>();
             for (int i = 0; i < list.Count; i++)
-                for (int j = i + 1; j < list.Count; j++)
+                for (int j = 0; j < list.Count; j++)
                 {
-                    Candidate s = StaleOf(list[i], list[j]);
-                    if (s != null && !stale.Contains(s)) stale.Add(s);
+                    bool verified;
+                    if (i == j || !StaleOf(list[i], list[j], out verified)) continue;
+                    if (!verified)
+                    {
+                        string key = Levels(list[i]) + ">" + Levels(list[j]);
+                        long first;
+                        if (notAgain == null || !notAgain.TryGetValue(key, out first)) first = now;
+                        seen[key] = first;
+                        if (now - first > RelayMs) continue;   // heard so window after window: two pairs
+                        if (!unverified.Contains(list[j])) unverified.Add(list[j]);
+                    }
+                    if (!stale.Contains(list[i])) stale.Add(list[i]);
                 }
+            if (notAgain != null)
+            {
+                notAgain.Clear();
+                foreach (KeyValuePair<string, long> e in seen) notAgain[e.Key] = e.Value;
+            }
             if (stale.Count == 0) return list;
             List<Candidate> rest = new List<Candidate>(list);
-            foreach (Candidate s in stale) rest.Remove(s);
+            foreach (Candidate c in stale) rest.Remove(c);
+            unverified.RemoveAll(delegate(Candidate c) { return stale.Contains(c); });
             return rest;
         }
 
-        private static Candidate StaleOf(Candidate a, Candidate b)
+        private static string Levels(Candidate c) { return c.Left + "/" + c.Right; }
+
+        // Whether x is y's pair saying the old level.
+        private static bool StaleOf(Candidate x, Candidate y, out bool verified)
         {
-            if (!a.Left.HasValue || !a.Right.HasValue || !b.Left.HasValue || !b.Right.HasValue) return null;
-            if (a.SentLeft == a.SentRight || b.SentLeft == b.SentRight || a.SentLeft == b.SentLeft) return null;
-            if (Math.Abs(a.Rssi - b.Rssi) >= Margin) return null;
-            Candidate fromLeft = a.SentLeft ? a : b, fromRight = a.SentLeft ? b : a;
-            // The bud whose level differs: its own messages have it first-hand, the other bud's relayed.
-            if (a.Left == b.Left && Math.Abs(a.Right.Value - b.Right.Value) == 10) return fromLeft;
-            if (a.Right == b.Right && Math.Abs(a.Left.Value - b.Left.Value) == 10) return fromRight;
-            return null;
+            verified = false;
+            if (!x.Left.HasValue || !x.Right.HasValue || !y.Left.HasValue || !y.Right.HasValue) return false;
+            if (Math.Abs(x.Rssi - y.Rssi) >= Margin) return false;
+            bool right;   // the bud whose level differs
+            if (x.Left == y.Left && Math.Abs(x.Right.Value - y.Right.Value) == 10) right = true;
+            else if (x.Right == y.Right && Math.Abs(x.Left.Value - y.Left.Value) == 10) right = false;
+            else return false;
+            // The new level from that bud itself, and none of the old one from it after that.
+            if (right ? !y.SentRight : !y.SentLeft) return false;
+            if (right ? x.LastRight > y.FirstRight : x.LastLeft > y.FirstLeft) return false;
+            // The other bud relays it: its old-level messages before its new-level ones, if it sent both.
+            if (right ? (y.SentLeft && x.LastLeft > y.FirstLeft) : (y.SentRight && x.LastRight > y.FirstRight)) return false;
+            verified = y.SentLeft && y.SentRight;
+            return true;
         }
 
         // Pairs of the model about as loud as the loudest: how many of those heard twice or more (and not
@@ -515,6 +579,12 @@ namespace LoadView
             public int Contradicted;              // windows in a row a louder pair disagreed
             public bool Latched;                  // two pairs of the model as loud were heard: nothing shown
             public int Clean;                     // ...and since then, windows in a row hearing one alone
+            public Candidate Before;              // ...and what was shown before them, if anything
+            public long BeforeMs;
+            public Candidate Change;              // a new level, waiting for the window that confirms it
+            public long ChangeMs;
+            // Candidates taken for a relayed level without the order to show it, and since when.
+            public Dictionary<string, long> Merged = new Dictionary<string, long>();
             public int? Case;                     // the case, kept longer than the buds
             public bool CaseCharging;
             public long CaseMs;
@@ -599,6 +669,8 @@ namespace LoadView
                             Forget(t);               // back in the case: the next time is another story
                             t.Latched = false;
                             t.Clean = 0;
+                            t.Before = null;
+                            t.Merged.Clear();
                         }
                         t.Connected = connected;
                     }
@@ -635,6 +707,7 @@ namespace LoadView
         {
             t.Last = null;
             t.Pending = null;
+            t.Change = null;
             t.Case = null;
             t.Contradicted = 0;
         }
@@ -786,19 +859,27 @@ namespace LoadView
             {
                 if (!_models.Contains(t.Model.Id) || !Listened(t)) continue;
                 if (t.Latched) return false;
-                List<Candidate> cands = Fresh(Group(_heard, t.Model.Id));
+                List<Candidate> unverified;
+                List<Candidate> cands = Fresh(Group(_heard, t.Model.Id), new Dictionary<string, long>(t.Merged), now, out unverified);
                 bool alone;
                 if (Rivals(cands, t.Windows, out alone) != 1 || !alone) return false;
                 Candidate last = Recent(t, now);
                 string verdict;
                 bool contradicted;
                 Candidate c = Choose(cands, last, Tolerance(t, now), t.Windows, out verdict, out contradicted);
-                if (c == null || c.Heard < EnoughHeard) return false;
-                Candidate was = last ?? (t.Pending != null && now - t.PendingMs <= PendingMs ? t.Pending : null);
-                if (was != null && (Distance(c, was) != 0 || Distance(was, c) != 0)) return false;
+                if (c == null || c.Heard < EnoughHeard || unverified.Contains(c)) return false;
+                Candidate was = t.Change != null && now - t.ChangeMs <= PendingMs ? t.Change
+                    : last ?? (t.Pending != null && now - t.PendingMs <= PendingMs ? t.Pending : null);
+                if (was != null && !SameLevels(c, was)) return false;
             }
             return true;
         }
+
+        private static bool SameLevels(Candidate a, Candidate b) { return Distance(a, b) == 0 && Distance(b, a) == 0; }
+
+        // How far the first reading after two pairs as loud may be from what was shown before them: a
+        // step, and a step more for every quarter of an hour since (a battery drains, and may charge).
+        private static int Drift(long ageMs) { return (int)Math.Min(100, 10 + 10 * Math.Max(0, ageMs) / 900000); }
 
         private static Candidate Recent(Target t, long now)
         {
@@ -836,7 +917,10 @@ namespace LoadView
                 t.Loudest = loudest;
                 if (count > 0) any = true;
                 bool shown = Recent(t, now) != null;
-                List<Candidate> cands = Fresh(Group(_heard, t.Model.Id));
+                List<Candidate> unverified;
+                Dictionary<string, long> merged = new Dictionary<string, long>(t.Merged);
+                List<Candidate> cands = Fresh(Group(_heard, t.Model.Id), merged, now, out unverified);
+                if (count > 0) t.Merged = merged;
                 bool alone;
                 int rivals = Rivals(cands, t.Windows, out alone);
                 string verdict;
@@ -844,6 +928,7 @@ namespace LoadView
                 {
                     // Two pairs of this model about as loud: the broadcast cannot tell them apart. Whichever
                     // is mine, the other would take the tile the moment mine moved or went unheard once.
+                    if (shown) { t.Before = t.Last; t.BeforeMs = t.LastMs; }
                     Forget(t);
                     t.Latched = true;
                     t.Clean = 0;
@@ -851,6 +936,7 @@ namespace LoadView
                     if (Signature(t, now) != before) changed = true;
                     continue;
                 }
+                bool released = false;
                 if (t.Latched)
                 {
                     if (rivals == 1 && alone) t.Clean++;
@@ -864,15 +950,31 @@ namespace LoadView
                     }
                     t.Latched = false;     // one alone, window after window: a first reading, as at the start
                     t.Clean = 0;
+                    released = true;
                 }
                 Candidate last = Recent(t, now);
                 bool contradicted;
                 Candidate pick = Choose(cands, last, Tolerance(t, now), t.Windows, out verdict, out contradicted);
+                if (pick != null && released && t.Before != null && !Agrees(pick, t.Before, Drift(now - t.BeforeMs)))
+                {
+                    // Not near what was shown before the two were as loud: the one heard alone may be the
+                    // other pair, mine having gone quiet. More windows, and by then more drift allowed.
+                    t.Latched = true;
+                    t.Clean = LatchClear - LatchAgain;
+                    t.Verdict = "after two pairs as loud: the one heard alone is far from what was shown before, "
+                        + LatchAgain.ToString(CultureInfo.InvariantCulture) + " more windows";
+                    steady = true;
+                    if (Signature(t, now) != before) changed = true;
+                    continue;
+                }
+                // Left by a relayed level taken as one pair without the order to show it: it may wait to be
+                // confirmed, but confirms nothing.
+                bool unsure = pick != null && unverified.Contains(pick);
                 if (pick != null && last == null)
                 {
                     // A first reading is shown only when the next window hears the same: someone walking
                     // past is heard in one window, not in two.
-                    if (t.Pending != null && now - t.PendingMs <= PendingMs && Agrees(pick, t.Pending, 10))
+                    if (!unsure && t.Pending != null && now - t.PendingMs <= PendingMs && Agrees(pick, t.Pending, 10))
                     {
                         verdict += ", confirmed";
                         t.Pending = null;
@@ -888,12 +990,34 @@ namespace LoadView
                     steady = true;
                 }
                 else if (last == null) t.Pending = null;
+                if (pick != null && last != null && !SameLevels(pick, last))
+                {
+                    // A new level: shown when the next window hears it too - a window that missed mine and
+                    // heard a stranger's pair a step away must not put theirs on the tile. Meanwhile the
+                    // reading shown stays.
+                    if (!unsure && t.Change != null && now - t.ChangeMs <= PendingMs && SameLevels(pick, t.Change))
+                    {
+                        verdict += ", confirmed";
+                        t.Change = null;
+                    }
+                    else
+                    {
+                        if (t.Change == null || !SameLevels(pick, t.Change) || now - t.ChangeMs > PendingMs) t.ChangeMs = now;
+                        t.Change = pick;
+                        verdict += ", a new level to be confirmed by the next window";
+                        pick = null;
+                        pending = true;
+                        steady = true;
+                    }
+                }
+                else if (pick != null) t.Change = null;
                 if (pick != null)
                 {
                     steady = true;
                     t.Last = pick;
                     t.LastMs = now;
                     t.Contradicted = 0;
+                    t.Before = null;
                     if (pick.Case.HasValue) { t.Case = pick.Case; t.CaseCharging = pick.CaseCharging; t.CaseMs = now; }
                 }
                 else if (contradicted)
