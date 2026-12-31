@@ -59,9 +59,13 @@ namespace LoadView
         private Label _tilesEmptyHint;
         private bool _listQuiet;
         // The choice the temperature list was made from, whether that was "everything" (empty), and whether
-        // the user has changed the list since (see TileChoice).
+        // the user has changed the list since (see TileChoice). Taken afresh when the choice itself is replaced
+        // (_tilesNewBase: the first build, Import, Reset); a rebuild of the pages for anything else (the
+        // language, the update page) keeps them, so a sensor that comes later is still ticked as it would have
+        // been in the list as the dialog opened.
         private List<string> _tilesChosen = new List<string>();
         private bool _tilesShowAll, _tilesEdited;
+        private bool _tilesNewBase = true;
         // Set by the overlay as the dialog opens: some temperatures were not being read, and the list fills
         // in when they are (SensorsChanged). Until then it may not list every sensor there is.
         internal bool SensorsPending;
@@ -1566,9 +1570,13 @@ namespace LoadView
         // drive does not quietly discard the choice.
         private void BuildTileList()
         {
-            _tilesChosen = new List<string>(_working.TempTiles);
-            _tilesShowAll = _tilesChosen.Count == 0;
-            _tilesEdited = false;
+            if (_tilesNewBase)
+            {
+                _tilesNewBase = false;
+                _tilesChosen = new List<string>(_working.TempTiles);
+                _tilesShowAll = _tilesChosen.Count == 0;
+                _tilesEdited = false;
+            }
             _tiles = BuildSensorList(_working.TempTiles, SensorKind.Temperature, out _tilesEmptyHint);
         }
 
@@ -2550,6 +2558,7 @@ namespace LoadView
             }
             _working = s;
             _working.NetworkAsked = asked;
+            _tilesNewBase = true;   // another choice of temperature tiles altogether
             if (_preview != null) _preview(_working.Clone());
             Lang.Apply(_working.Language);
             RebuildPages();
@@ -2718,6 +2727,7 @@ namespace LoadView
                 _working.SyncPending = was.SyncPending;
                 _working.SyncStart = was.SyncStart;
                 _working.SyncBase = was.SyncBase;
+                _tilesNewBase = true;   // another choice of temperature tiles altogether
                 // The preview first: the overlay applies a new language itself, menus and all (see TakeIn).
                 if (_preview != null) _preview(_working.Clone());
                 Lang.Apply(_working.Language);
