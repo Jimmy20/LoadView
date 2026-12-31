@@ -236,15 +236,41 @@ namespace LoadView
             if (cells.Count != _cells.Count) foreach (Spot s in _spots.ToArray()) s.Unstick();
             _cells = new List<MeterCell>(cells);
             Render(false);
+            _shownSinceTick = true;
         }
 
-        // Once per overlay tick: re-attach if Explorer took the window away, follow the taskbar if it
-        // moved, keep the popup above the taskbar, notice displays and taskbars coming and going.
-        public void Tick()
+        // Re-attach if Explorer took the window away, follow the taskbar if it moved, keep the popup above
+        // the taskbar, notice displays and taskbars coming and going - and draw. The overlay's tick calls
+        // TickAfterShow; this is for a display or taskbar-settings change between ticks.
+        public void Tick() { Tick(false); }
+
+        // The same, right after Show has drawn this tick's readings (the overlay's tick does both): they
+        // are drawn again only where Ensure has just changed something - a meter made, remade or let go, a
+        // taskbar come, gone or moved. Drawing them again regardless measured the whole layout a second
+        // time each second to find nothing new.
+        public void TickAfterShow() { Tick(true); }
+
+        private bool _shownSinceTick;   // Show has drawn since the last Tick
+
+        private void Tick(bool afterShow)
         {
+            bool drawn = afterShow && _shownSinceTick;
+            _shownSinceTick = false;
+            Spot[] before = _spots.ToArray();
+            long bars = _barsKey;
             Ensure();
-            Render(false);
+            if (!drawn || Remade(before, bars)) Render(false);
             foreach (Spot s in _spots.ToArray()) s.Tick();
+        }
+
+        // Ensure changed what there is to draw on: other taskbars, other meters, or one of them made
+        // afresh (a window made again is not drawn on yet, see Spot.Undrawn).
+        private bool Remade(Spot[] before, long bars)
+        {
+            if (_barsKey != bars || _spots.Count != before.Length) return true;
+            for (int i = 0; i < before.Length; i++)
+                if (_spots[i] != before[i] || _spots[i].Undrawn) return true;
+            return false;
         }
 
         // Explorer restarted: the old taskbars, and with them an Inside child or a registered strip, are
@@ -443,6 +469,9 @@ namespace LoadView
             private bool _shown;
             private bool _stripFullscreen;   // the shell says a fullscreen app is up on the strip's monitor
             private string _drawn = "";      // what is on screen now, to skip identical redraws
+            private Surface _surface;        // the picture, kept while the meter keeps its size
+            private bool _paintFailed;       // Windows would not make the picture last time (logged once)
+            private const string PaintFailed = "\u0000no picture";   // never a signature: those start with Where
 
             // Keeping off the buttons. _content is written by the worker that looked, read here.
             private volatile TaskbarContent _content;
@@ -597,11 +626,16 @@ namespace LoadView
                 _shown = false;
                 _stripFullscreen = false;
                 _drawn = "";
+                if (_surface != null) { _surface.Dispose(); _surface = null; }
                 HideTip();
                 _tipRects.Clear();
             }
 
             public void Redraw() { _drawn = ""; }
+
+            // Nothing drawn on its window since it was made, or since the last Redraw (a try that found no
+            // picture counts as drawn until the next redraw: see Render).
+            public bool Undrawn { get { return _drawn.Length == 0; } }
 
             public void Unstick() { _fit = null; }
 
@@ -1200,38 +1234,46 @@ namespace LoadView
                 }
 
                 List<MeterCell> part = shown < cells.Count ? cells.GetRange(0, shown) : cells;
-                using (Bitmap bmp = _m.Draw(part, win.Size, content, rows, dpi, dark, Where == Where.Strip, _graphic))
+                if (_surface == null) _surface = new Surface();
+                if (!_m.Paint(_surface, part, win.Size, content, rows, dpi, dark, Where == Where.Strip, _graphic))
                 {
-                    bool ok;
-                    if (Where == Where.Inside)
-                    {
-                        SetWindowPos(h, HWND_TOP, win.X, win.Y, win.Width, win.Height, SWP_NOACTIVATE);
-                        ok = Push(h, bmp, null);
-                        if (!ok)
-                        {
-                            // A layered child that cannot be drawn is invisible: Over it is.
-                            Log.Write("taskbar meter: drawing inside the taskbar failed (error "
-                                + Marshal.GetLastWin32Error() + "); laying it over the taskbar instead");
-                            _insideRefused = true;
-                            _m._refused.Add(Tray);
-                            Teardown();
-                            Ensure();
-                            Render(true);
-                            return;
-                        }
-                        SetWindowPos(h, HWND_TOP, 0, 0, 0, 0,
-                            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | (_shown ? 0 : SWP_SHOWWINDOW));
-                    }
-                    else
-                    {
-                        ok = Push(h, bmp, new POINT(win.X, win.Y));
-                        if (!ok) Log.Write("taskbar meter: UpdateLayeredWindow failed (" + Marshal.GetLastWin32Error() + ")");
-                        IntPtr z = (Where == Where.Strip && _stripFullscreen) ? HWND_NOTOPMOST : HWND_TOPMOST;
-                        SetWindowPos(h, z, 0, 0, 0, 0,
-                            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | (_shown ? 0 : SWP_SHOWWINDOW));
-                    }
-                    _shown = true;
+                    // Tried again at the next redraw (no signature matches this one), not straight away in
+                    // the same tick: a failed spot does not count as Undrawn. Logged once until it works.
+                    if (!_paintFailed) Log.Write("taskbar meter: no bitmap for " + win.Size + " (error " + Marshal.GetLastWin32Error() + ")");
+                    _paintFailed = true;
+                    _drawn = PaintFailed;
+                    return;
                 }
+                _paintFailed = false;
+                bool ok;
+                if (Where == Where.Inside)
+                {
+                    SetWindowPos(h, HWND_TOP, win.X, win.Y, win.Width, win.Height, SWP_NOACTIVATE);
+                    ok = Push(h, _surface, null);
+                    if (!ok)
+                    {
+                        // A layered child that cannot be drawn is invisible: Over it is.
+                        Log.Write("taskbar meter: drawing inside the taskbar failed (error "
+                            + Marshal.GetLastWin32Error() + "); laying it over the taskbar instead");
+                        _insideRefused = true;
+                        _m._refused.Add(Tray);
+                        Teardown();
+                        Ensure();
+                        Render(true);
+                        return;
+                    }
+                    SetWindowPos(h, HWND_TOP, 0, 0, 0, 0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | (_shown ? 0 : SWP_SHOWWINDOW));
+                }
+                else
+                {
+                    ok = Push(h, _surface, new POINT(win.X, win.Y));
+                    if (!ok) Log.Write("taskbar meter: UpdateLayeredWindow failed (" + Marshal.GetLastWin32Error() + ")");
+                    IntPtr z = (Where == Where.Strip && _stripFullscreen) ? HWND_NOTOPMOST : HWND_TOPMOST;
+                    SetWindowPos(h, z, 0, 0, 0, 0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | (_shown ? 0 : SWP_SHOWWINDOW));
+                }
+                _shown = true;
                 TipsAfterDraw(part, content, rows, dpi);
             }
 
@@ -1739,6 +1781,23 @@ namespace LoadView
 
         private Bitmap Draw(List<MeterCell> cells, Size size, Rectangle content, int rows, int dpi, bool dark, bool strip, bool graphic)
         {
+            Bitmap bmp = new Bitmap(Math.Max(1, size.Width), Math.Max(1, size.Height), PixelFormat.Format32bppArgb);
+            DrawOn(bmp, cells, content, rows, dpi, dark, strip, graphic);
+            return bmp;
+        }
+
+        // Draws a meter onto the meter's own picture, made at the right size or kept from the last time:
+        // every pixel is cleared first, so a picture drawn over is the same as a new one.
+        internal bool Paint(Surface s, List<MeterCell> cells, Size size, Rectangle content, int rows, int dpi, bool dark, bool strip, bool graphic)
+        {
+            if (!s.Fit(new Size(Math.Max(1, size.Width), Math.Max(1, size.Height)))) return false;
+            DrawOn(s.Canvas, cells, content, rows, dpi, dark, strip, graphic);
+            s.Copy();
+            return true;
+        }
+
+        private void DrawOn(Bitmap bmp, List<MeterCell> cells, Rectangle content, int rows, int dpi, bool dark, bool strip, bool graphic)
+        {
             Color ink, dim, alert;
             if (strip) { ink = _stripInk; dim = _stripDim; alert = _stripAlert; }
             else
@@ -1748,7 +1807,6 @@ namespace LoadView
                 alert = dark ? Color.FromArgb(255, 102, 102) : Color.FromArgb(196, 32, 32);
             }
 
-            Bitmap bmp = new Bitmap(Math.Max(1, size.Width), Math.Max(1, size.Height), PixelFormat.Format32bppArgb);
             using (Graphics g = Graphics.FromImage(bmp))
             {
                 // Transparent, but not fully: a pixel with zero alpha lets the click through to the
@@ -1762,7 +1820,7 @@ namespace LoadView
                     Row gr = MeasureRow(cells, content.Height, dpi);
                     int gx = strip ? content.Right - gr.Width : content.Left;   // the strip: near the clock
                     DrawRow(g, cells, gr, gx, content.Top, dpi, dark, ink, dim, alert);
-                    return bmp;
+                    return;
                 }
 
                 Block b = Measure(cells, rows, dpi);
@@ -1791,20 +1849,79 @@ namespace LoadView
                         g.DrawString(c.Value ?? "", _valueFont, vb, vx, y, Typo);
                 }
             }
-            return bmp;
+        }
+
+        // A meter's picture, kept from one redraw to the next while its size stays the same: drawn into
+        // Canvas, then copied with its alpha premultiplied - as UpdateLayeredWindow takes it - into a DIB
+        // section, which the window is updated from. Each redraw used to make a new bitmap and a new GDI
+        // copy of it, about once a second for every meter. The copy is GDI+'s own conversion, the one
+        // Bitmap.GetHbitmap made before, so the pixels are the same. One GDI object, let go with the
+        // meter's window (Spot.Teardown) or when the size changes.
+        internal sealed class Surface : IDisposable
+        {
+            public Bitmap Canvas;
+            public IntPtr Dib, Bits;
+            public Size Size;
+
+            // At this size: kept if it is already, made afresh if not. False if Windows would not make it.
+            public bool Fit(Size size)
+            {
+                if (Canvas != null && Dib != IntPtr.Zero && Size == size) return true;
+                Dispose();
+                BITMAPINFOHEADER h = new BITMAPINFOHEADER();
+                h.biSize = Marshal.SizeOf(typeof(BITMAPINFOHEADER));
+                h.biWidth = size.Width;
+                h.biHeight = -size.Height;   // top-down, row by row as GDI+ lays them out
+                h.biPlanes = 1;
+                h.biBitCount = 32;
+                IntPtr bits;
+                IntPtr dib = CreateDIBSection(IntPtr.Zero, ref h, 0, out bits, IntPtr.Zero, 0);
+                if (dib == IntPtr.Zero || bits == IntPtr.Zero)
+                {
+                    if (dib != IntPtr.Zero) DeleteObject(dib);
+                    return false;
+                }
+                Dib = dib;
+                Bits = bits;
+                Size = size;
+                Canvas = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppArgb);
+                return true;
+            }
+
+            // Canvas into the DIB, premultiplied.
+            public void Copy()
+            {
+                GdiFlush();   // nothing of GDI's own may still be on its way into the bits
+                BitmapData d = new BitmapData();
+                d.Width = Size.Width;
+                d.Height = Size.Height;
+                d.Stride = Size.Width * 4;
+                d.PixelFormat = PixelFormat.Format32bppPArgb;
+                d.Scan0 = Bits;
+                Canvas.LockBits(new Rectangle(Point.Empty, Size), ImageLockMode.ReadOnly | ImageLockMode.UserInputBuffer,
+                    PixelFormat.Format32bppPArgb, d);
+                Canvas.UnlockBits(d);
+            }
+
+            public void Dispose()
+            {
+                if (Canvas != null) { Canvas.Dispose(); Canvas = null; }
+                if (Dib != IntPtr.Zero) { DeleteObject(Dib); Dib = IntPtr.Zero; }
+                Bits = IntPtr.Zero;
+                Size = Size.Empty;
+            }
         }
 
         // Pushes the picture to the layered window. dst null keeps the position (a child is positioned
         // with SetWindowPos, in its parent's coordinates).
-        private static bool Push(IntPtr hwnd, Bitmap bmp, POINT? dst)
+        private static bool Push(IntPtr hwnd, Surface s, POINT? dst)
         {
             IntPtr screen = GetDC(IntPtr.Zero);
             IntPtr mem = CreateCompatibleDC(screen);
-            IntPtr hb = bmp.GetHbitmap(Color.FromArgb(0));
-            IntPtr old = SelectObject(mem, hb);
+            IntPtr old = SelectObject(mem, s.Dib);
             try
             {
-                SIZE size = new SIZE(bmp.Width, bmp.Height);
+                SIZE size = new SIZE(s.Size.Width, s.Size.Height);
                 POINT src = new POINT(0, 0);
                 BLENDFUNCTION bf = new BLENDFUNCTION();
                 bf.BlendOp = 0;              // AC_SRC_OVER
@@ -1820,7 +1937,6 @@ namespace LoadView
             finally
             {
                 SelectObject(mem, old);
-                DeleteObject(hb);
                 DeleteDC(mem);
                 ReleaseDC(IntPtr.Zero, screen);
             }
@@ -1853,6 +1969,13 @@ namespace LoadView
         private struct BLENDFUNCTION { public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat; }
         [StructLayout(LayoutKind.Sequential)]
         private struct TRACKMOUSEEVENT { public int cbSize; public uint dwFlags; public IntPtr hwndTrack; public uint dwHoverTime; }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct BITMAPINFOHEADER
+        {
+            public int biSize, biWidth, biHeight;
+            public short biPlanes, biBitCount;
+            public int biCompression, biSizeImage, biXPelsPerMeter, biYPelsPerMeter, biClrUsed, biClrImportant;
+        }
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         private struct TOOLINFO
         {
@@ -1902,6 +2025,10 @@ namespace LoadView
         [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
         [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
+        // 32 bits a pixel, no colour table: the header alone is the whole BITMAPINFO.
+        [DllImport("gdi32.dll", SetLastError = true)]
+        private static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFOHEADER bmi, uint usage, out IntPtr bits, IntPtr section, uint offset);
+        [DllImport("gdi32.dll")] private static extern bool GdiFlush();
         [DllImport("user32.dll")] private static extern bool TrackMouseEvent(ref TRACKMOUSEEVENT t);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, ref TOOLINFO l);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);

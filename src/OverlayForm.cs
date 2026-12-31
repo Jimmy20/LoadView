@@ -1713,12 +1713,59 @@ namespace LoadView
             return t == HelperTrouble.None ? null : HelperLink.Text(t, detail);
         }
 
+        // ---------- repainting ----------
+
+        // The sections repaint themselves when what they show changes (see InfoPanelBase.Set), so a tick
+        // that brings nothing new - the same minute, the same addresses, the same date - paints nothing.
+        // Whatever changes how they look without changing what they show repaints them all, here: every
+        // layout (which is where settings, the theme and the language, docking, folding and a new scaling
+        // all end up - see DoLayout), the overlay shown again (OnVisibleChanged), and the system changes
+        // in RepaintsAll.
+        private void RepaintPanels()
+        {
+            foreach (string key in Settings.AllSections)
+            {
+                Control c = PanelFor(key);
+                if (c != null) c.Invalidate();
+            }
+        }
+
+        // The scaling (WM_DPICHANGED), the display (WM_DISPLAYCHANGE), a system setting such as font
+        // smoothing or the theme (WM_SETTINGCHANGE, WM_THEMECHANGED, WM_SYSCOLORCHANGE), fonts installed
+        // or removed (WM_FONTCHANGE), the desktop's composition (WM_DWMCOMPOSITIONCHANGED), and waking up
+        // (WM_POWERBROADCAST with PBT_APMRESUMESUSPEND or PBT_APMRESUMEAUTOMATIC).
+        internal static bool RepaintsAll(int msg, long wParam)
+        {
+            switch (msg)
+            {
+                case WM_DPICHANGED:
+                case WM_DISPLAYCHANGE:
+                case WM_SETTINGCHANGE:
+                case 0x031A:   // WM_THEMECHANGED
+                case 0x0015:   // WM_SYSCOLORCHANGE
+                case 0x001D:   // WM_FONTCHANGE
+                case 0x031E:   // WM_DWMCOMPOSITIONCHANGED
+                    return true;
+                case WM_POWERBROADCAST:
+                    return wParam == 0x0007 || wParam == 0x0012;
+            }
+            return false;
+        }
+
+        // Shown again - from the tray, the meter or Show / Hide - with nothing missed while it was hidden.
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Visible) RepaintPanels();
+        }
+
         // ---------- sizing / layout ----------
 
         private float Scale() { return DeviceDpi / 96f; }
 
         private void DoLayout()
         {
+            RepaintPanels();
             float s = Scale();
             int w = (int)(_settings.Width * s);
             int gap = Math.Max(1, (int)(1 * s));
@@ -2019,6 +2066,7 @@ namespace LoadView
 
         protected override void WndProc(ref Message m)
         {
+            if (RepaintsAll(m.Msg, m.WParam.ToInt64())) RepaintPanels();
             if (m.Msg == WM_TASKBARCREATED && WM_TASKBARCREATED != 0)
             {
                 OnTaskbarCreated();
@@ -2168,8 +2216,7 @@ namespace LoadView
             foreach (DriveLine dl in arr) { sb.Append(dl.Label); sb.Append((int)dl.TotalGB); sb.Append(';'); }
             string sig = sb.ToString();
 
-            _drives.Drives = arr;
-            _drives.Invalidate();
+            _drives.Drives = arr;   // repainted only when a row reads differently
 
             if (sig != _driveSig)
             {
@@ -2622,7 +2669,6 @@ namespace LoadView
                 }
             }
             _drives.Health = lines.ToArray();
-            _drives.Invalidate();
             _tempTiles.Tips = tips;
             _tempTiles.Flagged = flagged;
             _tempTiles.Invalidate();
@@ -2650,8 +2696,8 @@ namespace LoadView
             RefreshConnection();
             RefreshMic();
 
+            // The sections below repaint themselves when what they show changes (see InfoPanelBase.Set).
             _clock.TimeText = now.ToString(_settings.ShowSeconds ? "HH:mm:ss" : "HH:mm", CultureInfo.CurrentCulture);
-            _clock.Invalidate();
 
             _cpu.Available = s.CpuValid;
             _cpu.ValueForms = s.CpuValid ? CpuValue(s) : null;
@@ -2701,25 +2747,20 @@ namespace LoadView
             _totalUpBytes += s.NetUpBps * interval;
             _netTotals.DownText = "↓ " + Volume(_totalDownBytes);
             _netTotals.UpText = "↑ " + Volume(_totalUpBytes);
-            _netTotals.Invalidate();
             RefreshData();
 
-            _topCpu.Rows = _procs.TopCpu(); _topCpu.Invalidate();
-            _topRam.Rows = _procs.TopRam(); _topRam.Invalidate();
-            _topDisk.Rows = _procs.TopDisk(); _topDisk.Invalidate();
+            _topCpu.Rows = _procs.TopCpu();
+            _topRam.Rows = _procs.TopRam();
+            _topDisk.Rows = _procs.TopDisk();
             if (_settings.ShowTopNet)
             {
                 string msg = TopNetMessage();
                 _topNet.Rows = msg == null ? _procs.TopNet(_netRates) : new ProcEntry[0];
                 // A quiet moment is a real answer, not a missing one, and says so.
                 _topNet.Message = msg ?? (_topNet.Rows.Length == 0 ? Lang.T("No network traffic") : null);
-                _topNet.Invalidate();
             }
             if (_settings.ShowTopGpu)
-            {
                 _topGpu.Rows = _procs.TopByPid(_sampler.GpuByProcess(), 100.0);
-                _topGpu.Invalidate();
-            }
             if (_settings.ShowTopVram) RefreshVram();
             if (_settings.ShowRamVerdict) RefreshRamVerdict(s);
 
@@ -2727,7 +2768,6 @@ namespace LoadView
             _ip.Wan = _sysinfo.ExternalIp();
             _ip.Country = _sysinfo.WanCountry();
             _ip.Flag = _settings.ShowWanFlag ? FlagImage(_sysinfo.WanCc()) : null;
-            _ip.Invalidate();
 
             RefreshDrives(true);
             RefreshDiskHealth();
@@ -2740,10 +2780,9 @@ namespace LoadView
 
             _footer.DateText = now.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             _footer.DayText = Capitalize(now.ToString("dddd", Lang.DayCulture(_settings.DayLanguage)));
-            _footer.Invalidate();
 
             UpdateMeter(s);
-            _meter.Tick();
+            _meter.TickAfterShow();
             AssertTopmost();
 
             // A little after start (not in the first seconds of a Windows logon), then twice a day.
@@ -2941,7 +2980,6 @@ namespace LoadView
                 _vramShown = kind;
                 if (relayout) DoLayout();
             }
-            _topVram.Invalidate();
         }
 
         // Feeds every tick's memory readings to the verdict and words it every few seconds: it moves
