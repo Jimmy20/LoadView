@@ -64,7 +64,7 @@ namespace LoadView
             if (_row == null || _builtRow != TextSize)
             {
                 if (_row != null) _row.Dispose();
-                _row = new Font(Font.FontFamily, TextSize, FontStyle.Regular);
+                _row = new Font(Font.FontFamily, SafeFont.Size(TextSize), FontStyle.Regular);
                 _builtRow = TextSize;
                 _widths.Clear();
             }
@@ -79,7 +79,7 @@ namespace LoadView
             if (_detail == null || _builtDetail != size)
             {
                 if (_detail != null) _detail.Dispose();
-                _detail = new Font(Font.FontFamily, size, FontStyle.Regular);
+                _detail = new Font(Font.FontFamily, SafeFont.Size(size), FontStyle.Regular);
                 _builtDetail = size;
             }
             return _detail;

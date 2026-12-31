@@ -1527,13 +1527,13 @@ namespace LoadView
 
             GroupHeader("Tile appearance");
             Hint("Shared with the Fans and Batteries pages, so the sections match.");
-            _tileH = AddNum("Tile size (px)", 24, 120, _working.TileHeight,
+            _tileH = AddNum("Tile size (px)", Settings.MinTilePx, Settings.MaxTilePx, _working.TileHeight,
                 "Height of each tile; the width follows so they stay roughly square. Shared with Fans and Batteries.");
-            _tileCols = AddNum("Tiles per row", 0, 12, _working.TileColumns,
+            _tileCols = AddNum("Tiles per row", 0, Settings.MaxTileColumns, _working.TileColumns,
                 "0 = fit as many as the window width allows. Shared with Fans.");
-            _tileLabel = AddNum("Label size (pt)", 6, 24, (int)_working.TileLabelSize,
+            _tileLabel = AddNum("Label size (pt)", (int)Settings.MinTileLabelPt, (int)Settings.MaxTileLabelPt, (int)_working.TileLabelSize,
                 "Text size of the tile labels. Shared with Fans and Batteries.");
-            _tileValue = AddNum("Reading size (pt)", 7, 40, (int)_working.TileValueSize,
+            _tileValue = AddNum("Reading size (pt)", (int)Settings.MinTileValuePt, (int)Settings.MaxTileValuePt, (int)_working.TileValueSize,
                 "Text size of the readings. Shared with Fans and Batteries.");
             _tilesFill = AddCheck("Fill the row", _working.TilesFill,
                 "Stretch the tiles across the whole row instead of keeping them square. Shared with Fans.");

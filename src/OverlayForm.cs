@@ -3545,9 +3545,11 @@ namespace LoadView
             if (!_inSettings) _settings.Save();
         }
 
+        // Written so that NaN comes out as 0.3 too (it fails every comparison): Opacity = NaN made the
+        // overlay fully transparent.
         private static double ClampOpacity(double o)
         {
-            if (o < 0.3) return 0.3;
+            if (!(o >= 0.3)) return 0.3;
             if (o > 1.0) return 1.0;
             return o;
         }

@@ -1436,7 +1436,7 @@ namespace LoadView
             Font[] set;
             if (!_fontSets.TryGetValue(dpi, out set))
             {
-                float px = _pt * dpi / 72f;
+                float px = SafeFont.Size(_pt) * dpi / 72f;
                 set = new Font[]
                 {
                     new Font("Segoe UI", px, FontStyle.Regular, GraphicsUnit.Pixel),

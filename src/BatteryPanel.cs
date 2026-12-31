@@ -37,7 +37,7 @@ namespace LoadView
             if (_labelFont == null || _builtLabel != LabelSize)
             {
                 if (_labelFont != null) _labelFont.Dispose();
-                _labelFont = new Font(Font.FontFamily, LabelSize);
+                _labelFont = new Font(Font.FontFamily, SafeFont.Size(LabelSize));
                 _builtLabel = LabelSize;
             }
             return _labelFont;
@@ -48,7 +48,7 @@ namespace LoadView
             if (_valueFont == null || _builtValue != ValueSize)
             {
                 if (_valueFont != null) _valueFont.Dispose();
-                _valueFont = new Font(Font.FontFamily, ValueSize, FontStyle.Bold);
+                _valueFont = new Font(Font.FontFamily, SafeFont.Size(ValueSize), FontStyle.Bold);
                 _builtValue = ValueSize;
             }
             return _valueFont;

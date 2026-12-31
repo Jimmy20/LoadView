@@ -38,7 +38,7 @@ namespace LoadView
             if (_row == null || _builtRow != TextSize)
             {
                 if (_row != null) _row.Dispose();
-                _row = new Font(Font.FontFamily, TextSize, FontStyle.Regular);
+                _row = new Font(Font.FontFamily, SafeFont.Size(TextSize), FontStyle.Regular);
                 _builtRow = TextSize;
             }
             return _row;

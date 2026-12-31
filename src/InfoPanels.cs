@@ -76,7 +76,7 @@ namespace LoadView
             if (_font == null || _builtSize != SizePt)
             {
                 if (_font != null) _font.Dispose();
-                _font = new Font(Font.FontFamily, SizePt, FontStyle.Bold);
+                _font = new Font(Font.FontFamily, SafeFont.Size(SizePt), FontStyle.Bold);
                 _builtSize = SizePt;
             }
             return _font;
@@ -120,7 +120,7 @@ namespace LoadView
             if (_date == null || _bDateSize != DateSizePt || _bDateBold != DateBold)
             {
                 if (_date != null) _date.Dispose();
-                _date = new Font(Font.FontFamily, DateSizePt, DateBold ? FontStyle.Bold : FontStyle.Regular);
+                _date = new Font(Font.FontFamily, SafeFont.Size(DateSizePt), DateBold ? FontStyle.Bold : FontStyle.Regular);
                 _bDateSize = DateSizePt; _bDateBold = DateBold;
             }
             return _date;
@@ -131,7 +131,7 @@ namespace LoadView
             if (_day == null || _bDaySize != DaySizePt || _bDayBold != DayBold)
             {
                 if (_day != null) _day.Dispose();
-                _day = new Font(Font.FontFamily, DaySizePt, DayBold ? FontStyle.Bold : FontStyle.Regular);
+                _day = new Font(Font.FontFamily, SafeFont.Size(DaySizePt), DayBold ? FontStyle.Bold : FontStyle.Regular);
                 _bDaySize = DaySizePt; _bDayBold = DayBold;
             }
             return _day;
@@ -199,7 +199,7 @@ namespace LoadView
             if (_lbl == null || _bLblSize != LabelSize || _bLblBold != LabelBold)
             {
                 if (_lbl != null) _lbl.Dispose();
-                _lbl = new Font(Font.FontFamily, LabelSize, LabelBold ? FontStyle.Bold : FontStyle.Regular);
+                _lbl = new Font(Font.FontFamily, SafeFont.Size(LabelSize), LabelBold ? FontStyle.Bold : FontStyle.Regular);
                 _bLblSize = LabelSize; _bLblBold = LabelBold;
             }
             return _lbl;
@@ -215,7 +215,7 @@ namespace LoadView
             if (_health == null || _bHealthSize != LabelSize)
             {
                 if (_health != null) _health.Dispose();
-                _health = new Font(Font.FontFamily, LabelSize, FontStyle.Regular);
+                _health = new Font(Font.FontFamily, SafeFont.Size(LabelSize), FontStyle.Regular);
                 _bHealthSize = LabelSize;
             }
             return _health;
@@ -421,7 +421,7 @@ namespace LoadView
             if (_f == null || _built != TextSize)
             {
                 if (_f != null) _f.Dispose();
-                _f = new Font(Font.FontFamily, TextSize, FontStyle.Regular);
+                _f = new Font(Font.FontFamily, SafeFont.Size(TextSize), FontStyle.Regular);
                 _built = TextSize;
             }
             return _f;
@@ -529,7 +529,7 @@ namespace LoadView
             if (_row == null || _builtRow != TextSize)
             {
                 if (_row != null) _row.Dispose();
-                _row = new Font(Font.FontFamily, TextSize, FontStyle.Regular);
+                _row = new Font(Font.FontFamily, SafeFont.Size(TextSize), FontStyle.Regular);
                 _builtRow = TextSize;
             }
             return _row;
@@ -701,7 +701,7 @@ namespace LoadView
             if (_row == null || _builtRow != TextSize)
             {
                 if (_row != null) _row.Dispose();
-                _row = new Font(Font.FontFamily, TextSize, FontStyle.Regular);
+                _row = new Font(Font.FontFamily, SafeFont.Size(TextSize), FontStyle.Regular);
                 _builtRow = TextSize;
             }
             return _row;

@@ -874,6 +874,16 @@ namespace LoadView
         public const float MinSmallPt = 7f, MaxSmallPt = 72f;  // drive labels, lists, IP, net totals
         public const double MinHotC = 30.0, MaxHotC = 120.0;
         public const float MinMeterPt = 7f, MaxMeterPt = 14f;
+        // The tiles (temperatures, fans, batteries): their height, how many to a row (0 = as many as fit),
+        // and the sizes of their two texts, as the Temperatures page offers them. Unchecked, a negative height
+        // could make the tile layout divide by zero, and a text size of 0 made the Font constructor throw.
+        public const int MinTilePx = 24, MaxTilePx = 120;
+        public const int MaxTileColumns = 12;
+        public const float MinTileLabelPt = 6f, MaxTileLabelPt = 24f;
+        public const float MinTileValuePt = 7f, MaxTileValuePt = 40f;
+        // A graph's fixed top and the value it turns red at: 0 = auto / off, and no more than the Graphs page
+        // takes.
+        public const double MaxGraphScale = 100000;
         public const int MaxBatteryLow = 50;
         // Notification rules. A device "low" past 50 % or a laptop "charged" below 50 % is no longer
         // what the rule means; a condition has to last at least a few seconds to be one at all.
@@ -911,6 +921,10 @@ namespace LoadView
             IpSize = C(IpSize, MinSmallPt, MaxSmallPt);
             NetTotalsSize = C(NetTotalsSize, MinSmallPt, MaxSmallPt);
             MeterTextSize = C(MeterTextSize, MinMeterPt, MaxMeterPt);
+            TileHeight = C(TileHeight, MinTilePx, MaxTilePx);
+            TileColumns = C(TileColumns, 0, MaxTileColumns);
+            TileLabelSize = C(TileLabelSize, MinTileLabelPt, MaxTileLabelPt);
+            TileValueSize = C(TileValueSize, MinTileValuePt, MaxTileValuePt);
             BatteryLowPct = C(BatteryLowPct, 0, MaxBatteryLow);
             NotifyDeviceBatteryPct = C(NotifyDeviceBatteryPct, MinNotifyLowPct, MaxNotifyLowPct);
             NotifyLaptopFullPct = C(NotifyLaptopFullPct, MinNotifyFullPct, MaxNotifyFullPct);
@@ -923,8 +937,10 @@ namespace LoadView
             // A price is a positive number or nothing; a negative or absurd one in a hand-edited file
             // means "not set", the same as a missing one.
             if (PowerPrice < 0 || PowerPrice > MaxPowerPrice || double.IsNaN(PowerPrice)) PowerPrice = 0;
-            PowerMax = PowerMax < 0 ? 0 : Math.Min(PowerMax, 100000);
-            PowerAlert = PowerAlert < 0 ? 0 : Math.Min(PowerAlert, 100000);
+            CpuMax = GraphScale(CpuMax); GpuMax = GraphScale(GpuMax); MemMax = GraphScale(MemMax);
+            DiskMax = GraphScale(DiskMax); NetMax = GraphScale(NetMax); PowerMax = GraphScale(PowerMax);
+            CpuAlert = GraphScale(CpuAlert); GpuAlert = GraphScale(GpuAlert); MemAlert = GraphScale(MemAlert);
+            DiskAlert = GraphScale(DiskAlert); NetAlert = GraphScale(NetAlert); PowerAlert = GraphScale(PowerAlert);
             if (PowerCurrency.Length > MaxCurrencyChars) PowerCurrency = PowerCurrency.Substring(0, MaxCurrencyChars);
             NotifyConnLostSec = C(NotifyConnLostSec, MinNotifySec, MaxNotifySec);
             NotifyHighPingSec = C(NotifyHighPingSec, MinNotifySec, MaxNotifySec);
@@ -937,7 +953,7 @@ namespace LoadView
             DataApps = C(DataApps, 0, MaxDataApps);
             DataSize = C(DataSize, MinSmallPt, MaxSmallPt);
 
-            if (Opacity < 0.30) Opacity = 0.30; else if (Opacity > 1.0) Opacity = 1.0;
+            Opacity = C(Opacity, 0.30, 1.0);
 
             // 0 means "never highlight" and is a documented, reachable choice — clamping it into the
             // 30..120 band (as this did when it was first written) turned switching the highlight off
@@ -957,15 +973,25 @@ namespace LoadView
             return Math.Round(C(gb, MinDataCapGb, MaxDataCapGb), 1);
         }
 
+        // 0 is "never highlight", and so is a threshold that is not a number at all.
         private static double Hot(double v)
         {
-            if (v == 0.0) return 0.0;
+            if (v == 0.0 || double.IsNaN(v)) return 0.0;
             return C(v, MinHotC, MaxHotC);
         }
 
+        // A graph's fixed top or red line: 0 (auto / off) for anything that is not a positive number.
+        private static double GraphScale(double v)
+        {
+            if (!(v > 0)) return 0;
+            return Math.Min(v, MaxGraphScale);
+        }
+
+        // NaN fails every comparison, so "v < lo" would let it through untouched: the test is written the
+        // other way round, and NaN comes out as lo.
         private static int C(int v, int lo, int hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }
-        private static float C(float v, float lo, float hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }
-        private static double C(double v, double lo, double hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }
+        private static float C(float v, float lo, float hi) { if (!(v >= lo)) return lo; if (v > hi) return hi; return v; }
+        private static double C(double v, double lo, double hi) { if (!(v >= lo)) return lo; if (v > hi) return hi; return v; }
 
         public void Save() { SaveTo(FilePath(), true); }
 
@@ -1589,10 +1615,14 @@ namespace LoadView
             return def;
         }
 
+        // NumberStyles.Float takes "NaN" and "Infinity" too, but no setting means either: they count as
+        // missing, like any other value that is not a number. Left in, a NaN got past every clamp (it fails
+        // each comparison) into a Font constructor, which threw at every start.
         private static double GetDouble(Dictionary<string, string> kv, string key, double def)
         {
             string v; double r;
-            if (kv.TryGetValue(key, out v) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out r))
+            if (kv.TryGetValue(key, out v) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out r)
+                && !double.IsNaN(r) && !double.IsInfinity(r))
                 return r;
             return def;
         }
@@ -1600,7 +1630,8 @@ namespace LoadView
         private static float GetFloat(Dictionary<string, string> kv, string key, float def)
         {
             string v; float r;
-            if (kv.TryGetValue(key, out v) && float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out r))
+            if (kv.TryGetValue(key, out v) && float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out r)
+                && !float.IsNaN(r) && !float.IsInfinity(r))
                 return r;
             return def;
         }
