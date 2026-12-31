@@ -11,13 +11,16 @@ namespace LoadView
     // remembers it, and never starts a drag from the chevron (OverChevron).
     internal sealed class Fold
     {
-        public bool Collapsed;
-        public bool Collapsible = true;   // off in a band docked at the top or bottom
-        public bool Hover;
+        // Each changes what the owner draws, so a change repaints it: a section is otherwise repainted
+        // only when what it shows changes (see InfoPanelBase.Set).
+        public bool Collapsed { get { return _collapsed; } set { if (_collapsed != value) { _collapsed = value; _owner.Invalidate(); } } }
+        public bool Collapsible { get { return _collapsible; } set { if (_collapsible != value) { _collapsible = value; _owner.Invalidate(); } } }   // off in a band docked at the top or bottom
+        public bool Hover { get { return _hover; } set { if (_hover != value) { _hover = value; _owner.Invalidate(); } } }
         public event EventHandler ToggleRequested;
 
         private readonly Control _owner;
         private readonly Func<Rectangle> _zone;   // where a press counts as "fold"
+        private bool _collapsed, _collapsible = true, _hover;
         private bool _press;
         private Point _at;
 
@@ -25,8 +28,8 @@ namespace LoadView
         {
             _owner = owner;
             _zone = zone;
-            owner.MouseEnter += delegate { Hover = true; owner.Invalidate(); };
-            owner.MouseLeave += delegate { Hover = false; owner.Invalidate(); };
+            owner.MouseEnter += delegate { Hover = true; };
+            owner.MouseLeave += delegate { Hover = false; };
             owner.MouseDown += delegate(object s, MouseEventArgs e)
             {
                 _press = e.Button == MouseButtons.Left && OverChevron(e.Location);
