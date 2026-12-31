@@ -596,12 +596,12 @@ namespace LoadView
             }
         }
         // CPU and GPU %, RAM bytes, disk and network bytes per second
-        public ListValue Kind { get { return _kind; } set { Set(ref _kind, value); } }
+        public ListValue Kind { get { return _kind; } set { if (Set(ref _kind, value)) RewordTaken(); } }
         public float TextSize { get { return _textSize; } set { Set(ref _textSize, value); } }
         // Settings -> Drives & processes -> Processes shown
         public int MaxRows { get { return _maxRows; } set { Set(ref _maxRows, value); } }
         // Net: Mbps rather than MB/s, like the NET graph
-        public bool Bits { get { return _bits; } set { Set(ref _bits, value); } }
+        public bool Bits { get { return _bits; } set { if (Set(ref _bits, value)) RewordTaken(); } }
         // Shown instead of the rows while there is nothing to list for a reason worth saying - TOP NET
         // waiting for its setup, say. Null for an ordinary empty list.
         public string Message { get { return _message; } set { Set(ref _message, value); } }
@@ -621,6 +621,15 @@ namespace LoadView
         // The rows last taken in, and their values as written: what the list shows of them.
         private ProcEntry[] _rowsTaken = new ProcEntry[0];
         private string[] _valuesTaken = new string[0];
+
+        // Another kind or unit: the rows taken in, written the new way - what the repaint the change has
+        // just asked for shows - so the next list is compared with that, whatever the formats have in common.
+        private void RewordTaken()
+        {
+            string[] values = new string[_rowsTaken.Length];
+            for (int i = 0; i < values.Length; i++) values[i] = Value(_rowsTaken[i]);
+            _valuesTaken = values;
+        }
 
         // Takes in a new list; true when it reads differently from the last - a name, a value as written
         // (TOP RAM's working sets move by the kilobyte, its rows by the megabyte), a count, or whether a

@@ -239,8 +239,9 @@ namespace LoadView
             _shownSinceTick = true;
         }
 
-        // Once per overlay tick: re-attach if Explorer took the window away, follow the taskbar if it
-        // moved, keep the popup above the taskbar, notice displays and taskbars coming and going.
+        // Re-attach if Explorer took the window away, follow the taskbar if it moved, keep the popup above
+        // the taskbar, notice displays and taskbars coming and going - and draw. The overlay's tick calls
+        // TickAfterShow; this is for a display or taskbar-settings change between ticks.
         public void Tick() { Tick(false); }
 
         // The same, right after Show has drawn this tick's readings (the overlay's tick does both): they
@@ -469,6 +470,8 @@ namespace LoadView
             private bool _stripFullscreen;   // the shell says a fullscreen app is up on the strip's monitor
             private string _drawn = "";      // what is on screen now, to skip identical redraws
             private Surface _surface;        // the picture, kept while the meter keeps its size
+            private bool _paintFailed;       // Windows would not make the picture last time (logged once)
+            private const string PaintFailed = "\u0000no picture";   // never a signature: those start with Where
 
             // Keeping off the buttons. _content is written by the worker that looked, read here.
             private volatile TaskbarContent _content;
@@ -630,7 +633,8 @@ namespace LoadView
 
             public void Redraw() { _drawn = ""; }
 
-            // Nothing drawn on its window since it was made, or since the last Redraw.
+            // Nothing drawn on its window since it was made, or since the last Redraw (a try that found no
+            // picture counts as drawn until the next redraw: see Render).
             public bool Undrawn { get { return _drawn.Length == 0; } }
 
             public void Unstick() { _fit = null; }
@@ -1233,10 +1237,14 @@ namespace LoadView
                 if (_surface == null) _surface = new Surface();
                 if (!_m.Paint(_surface, part, win.Size, content, rows, dpi, dark, Where == Where.Strip, _graphic))
                 {
-                    Log.Write("taskbar meter: no bitmap for " + win.Size + " (error " + Marshal.GetLastWin32Error() + ")");
-                    _drawn = "";   // tried again at the next redraw
+                    // Tried again at the next redraw (no signature matches this one), not straight away in
+                    // the same tick: a failed spot does not count as Undrawn. Logged once until it works.
+                    if (!_paintFailed) Log.Write("taskbar meter: no bitmap for " + win.Size + " (error " + Marshal.GetLastWin32Error() + ")");
+                    _paintFailed = true;
+                    _drawn = PaintFailed;
                     return;
                 }
+                _paintFailed = false;
                 bool ok;
                 if (Where == Where.Inside)
                 {
