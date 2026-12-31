@@ -192,7 +192,7 @@ namespace LoadView
         public bool NetUnitBytes = true;       // true: MB/s & kB/s ; false: Mbps & Kbps
         public bool ExternalIpEnabled = true;
         public int IpLanRefreshSec = 10;
-        public int IpWanRefreshSec = 600;
+        public int IpWanRefreshSec = 600;      // how often this PC asks for it: its own (see PerPcKeys)
         public bool ShowWanCountry = false;    // show the country of the WAN IP under WAN
         public bool ShowWanFlag = false;       // show the country flag next to it
 
@@ -203,7 +203,8 @@ namespace LoadView
         // are where a call or a game starts to suffer; the router's own ping is never judged by its
         // time (routers answer pings to themselves last). The extras are cheap - the link details are a
         // look at the network every 10 s, the badge comes with it - so they are on; the log writes a
-        // line only when an outage ends.
+        // line only when an outage ends. The target is each PC's own, like whether it pings at all (see
+        // PerPcKeys).
         public string ConnTarget = ConnectionMonitor.DefaultTarget;
         public int ConnIntervalSec = 5;
         public int ConnRedMs = 100;
@@ -410,7 +411,8 @@ namespace LoadView
         // the update, and the figure matters most to people on a metered plan, who will look for it.
         public bool ShowData = false;
         // Off by default: it needs the helper that runs with system rights, so it is switched on
-        // knowingly, and switching it on is what asks for the one-time setup. Off also stops the trace.
+        // knowingly, and switching it on is what asks for the one-time setup. Off also stops the trace. Each
+        // PC's own: another PC's settings never switch it on (see PerPcKeys).
         public bool ShowTopNet = false;
         public bool ShowDrives = true;
         public bool ShowIp = true;
@@ -1216,12 +1218,17 @@ namespace LoadView
         //    temperature driver and the chipset sensors are set up per PC, with Windows' consent, and must
         //    never be switched on by a file; reading a sleeping graphics card, talking to the makers' devices
         //    and the rest-of-the-PC estimate are about this PC's parts; a particular display is its screen;
+        //  - TOP NET, for the same reason as the CPU temperature driver: it has the helper that runs with
+        //    system rights start a network trace, and where the helper is not set up, switching it on asks
+        //    for that setup. Set up and switched on per PC, never by another PC's file;
         //  - listening for AirPods' broadcasts, which has this PC's Bluetooth radio listen - like asking the
         //    devices, for each PC to choose, never started by another PC's file;
         //  - the internet connections asked about on this PC's first start (NetworkPrompt): the public IP,
         //    its country and flag, the update check - an answer given on one PC is no answer for another
-        //    (a work PC, say), and a shared folder must not be a way round it. Likewise whether this PC
-        //    pings: the CONNECTION section's switch here, and the taskbar meter's PING (see PortableLines);
+        //    (a work PC, say), and a shared folder must not be a way round it - and how often the public IP
+        //    is asked for. Likewise whether this PC pings: the CONNECTION section's switch here, and the
+        //    taskbar meter's PING (see PortableLines); and whom it pings, the internet target - whoever can
+        //    write to a shared folder must not choose a host every PC then pings every few seconds;
         //  - docking on every display setup, which is about this PC's screens like the per-setup docks;
         //  - the data plan this PC's connections are on (see DataUsage): the day its period starts, its
         //    limit and whether only metered connections count. A desktop on a home line and a laptop on a
@@ -1233,9 +1240,10 @@ namespace LoadView
         internal static readonly string[] PerPcKeys =
         {
             "meterdisplay", "temptiles", "fantiles", "batterytiles", "widesensors", "accuratecputempdriver",
+            "show_" + SecTopNet,
             "readsleepinggpu", "batterylogitech", "batteryvendors", "batteryapple", "powerrestw",
-            "externalip", "showwancountry", "showwanflag", "checkupdates", "dockeverywhere", "dockall",
-            "show_" + SecConn,
+            "externalip", "ipwanrefreshsec", "showwancountry", "showwanflag", "checkupdates", "dockeverywhere", "dockall",
+            "show_" + SecConn, "conntarget",
             "datastartday", "datacapgb", "datameteredonly",
             "history", "historydays", "historyitems"
         };

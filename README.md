@@ -166,15 +166,19 @@ About shows the version and changelog.
   list would hide them);
 - *Accurate CPU temperature*, *Read chipset + fan sensors* and *Wake it to read it* (set up per PC, with Windows'
   consent — a file never switches them on);
+- *Show TOP NET* (likewise: it has the helper that runs with system rights start a network trace, and where that
+  helper is not set up yet, switching it on asks for the setup — another PC's settings never do either);
 - *Ask Logitech devices* and *Ask these devices* (battery requests to devices);
 - *AirPods and Beats* (it has this PC's Bluetooth listen for their broadcasts);
 - *Rest of the PC (W)* on the Power page;
 - the data plan under *Data usage*: *Period starts on day*, *Data limit* and *Count* (a desktop on a home line
   and a laptop on a phone's hotspot are on different plans; what the **DATA** section shows travels);
 - the taskbar meter's *Which display*, and its `PING`;
-- the internet connections LoadView may make there: *Show public (WAN) IP*, *Show country*, *Show flag*,
-  *Check for new versions*, and whether the **Connection** section is on (it pings) — what you allowed at home
-  is no answer for a work PC, and another PC's settings never make this one start pinging;
+- the internet connections LoadView may make there: *Show public (WAN) IP* and how often it is asked for
+  (*WAN refresh (s)*), *Show country*, *Show flag*, *Check for new versions*, whether the **Connection** section
+  is on (it pings) and its *Internet target* — what you allowed at home is no answer for a work PC, another PC's
+  settings never make this one start pinging, and whoever can write to the folder cannot choose whom your PCs
+  ping;
 - on the History page *Record history*, *Keep* and *What is recorded* — and the history itself, which never
   leaves the PC it was recorded on (whether a PC keeps one, with the busiest apps' names in it, is that PC's
   own choice, and fewer days kept delete older history only after that PC's own OK);

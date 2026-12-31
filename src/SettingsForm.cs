@@ -2264,10 +2264,11 @@ namespace LoadView
             // In the options' own words, as the pages name them (see Settings.PerPcKeys).
             Hint("Stays on each PC, either way: where the window sits and its docks (Use on every display setup); which "
                 + "temperature, fan and battery tiles show; Accurate CPU temperature, Read chipset + fan sensors and Wake it to "
-                + "read it; Ask Logitech devices and Ask these devices; AirPods and Beats; Rest of the PC (W); Period starts on "
-                + "day, Data limit and Count under Data usage; the taskbar meter's Which display and PING; Show public (WAN) "
-                + "IP, Show country, Show flag and Check for new versions; whether CONNECTION is on; on the History page Record "
-                + "history, Keep and What is recorded - and the history itself; and the sync folder itself.", 7);
+                + "read it; Show TOP NET; Ask Logitech devices and Ask these devices; AirPods and Beats; Rest of the PC (W); "
+                + "Period starts on day, Data limit and Count under Data usage; the taskbar meter's Which display and PING; Show "
+                + "public (WAN) IP, WAN refresh (s), Show country, Show flag and Check for new versions; whether CONNECTION is "
+                + "on, and its Internet target; on the History page Record history, Keep and What is recorded - and the history "
+                + "itself; and the sync folder itself.", 8);
         }
 
         private void SetSyncTick(bool on)
