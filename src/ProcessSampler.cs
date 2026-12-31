@@ -129,6 +129,8 @@ namespace LoadView
         internal int FirstGapMs = 1000;
         // Passes made, for the checks.
         internal int Passes;
+        // Passes after a start or a pause still to announce (see Fresh).
+        private int _freshLeft = 2;
 
         // The sampler thread's own state.
         private IntPtr _buf;
@@ -226,8 +228,20 @@ namespace LoadView
             // TOP VRAM switched off: its list goes now, as a pass would take it away, so that a pause does not
             // keep it to be shown stale when it is switched on again.
             if (!WantVram) lock (_lock) { _topVram = new ProcEntry[0]; _vramKind = VramKind.Unknown; }
-            if (changed) _wake.Set();
+            if (changed) Signal();
         }
+
+        // After Dispose the event is gone, and a late change has nothing to wake.
+        private void Signal()
+        {
+            try { _wake.Set(); }
+            catch (ObjectDisposedException) { }
+        }
+
+        // Raised on the sampler's thread after the first two passes once it starts or comes back from a pause
+        // - the lists afresh, then the first CPU and disk figures - so that a list just shown again is filled
+        // when they come rather than at the next refresh (see OverlayForm.OnListsFresh).
+        public event EventHandler Fresh;
 
         public bool Wanted { get { return _active; } }
         public int PeriodMs { get { return _periodMs; } }
@@ -239,7 +253,7 @@ namespace LoadView
             {
                 if (!_active)
                 {
-                    if (!paused) { paused = true; Pause(); }
+                    if (!paused) { paused = true; Pause(); _freshLeft = 2; }
                     _wake.WaitOne();
                     continue;
                 }
@@ -247,6 +261,16 @@ namespace LoadView
                 bool first = _prevTime == DateTime.MinValue;
                 try { Sample(); } catch { }
                 Passes++;
+                if (_freshLeft > 0)
+                {
+                    _freshLeft--;
+                    EventHandler fresh = Fresh;
+                    if (fresh != null)
+                    {
+                        try { fresh(this, EventArgs.Empty); }
+                        catch (Exception ex) { Log.Write("process lists read", ex); }
+                    }
+                }
                 _wake.WaitOne(first ? Math.Min(FirstGapMs, _periodMs) : _periodMs);
             }
             // The query and the buffer belong to this thread.
@@ -254,12 +278,12 @@ namespace LoadView
             if (_buf != IntPtr.Zero) { Marshal.FreeHGlobal(_buf); _buf = IntPtr.Zero; }
         }
 
-        // Nothing uses the lists. What TOP CPU, RAM and DISK showed goes - by the time anything shows them
-        // again it would only be stale - and so does what CPU and disk were measured against: the pass after
-        // a pause starts afresh, like the first one. TOP VRAM keeps its list and kind until the next pass
-        // reads them again (a kind not known yet would take its section off the overlay and put it back), and
-        // the process map stays for TOP GPU and TOP NET, which the next pass refreshes the same way; the GPU
-        // memory query is closed meanwhile.
+        // Nothing uses the lists. TOP CPU and TOP DISK go, and so does what CPU and disk were measured
+        // against: they are rates over the time between two passes, which a pause has no figure for, and the
+        // pass after a pause starts afresh, like the first one. The levels stay until the next pass, which
+        // comes the moment anything shows them again (see Fresh): TOP RAM, TOP VRAM's list and kind (a kind
+        // not known yet would take its section off the overlay and put it back), and the process map TOP GPU
+        // and TOP NET name their processes from. The GPU memory query is closed meanwhile.
         private void Pause()
         {
             _prevCpu = new Dictionary<int, long>();
@@ -270,7 +294,6 @@ namespace LoadView
             lock (_lock)
             {
                 _topCpu = none;
-                _topRam = none;
                 _topDisk = none;
             }
         }
@@ -704,8 +727,10 @@ namespace LoadView
         public void Dispose()
         {
             _stop = true;
-            _wake.Set();
-            try { if (_thread != null) _thread.Join(700); } catch { }
+            Signal();
+            try { if (_thread != null) _thread.Join(700); } catch { }   // a thread never started: nothing to wait for
+            // The thread's event too, once nothing waits on it: a thread still in a pass keeps it.
+            if (_thread == null || !_thread.IsAlive) { try { _wake.Dispose(); } catch { } }
         }
     }
 }

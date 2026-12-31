@@ -274,8 +274,11 @@ namespace LoadView
             // The watch answers on a thread of its own the moment something changes; the screen follows
             // at once rather than at the next tick.
             _micWatch.Changed += OnMicChanged;
-            // The process lists are read only while they can be seen (see ApplySampling).
+            // The process lists are read only while they can be seen (see ApplySampling), and shown as soon
+            // as they are read again; the open Settings dialog's sensor list fills in the same way.
             VisibleChanged += delegate { ApplySampling(); };
+            _procs.Fresh += OnListsFresh;
+            _sampler.SensorsFresh += OnSensorsFresh;
         }
 
         protected override CreateParams CreateParams
@@ -573,7 +576,7 @@ namespace LoadView
                 UpdateCheck.CheckIfOlderThan(TimeSpan.FromHours(1));
             }
             _inSettings = true;
-            ApplySampling(true);   // the dialog lists every temperature there is: read them first
+            ApplySampling();   // the dialog lists every temperature there is: read them (see OnSensorsFresh)
             string staged = null;
             try
             {
@@ -2638,24 +2641,19 @@ namespace LoadView
             return w;
         }
 
-        // How long opening Settings may wait for temperatures that were not being read.
-        private const int SettingsSensorWaitMs = 2000;
         private int _gpuRejoinsSeen;
-
-        private void ApplySampling() { ApplySampling(false); }
 
         // Hands SamplingFor's answer to the readers. Called wherever it can change: the settings applied
         // (start, Settings and its live preview, Cancel, the sync folder), the overlay shown or hidden, the
         // meter switched from its menu, the Settings dialog opened and closed. Sleep changes none of it: the
-        // readers carry on after a resume by themselves. settingsOpening: the dialog's temperature list is
-        // made from what is readable, so a part just switched on for it is waited for (briefly).
-        private void ApplySampling(bool settingsOpening)
+        // readers carry on after a resume by themselves. Nothing here waits for them: what they read when
+        // switched on comes to the screen when it is there (OnListsFresh, OnSensorsFresh).
+        private void ApplySampling()
         {
             if (_closing || IsDisposed || _sampler == null || _procs == null || _settings == null || _history == null) return;
             SamplingWants w = SamplingFor(_settings, Visible, _inSettings, _history.Wants(HistoryCh.ItemTemps),
                 _history.Wants(HistoryCh.ItemGpu), _history.Wants(HistoryCh.ItemProcs));
-            _sampler.WantSensors(w.CpuTemp, w.GpuTemp, w.DiskTemps);
-            _sampler.WantGpuUse(w.GpuUse);
+            _sampler.WantSampling(w.CpuTemp, w.GpuTemp, w.DiskTemps, w.GpuUse);
             // Back in the query after a while out of it: the GPU graph starts afresh rather than draw on
             // from where it stopped.
             if (_sampler.GpuRejoins != _gpuRejoinsSeen)
@@ -2664,7 +2662,36 @@ namespace LoadView
                 if (_gpu != null) _gpu.ClearHistory();
             }
             _procs.SetWanted(w.Procs, _timer != null ? _timer.Interval : 1000);
-            if (settingsOpening) _sampler.WaitSensors(SettingsSensorWaitMs);
+        }
+
+        // On the process sampler's thread: its first passes after a start or a pause are in.
+        private void OnListsFresh(object sender, EventArgs e) { OnUiQuiet(RefreshLists); }
+
+        // On the temperature thread: what was switched on has been read.
+        private void OnSensorsFresh(object sender, EventArgs e) { OnUiQuiet(SensorsRead); }
+
+        private void OnUiQuiet(MethodInvoker m)
+        {
+            try { if (IsHandleCreated && !IsDisposed) BeginInvoke(m); }
+            catch (InvalidOperationException) { }   // the window is going away
+        }
+
+        // The lists the sampler makes, on screen now rather than at the next refresh, which can be ten
+        // seconds off: the overlay has just been shown, and its lists were paused.
+        private void RefreshLists()
+        {
+            if (_closing || IsDisposed || !Visible || _procs == null) return;
+            _topCpu.Rows = _procs.TopCpu(); _topCpu.Invalidate();
+            _topRam.Rows = _procs.TopRam(); _topRam.Invalidate();
+            _topDisk.Rows = _procs.TopDisk(); _topDisk.Invalidate();
+            if (_settings.ShowTopVram) RefreshVram();
+        }
+
+        // The Settings dialog opened with temperatures that were not being read; they are now, and its list
+        // of sensors is made again with them.
+        private void SensorsRead()
+        {
+            if (_openSettings != null && !_openSettings.IsDisposed) _openSettings.SensorsChanged();
         }
 
         // ---------- drive health ----------

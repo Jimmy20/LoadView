@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Management;   // requires /r:System.Management.dll
 using System.Runtime.InteropServices;
@@ -248,28 +249,38 @@ namespace LoadView
         private volatile bool _severalGpus = true;
         public bool SeveralGpus { get { return _severalGpus; } }
 
-        // A pass now, which sees everything wanted so far (see WaitFresh).
+        // A pass now, which sees everything wanted so far (see Fresh).
         private void Wake()
         {
             lock (_lock) _ticket = _passStarted + 1;
-            _wake.Set();
+            Signal();
         }
 
-        // Waits (at most timeoutMs) until a pass that began after the last switch-on has finished - so that
-        // what was just switched on has been read, or found not there. For the Settings dialog, whose
-        // temperature list is made from what is readable when it opens. False on a timeout, or with no
-        // thread.
-        public bool WaitFresh(int timeoutMs)
+        // After Dispose the event is gone, and a late switch has nothing to wake.
+        private void Signal()
+        {
+            try { _wake.Set(); }
+            catch (ObjectDisposedException) { }
+        }
+
+        // Raised on the temperature thread when the pass that reads what was last switched on has finished:
+        // what was switched on has been read, or found not there. The open Settings dialog lists the
+        // sensors from what is readable, and fills in what was not being read when it opened (see
+        // OverlayForm.OnSensorsFresh) - rather than the dialog waiting for it on the UI thread.
+        public event EventHandler Fresh;
+
+        // For the checks: waits (at most timeoutMs) for that pass. False on a timeout, or with no thread.
+        internal bool WaitFresh(int timeoutMs)
         {
             if (_thread == null) return false;
-            DateTime until = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+            Stopwatch sw = Stopwatch.StartNew();
             lock (_lock)
             {
                 while (_passDone < _ticket)
                 {
-                    int left = (int)(until - DateTime.UtcNow).TotalMilliseconds;
+                    long left = timeoutMs - sw.ElapsedMilliseconds;
                     if (left <= 0 || _stop || !_thread.IsAlive) return false;
-                    Monitor.Wait(_lock, left);
+                    Monitor.Wait(_lock, (int)left);
                 }
                 return true;
             }
@@ -385,6 +396,7 @@ namespace LoadView
             while (!_stop)
             {
                 int gen;
+                bool landed;
                 lock (_lock) gen = ++_passStarted;
                 // What this pass does, decided once: a switch flipped meanwhile is for the next pass.
                 bool cpuW = _wantCpu, gpuW = _wantGpu || _wantCardPower, diskW = _wantDisks, healthW = _healthWanted;
@@ -441,8 +453,18 @@ namespace LoadView
                     if (!diskW) { _diskHold.Clear(); _disksAsleep = new SensorReading[0]; }
                     if (disks != null) _diskHold.Merge(disks);
                     if (disksAsleep != null) _disksAsleep = disksAsleep;
+                    landed = _passDone < _ticket && gen >= _ticket;
                     _passDone = gen;
                     Monitor.PulseAll(_lock);
+                }
+                if (landed)
+                {
+                    EventHandler fresh = Fresh;
+                    if (fresh != null)
+                    {
+                        try { fresh(this, EventArgs.Empty); }
+                        catch (Exception ex) { Log.Write("temperatures read", ex); }
+                    }
                 }
 
                 // ~3 s, or at once when something is switched on; with nothing wanted, until something is.
@@ -808,9 +830,11 @@ namespace LoadView
         public void Dispose()
         {
             _stop = true;
-            _wake.Set();
+            Signal();
             bool stopped = true;
             try { if (_thread != null) stopped = _thread.Join(700); } catch { }
+            // The thread's event too, once nothing waits on it: a thread still stuck in a pass keeps it.
+            if (stopped) { try { _wake.Dispose(); } catch { } }
             if (_nvmlReady) { try { NvmlShutdown(); } catch { } }
             try { _amd.Dispose(); } catch { }
             try { _intel.Dispose(); } catch { }
@@ -822,12 +846,14 @@ namespace LoadView
 
     // The ACPI thermal zone through WMI (MSAcpi_ThermalZoneTemperature): the CPU temperature's second
     // source, after the driver helper's (see TempProvider.TryGetCpu). On many machines a standard user gets
-    // no answer from it - "Not supported", or access denied - and asking anyway cost 17-18 ms of this
-    // process's CPU each time, plus WMI's own work, every 3 s for as long as LoadView ran. So after
-    // FailLimit failures in a row it is asked only every RetrySec, and at the first look after a gap - the
-    // computer slept, the clock moved, or nothing wanted the reading for a while - when a firmware that
-    // refused may answer. One that answers is asked every pass, as it always was, through a connection
-    // kept from pass to pass rather than made anew each time.
+    // no answer from it - "Not supported", or access denied - and asking anyway cost 10-18 ms of this
+    // process's CPU each time, plus WMI's own work, every 3 s for as long as LoadView ran. So one that has
+    // not answered once this session is, after FailLimit failures in a row, asked only every RetrySec, and
+    // at the first look after a gap - the computer slept, the clock moved, or nothing wanted the reading for
+    // a while - when a firmware that refused may answer. One that has answered is asked every pass, as it
+    // always was, misses or not: a few missed passes there are WMI busy or restarting, and its reading
+    // must come back with it, not half an hour later. It is asked through a connection kept from pass to
+    // pass rather than made anew each time.
     //
     // It is not skipped while the performance counter's thermal zone has a reading: where both answer, the
     // WMI one is what TryGetCpu shows (in tenths of a kelvin, against the counter's whole kelvins), and
@@ -842,6 +868,7 @@ namespace LoadView
         public const double GapSec = 60;
 
         private int _fails;                                 // in a row, up to FailLimit
+        private bool _answered;                             // it has given a reading this session
         private DateTime _retryUtc = DateTime.MinValue;     // backed off: not asked again before this
         private DateTime _lastUtc = DateTime.MinValue;      // the last look, asked or not
         private ManagementObjectSearcher _searcher;         // kept while WMI answers
@@ -851,7 +878,7 @@ namespace LoadView
         internal Reader ReadForTest { get; set; }
         internal int Asked { get; private set; }
 
-        public bool BackedOff { get { return _fails >= FailLimit; } }
+        public bool BackedOff { get { return !_answered && _fails >= FailLimit; } }
 
         // The hottest zone in °C, or false: no answer, or nothing in range - or not asked, backed off.
         public bool TryRead(DateTime now, out double celsius)
@@ -859,10 +886,10 @@ namespace LoadView
             celsius = 0;
             bool gap = _lastUtc != DateTime.MinValue && (now < _lastUtc || (now - _lastUtc).TotalSeconds > GapSec);
             _lastUtc = now;
-            if (_fails >= FailLimit && !gap && now < _retryUtc) return false;
+            if (BackedOff && !gap && now < _retryUtc) return false;
             Asked++;
             bool ok = ReadForTest != null ? ReadForTest(out celsius) : Query(out celsius);
-            if (ok) { _fails = 0; return true; }
+            if (ok) { _fails = 0; _answered = true; return true; }
             celsius = 0;
             if (_fails < FailLimit) _fails++;
             if (_fails >= FailLimit) _retryUtc = now.AddSeconds(RetrySec);

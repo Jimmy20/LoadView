@@ -87,8 +87,10 @@ namespace LoadView
             new OptionalCounter(@"\GPU Engine(*)\Utilization Percentage");
         // Something shows the GPU's use (the graph, TOP GPU, the meter, the history); see WantGpuUse.
         private bool _gpuShown = true;
-        // TempProvider.SeveralGpus as the counter was last decided by.
+        // TempProvider.SeveralGpus as the counter was last decided by; and a want changed that it has not
+        // been decided by yet (see WantGpuEngines).
         private bool _severalSeen = true;
+        private bool _gpuUndecided;
         // Samples to leave out after the counter has joined the query again: a rate needs two.
         private int _gpuSkip;
         // The GPU engine instances as PDH gave them, read in place (see ComputeGpuInPlace).
@@ -202,11 +204,23 @@ namespace LoadView
             _passive.Want(_q, limit);
             _energy.Want(_q, energy);
             if (_temps != null) _temps.WantCardPower = cards;
-            WantGpuEngines();   // the cards' power is read in the GPU pass, which the engine counters guide
+            // The cards' power is read in the GPU pass, which the engine counter guides: decided with the
+            // rest of what is wanted (WantSampling, called right after this by the overlay), or at the next
+            // sample - not now, with the other wants not yet set, which could take it out and put it back.
+            _gpuUndecided = true;
         }
 
-        // The temperatures the overlay uses (see TempProvider.Want): the CPU's thermal zone, the GPUs', the
-        // disks'. All of them until it says otherwise.
+        // What the overlay uses (see OverlayForm.SamplingFor), all at once: the temperatures (see
+        // TempProvider.Want) and whether anything shows the GPU's use. The engine counter is decided once,
+        // with all of it set.
+        public void WantSampling(bool cpu, bool gpu, bool disks, bool gpuUse)
+        {
+            if (_temps != null) _temps.Want(cpu, gpu, disks);
+            _gpuShown = gpuUse;
+            WantGpuEngines();
+        }
+
+        // The same, one part at a time (for the checks).
         public void WantSensors(bool cpu, bool gpu, bool disks)
         {
             if (_temps == null) return;
@@ -214,16 +228,18 @@ namespace LoadView
             WantGpuEngines();
         }
 
-        // Waits (at most timeoutMs) for the temperature pass that reads what was just switched on: see
-        // TempProvider.WaitFresh.
-        public bool WaitSensors(int timeoutMs) { return _temps != null && _temps.WaitFresh(timeoutMs); }
-
-        // Whether anything shows the GPU's use: its graph, TOP GPU (whose per-process figures come from the
-        // same counter), the meter's GPU reading, the history's.
         public void WantGpuUse(bool shown)
         {
             _gpuShown = shown;
             WantGpuEngines();
+        }
+
+        // Raised on the temperature thread when the temperatures just switched on have been read (see
+        // TempProvider.Fresh).
+        public event EventHandler SensorsFresh
+        {
+            add { if (_temps != null) _temps.Fresh += value; }
+            remove { if (_temps != null) _temps.Fresh -= value; }
         }
 
         // How many times the GPU engine counter has joined the query again after it was out of it. The GPU
@@ -246,6 +262,7 @@ namespace LoadView
         {
             bool several = _temps == null || _temps.SeveralGpus;
             _severalSeen = several;
+            _gpuUndecided = false;
             bool want = _gpuShown || several || (_temps != null && _temps.GpuPassWanted);
             bool had = _gpu.Handle != IntPtr.Zero;
             _gpu.Want(_q, want);
@@ -297,8 +314,9 @@ namespace LoadView
             // <=10 s refresh) — the first post-resume rate samples are bogus, so settle a few ticks.
             if (gap > Math.Max(15.0, IntervalMs / 1000.0 * 5.0)) _settleTicks = 3;
 
-            // The temperature thread has found out how many graphics devices there are (see WantGpuEngines).
-            if (_temps != null && _temps.SeveralGpus != _severalSeen) WantGpuEngines();
+            // A want not decided by yet, or the temperature thread has found out how many graphics devices
+            // there are (see WantGpuEngines).
+            if (_gpuUndecided || (_temps != null && _temps.SeveralGpus != _severalSeen)) WantGpuEngines();
 
             bool collected = _q.Collect();
             MetricsSnapshot s = new MetricsSnapshot();
