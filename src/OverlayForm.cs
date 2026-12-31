@@ -251,6 +251,8 @@ namespace LoadView
             _timer = new Timer();
             _timer.Interval = 1000;
             _timer.Tick += OnTick;
+            // Only while a job is on (see UpdateHelper): a timer that ticks for nothing keeps waking the
+            // computer from its idle states.
             _beatTimer = new Timer();
             _beatTimer.Interval = 1000;
             _beatTimer.Tick += OnBeat;
@@ -398,7 +400,7 @@ namespace LoadView
             MenuItem(_menu.Items, "Contact me", delegate { OpenContact(); });
             MenuItem(_menu.Items, "About", delegate { OpenAbout(); });
             _menu.Items.Add(new ToolStripSeparator());
-            MenuItem(_menu.Items, "Exit", delegate { Close(); });
+            MenuItem(_menu.Items, "Exit", delegate { ExitApp(); });
             return _menu;
         }
 
@@ -431,7 +433,7 @@ namespace LoadView
             MenuItem(tm.Items, "Contact me", delegate { OpenContact(); });
             MenuItem(tm.Items, "About", delegate { OpenAbout(); });
             tm.Items.Add(new ToolStripSeparator());
-            MenuItem(tm.Items, "Exit", delegate { Close(); });
+            MenuItem(tm.Items, "Exit", delegate { ExitApp(); });
             _tray.ContextMenuStrip = tm;
         }
 
@@ -612,7 +614,7 @@ namespace LoadView
         private bool ApplyUpdate(string staged)
         {
             string error;
-            if (Updater.Swap(staged, out error)) { Close(); return true; }
+            if (Updater.Swap(staged, out error)) { ExitApp(); return true; }   // see ExitApp: the setup's download window
             MessageBox.Show(this, Lang.F("LoadView could not replace its exe ({0}). Nothing was changed; the download "
                 + "page has the new version.", error), "LoadView", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
@@ -1226,6 +1228,7 @@ namespace LoadView
                 bool added = !_helperEngaged || (temp && !_engagedTemp) || (net && !_engagedNet);
                 if (!_helperEngaged) WatchAwake(true);
                 _helperEngaged = true;
+                if (!_closing) _beatTimer.Start();
                 _engagedTemp = temp;
                 _engagedNet = net;
                 if (added) _starts.Reset(false);
@@ -1237,6 +1240,7 @@ namespace LoadView
                 _engagedTemp = _engagedNet = false;
                 _helperRestartAt = double.NaN;
                 WatchAwake(false);
+                _beatTimer.Stop();
                 TempIpc.SetWants(false, false);
                 TempIpc.ClearHeartbeat();   // helper self-exits within a second
                 PublishTrouble();
@@ -1455,6 +1459,7 @@ namespace LoadView
             // The antivirus refused this version's helper: no setup either (it would copy the same exe
             // again) until Try again - which says so wherever the helper's state is shown.
             if (_starts.Blocked) return;
+            if (_setupFetching) return;   // the user has just said yes; its downloads are under way
             // Each job is offered once per session. A temperature setup covers TOP NET as well, so
             // after it has been declined, switching TOP NET on still offers TOP NET's own.
             bool askTemp = WantTemp && !_tempReady && !_promptedTemp;
@@ -1488,14 +1493,89 @@ namespace LoadView
             DialogResult r = MessageBox.Show(this, msg, title, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (r != DialogResult.Yes) return;
 
-            string args = "--net-setup";
-            if (full)
+            if (!full) { LaunchSetup("--net-setup", title); return; }
+
+            // What the setup installs is fetched first, as the logged-on user: this process is the one
+            // that has the proxy's credentials, and the elevated setup then downloads nothing itself.
+            // The elevated side checks each file's hash (and the installer's signature) itself, so it
+            // isn't trusting us. Only what is not installed yet - in a small window of its own (see
+            // SetupFetchForm): the overlay and the helper's heartbeat go on meanwhile, and the prompt
+            // that follows comes from the window in front.
+            bool needZip = !TempIpc.LibraryReady(), needDriver = !PawnIoSetup.DriverInstalled();
+            _setupTrouble = HelperTrouble.None;   // a new try: what went wrong last time is not news
+            _setupTroubleDetail = "";
+            if (!needZip && !needDriver) { LaunchSetup("--temp-setup \"\" \"\"", title); return; }
+
+            bool ok;
+            _setupFetching = true;
+            PublishTrouble();
+            try
             {
-                // Fetch the sensor library here, as the logged-on user: this process is the one that
-                // has the proxy credentials. The elevated side verifies the hash, so it isn't trusting us.
-                string zip = TempIpc.DownloadLhmZipAsUser();
-                args = "--temp-setup";
-                if (!string.IsNullOrEmpty(zip)) args += " \"" + zip + "\"";
+                using (SetupFetchForm f = new SetupFetchForm(title, needZip, needDriver))
+                {
+                    _setupWindow = f;
+                    f.Fetched = delegate
+                    {
+                        // Switched off meanwhile, or set up by somebody else: nothing to ask for any more.
+                        if (_closing || IsDisposed || !WantTemp || _tempReady) return;
+                        LaunchSetup("--temp-setup \"" + f.Zip + "\" \"" + f.Installer + "\"", title);
+                    };
+                    if (f.ShowDialog(this) != DialogResult.OK) { ok = true; return; }   // cancelled: as a No
+                    ok = f.Ok;
+                }
+            }
+            finally
+            {
+                _setupFetching = false;
+                _setupWindow = null;
+                if (!_closing && !IsDisposed) PublishTrouble();
+            }
+            if (_closing || IsDisposed) return;
+            if (!ok && WantTemp && !_tempReady)
+            {
+                // No administrator prompt for a setup that could only fail.
+                SetSetupTrouble(HelperTrouble.Offline, "");
+                MessageBox.Show(this, HelperLink.Text(HelperTrouble.Offline, ""), title,
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            // The temperature switched off meanwhile and TOP NET on: TOP NET's own setup, now.
+            if (!WantTemp && NeedsSetup() && !_inSettings) PromptAndSetup();
+        }
+
+        // A setup download is under way (see PromptAndSetup): no second prompt meanwhile.
+        private bool _setupFetching;
+        private SetupFetchForm _setupWindow;
+
+        // Exit, from the overlay's menu or the tray's. The tray and the meter still work while the
+        // setup's download window is open, so Exit can come from inside its loop: that window goes
+        // first (as a Cancel), and the overlay closes once the loop has ended - not from within it,
+        // under whatever called the setup.
+        private void ExitApp()
+        {
+            if (_setupWindow != null && !_setupWindow.IsDisposed)
+            {
+                _setupWindow.Close();
+                try { BeginInvoke(new MethodInvoker(Close)); } catch { }
+                return;
+            }
+            Close();
+        }
+
+        // The one UAC prompt, and the elevated setup behind it. What was checked before the question is
+        // checked again here: the downloads may have taken minutes, and meanwhile the antivirus may have
+        // refused the helper, or a DLL may have arrived next to LoadView.exe (see Elevation).
+        private void LaunchSetup(string args, string title)
+        {
+            if (_starts.Blocked) { PublishTrouble(); return; }
+            string planted = Elevation.PlantedBesideSelf();
+            if (planted != null)
+            {
+                Log.Write("helper setup not started: " + planted + " sits next to the exe");
+                SetSetupTrouble(HelperTrouble.Planted, planted);
+                MessageBox.Show(HelperLink.Text(HelperTrouble.Planted, planted), title,
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
             try
             {
@@ -1621,6 +1701,9 @@ namespace LoadView
                         _setupTrouble = HelperTrouble.None;
                         _starts.Reset(true);
                         ForgetBlocked();
+                        // What it installed came from these: not needed again unless it is (and then
+                        // fetched anew).
+                        if (_tempReady) TempIpc.DeleteSetupDownloads();
                     }
                     // Start it now rather than at the next look - within the budget.
                     if (!restarting) StartHelper(now);
@@ -1735,7 +1818,7 @@ namespace LoadView
             HelperTrouble t = CurrentTrouble(AwakeClock.Now(), out detail);
             if (t != HelperTrouble.None) return HelperLink.Text(t, detail);
             if (!_netReady)
-                return _setupProc != null || (DateTime.UtcNow - _setupLaunchedUtc).TotalMinutes < 3
+                return _setupFetching || _setupProc != null || (DateTime.UtcNow - _setupLaunchedUtc).TotalMinutes < 3
                     ? Lang.T("Setting up…")
                     : Lang.T("Not set up yet: switch TOP NET off and on in Settings to set it up.");
             if (_netError != 0)
@@ -2061,7 +2144,7 @@ namespace LoadView
             _sampler.Warmup();
             OnTick(null, null);
             _timer.Start();
-            _beatTimer.Start();
+            // _beatTimer: started by ApplyVisuals above when a job is on (see UpdateHelper).
             if (_settings.AlwaysOnTop) AssertTopmost();
             if (asked) SaveSettings();   // the answer; before the opacity trick below, which would be saved too
             StartSync();

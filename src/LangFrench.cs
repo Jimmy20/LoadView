@@ -112,6 +112,7 @@ namespace LoadView
             d["Chipset & others"] = "Chipset et autres";
             d["Choose folder..."] = "Choisir le dossier...";
             d["Choose the device..."] = "Choisissez l'appareil...";
+            d["Click Continue: Windows then asks for administrator permission."] = "Cliquez sur Continuer : Windows demandera alors l'autorisation d'administrateur.";
             d["Click the microphone's line to mute or unmute it"] = "Un clic sur la ligne du micro le coupe ou le rétablit";
             d["Click to mute or unmute it."] = "Cliquez pour le couper ou le rétablir.";
             d["CLK"] = "FRÉQ";
@@ -129,6 +130,7 @@ namespace LoadView
             d["Connection quality"] = "Qualité de la connexion";
             d["Connection restored"] = "Connexion rétablie";
             d["Contact me"] = "Me contacter";
+            d["Continue"] = "Continuer";
             d["Controller {0}"] = "Manette {0}";
             d["Copied {0} rows."] = "{0} lignes copiées.";
             d["Copied."] = "Copié.";
@@ -178,6 +180,7 @@ namespace LoadView
             d["Dock to edge"] = "Ancrer au bord";
             d["Download series colour."] = "Couleur de la courbe de téléchargement.";
             d["Download speed"] = "Débit descendant";
+            d["Downloading what the setup needs…"] = "Téléchargement de ce dont la configuration a besoin…";
             d["Downloading... {0} %"] = "Téléchargement... {0} %";
             d["Downloads the new LoadView.exe from GitHub, checks it, puts it in place of this one and restarts LoadView. Your settings stay."] = "Télécharge le nouveau LoadView.exe depuis GitHub, le vérifie, le met à la place de celui-ci et redémarre LoadView. Vos réglages sont conservés.";
             d["Drag across the graph to zoom in, right-click to zoom out. A gap: LoadView was not running or the PC was asleep."] = "Glissez sur le graphique pour zoomer, clic droit pour dézoomer. Un trou : LoadView ne tournait pas ou le PC était en veille.";
@@ -198,6 +201,7 @@ namespace LoadView
             d["enough"] = "suffit";
             d["Ethernet"] = "Ethernet";
             d["Every display"] = "Tous les écrans";
+            d["Everything is downloaded."] = "Tout est téléchargé.";
             d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Noms d'exe séparés par des virgules, tels que les montre l'onglet Détails du Gestionnaire des tâches : discord, obs64.";
             d["Exit"] = "Quitter";
             d["Experimental. Apple's earbuds tell their battery only to iPhones nearby, in a Bluetooth broadcast. LoadView listens for it passively - nothing is sent, nothing connects - a few seconds a minute, only while yours are connected to this PC and their tile is shown."] = "Expérimental. Les écouteurs d'Apple n'indiquent leur batterie qu'aux iPhone à proximité, dans une diffusion Bluetooth. LoadView l'écoute passivement – il n'envoie rien et ne se connecte à rien – quelques secondes par minute, seulement quand les vôtres sont connectés à ce PC et que leur tuile est affichée.";
@@ -308,6 +312,7 @@ namespace LoadView
             d["LoadView can use the internet for the things below. Choose what you want; you can change it any time in Settings."] = "LoadView peut utiliser Internet pour ce qui suit. Choisissez ce que vous voulez ; vous pourrez le modifier à tout moment dans les réglages.";
             d["LoadView cannot set this up from where it is: {0} sits next to LoadView.exe, and Windows could load it with administrator rights. Move LoadView.exe to a folder of its own, then try again."] = "LoadView ne peut pas le configurer depuis cet emplacement : {0} se trouve à côté de LoadView.exe, et Windows pourrait le charger avec les droits d'administrateur. Déplacez LoadView.exe dans un dossier à lui, puis réessayez.";
             d["LoadView cannot write to its own folder ({0}). Use the download page instead."] = "LoadView ne peut pas écrire dans son propre dossier ({0}). Utilisez plutôt la page de téléchargement.";
+            d["LoadView could not download what the setup installs, or what arrived was not the expected file. Check the internet connection, then try again."] = "LoadView n'a pas pu télécharger ce que la configuration installe, ou ce qui est arrivé n'était pas le fichier attendu. Vérifiez la connexion Internet, puis réessayez.";
             d["LoadView could not replace its exe ({0}). Nothing was changed; the download page has the new version."] = "LoadView n'a pas pu remplacer son exe ({0}). Rien n'a été modifié ; la page de téléchargement propose la nouvelle version.";
             d["LoadView has been updated, so the accurate CPU temperature and TOP NET need their one-time setup again (the helper that runs with system rights has to be refreshed)."] = "LoadView a été mis à jour : la température CPU précise et TOP RÉSEAU doivent refaire leur configuration unique (l'assistant qui s'exécute avec les droits système doit être renouvelé).";
             d["LoadView has been updated, so the accurate CPU temperature needs its one-time setup again (the reader that runs with system rights has to be refreshed)."] = "LoadView a été mis à jour : la température CPU précise doit refaire sa configuration unique (le lecteur qui s'exécute avec les droits système doit être renouvelé).";
@@ -760,6 +765,7 @@ namespace LoadView
             d["What is sent: Windows' own ping (32 bytes, as ping.exe sends) to the internet target every 5 s at the default - about 2 MB a day of your connection - and to the router every 2 s, on your own network. On a metered connection or with battery saver on, at most every 10 s; a target that never answers, once a minute. No administrator rights; nothing at all while the section and the meter's PING are both off."] = "Ce qui est envoyé : le ping de Windows (32 octets, comme celui de ping.exe) vers la cible sur Internet toutes les 5 s par défaut – environ 2 Mo par jour de votre connexion – et vers le routeur toutes les 2 s, sur votre propre réseau. Sur une connexion limitée ou avec l'économiseur de batterie, au plus toutes les 10 s ; vers une cible qui ne répond jamais, une fois par minute. Sans droits d'administrateur ; rien du tout tant que la section et le PING de l'indicateur sont désactivés.";
             d["What POWER counts and what it costs is on the Power page."] = "Ce que PUISSANCE compte et ce que cela coûte se règle sur la page Consommation.";
             d["What's new"] = "Nouveautés";
+            d["When it is done, Windows asks for administrator permission."] = "Ensuite, Windows demandera l'autorisation d'administrateur.";
             d["When the data used this period reaches 80% of the limit set on the Network & IP page, and when it reaches the limit: each once per period."] = "Quand les données utilisées sur la période atteignent 80 % de la limite fixée sur la page Réseau et IP, puis la limite elle-même : chaque fois une seule fois par période.";
             d["Where"] = "Emplacement";
             d["Where fan speeds come from"] = "D'où viennent les vitesses";

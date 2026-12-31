@@ -463,6 +463,161 @@ namespace LoadView
             catch { return false; }
         }
 
+        // ---- one file, known by what it is rather than by its name ----
+        //
+        // A name in in\ may be replaced at any moment by whoever may add files there. A file's identity
+        // - its volume and its number on that volume - says whether what a name leads to now is still
+        // the very file that was made. (NTFS numbers carry a sequence count, so a deleted file's number
+        // does not come back for the next file made.)
+        internal struct FileId
+        {
+            public bool Known;
+            public uint Volume;
+            public ulong Index;
+        }
+
+        // The identity of the file an open handle stands for; false (and an unknown id) on failure.
+        public static bool IdOf(SafeFileHandle h, out FileId id)
+        {
+            id = new FileId();
+            try
+            {
+                ByHandleInfo info;
+                if (h == null || h.IsInvalid || !GetFileInformationByHandle(h, out info)) return false;
+                id.Volume = info.VolumeSerial;
+                id.Index = ((ulong)info.IndexHigh << 32) | info.IndexLow;
+                id.Known = true;
+                return true;
+            }
+            catch { return false; }
+        }
+
+        // Whether a file found under the name may be given a new time: the very file `mine` names, a
+        // plain file - not a folder, not a link - and under no other name. (A second name would be a
+        // hard link that somebody else could have chosen; the file this process makes has one name.)
+        internal static bool SameFile(FileId mine, uint attributes, uint links, uint volume, ulong index)
+        {
+            if (!mine.Known) return false;
+            if ((attributes & (AttrReparsePoint | AttrDirectory)) != 0) return false;
+            if (links != 1) return false;
+            return volume == mine.Volume && index == mine.Index;
+        }
+
+        // Gives the file at `path` a new last-write time, and nothing else - only when it is the file
+        // `mine` names (see SameFile). Opened without following a link (a link would be opened as
+        // itself, and refused), never as a folder (no backup semantics), for its attributes alone: its
+        // content is never opened, read or written. True when the time was changed; false when the
+        // name leads to anything else, or to nothing.
+        //
+        // The new time is now, and never the time it already had: the SYSTEM helper only looks for a
+        // change (see HeartbeatWatch).
+        public static bool TouchIfSame(string path, FileId mine)
+        {
+            if (!mine.Known) return false;
+            try
+            {
+                using (SafeFileHandle h = CreateFile(path, FileReadAttributes | FileWriteAttributes, ShareAll, IntPtr.Zero,
+                    OpenExisting, FlagOpenReparsePoint, IntPtr.Zero))
+                {
+                    if (h.IsInvalid) return false;
+                    ByHandleInfo info;
+                    if (!GetFileInformationByHandle(h, out info)) return false;
+                    ulong index = ((ulong)info.IndexHigh << 32) | info.IndexLow;
+                    if (!SameFile(mine, info.Attributes, info.Links, info.VolumeSerial, index)) return false;
+
+                    long now = DateTime.UtcNow.ToFileTimeUtc();
+                    if (now == info.LastWriteTime) now++;
+                    // FILE_BASIC_INFO: creation, last access, last write and change time (8 bytes each),
+                    // then the attributes; 40 bytes with its padding. Zero leaves a field as it is.
+                    IntPtr p = Marshal.AllocHGlobal(BasicInfoSize);
+                    try
+                    {
+                        for (int i = 0; i < BasicInfoSize; i += 4) Marshal.WriteInt32(p, i, 0);
+                        Marshal.WriteInt64(p, 16, now);
+                        return SetFileInformationByHandle(h, FileBasicInfo, p, BasicInfoSize);
+                    }
+                    finally { Marshal.FreeHGlobal(p); }
+                }
+            }
+            catch { return false; }
+        }
+
+        private const uint FileWriteAttributes = 0x0100;
+        private const int FileBasicInfo = 0, BasicInfoSize = 40;
+
+        // ---- a file handed to the elevated setup ----
+
+        // Opens a file an unprivileged caller named, for the elevated setup to hash and copy from this
+        // one handle (so nothing can be swapped between the check and the copy): a plain file - not a
+        // folder, not a link (opened as itself, then refused) - of at most maxBytes, on a local disk
+        // volume (its path as Windows resolved it, so a link somewhere along the way to a share or a
+        // device is refused too - though the opening itself has followed it by then). Shared with
+        // readers only, so it cannot change while it is read. Null, and why, otherwise.
+        public static FileStream OpenLocalPlainFile(string path, long maxBytes, out string why)
+        {
+            why = null;
+            SafeFileHandle h = null;
+            try
+            {
+                h = CreateFile(path, GenericRead, ShareRead, IntPtr.Zero, OpenExisting, FlagOpenReparsePoint, IntPtr.Zero);
+                if (h.IsInvalid) { why = "cannot open it (error " + Marshal.GetLastWin32Error() + ")"; return null; }
+                ByHandleInfo info;
+                if (!GetFileInformationByHandle(h, out info)) { why = "unreadable (error " + Marshal.GetLastWin32Error() + ")"; return null; }
+                if ((info.Attributes & AttrReparsePoint) != 0) { why = "a reparse point"; return null; }
+                if ((info.Attributes & AttrDirectory) != 0) { why = "a folder"; return null; }
+                long size = ((long)info.SizeHigh << 32) | info.SizeLow;
+                if (size > maxBytes) { why = size + " bytes"; return null; }
+                StringBuilder final = new StringBuilder(1024);
+                int n = GetFinalPathNameByHandle(h, final, final.Capacity, VolumeNameNt);
+                if (n <= 0 || n >= final.Capacity) { why = "its path cannot be read (error " + Marshal.GetLastWin32Error() + ")"; return null; }
+                if (!LocalDiskPath(final.ToString())) { why = "not on a local disk (" + final + ")"; return null; }
+                FileStream fs = new FileStream(h, FileAccess.Read);
+                h = null;   // the stream owns it now
+                return fs;
+            }
+            catch (Exception ex) { why = ex.Message; return null; }
+            finally { if (h != null) h.Dispose(); }
+        }
+
+        // A path as Windows resolved it (VOLUME_NAME_NT) on a disk volume of this computer:
+        // \Device\HarddiskVolume<n>\... - not a share (\Device\Mup), a RAM disk or other device, nor a
+        // volume shadow copy.
+        internal static bool LocalDiskPath(string nt)
+        {
+            const string Prefix = @"\Device\HarddiskVolume";
+            if (string.IsNullOrEmpty(nt) || !nt.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return false;
+            int i = Prefix.Length;
+            if (i >= nt.Length || !char.IsDigit(nt[i])) return false;
+            while (i < nt.Length && char.IsDigit(nt[i])) i++;
+            return i == nt.Length || nt[i] == '\\';
+        }
+
+        // Whether a folder, followed wherever its path leads, is on a disk volume of this computer
+        // (see LocalDiskPath): where the overlay may put what the elevated setup is to take, so that it
+        // will take it.
+        public static bool FolderOnLocalDisk(string dir)
+        {
+            try
+            {
+                using (SafeFileHandle h = CreateFile(dir, FileReadAttributes, ShareAll, IntPtr.Zero, OpenExisting,
+                    FlagBackupSemantics, IntPtr.Zero))
+                {
+                    if (h.IsInvalid) return false;
+                    StringBuilder final = new StringBuilder(1024);
+                    int n = GetFinalPathNameByHandle(h, final, final.Capacity, VolumeNameNt);
+                    return n > 0 && n < final.Capacity && LocalDiskPath(final.ToString());
+                }
+            }
+            catch { return false; }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "GetFinalPathNameByHandleW")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int GetFinalPathNameByHandle(SafeFileHandle h, StringBuilder path, int size, int flags);
+
+        private const uint GenericRead = 0x80000000, ShareRead = 1;
+        private const int VolumeNameNt = 0x2;
+
         // Renames whatever goes by this name - a folder, or a link as itself - to newName in the same
         // folder, by a handle opened without following it. The parent must be admin-only, so that what
         // the name stands for cannot be swapped by anybody else. True when nothing is left at the old

@@ -34,11 +34,11 @@ namespace LoadView
 
     // The SYSTEM helper's side of the heartbeat: is the overlay still there?
     //
-    // The overlay replaces in\helper.run every few seconds. The helper never opens that file's content
-    // (it sits in the one folder a standard user may write) and never trusts the time written on it: it
-    // only notices that the time has CHANGED, and keeps its own count, in awake time, of how long ago
-    // that was. So a heartbeat written seconds after a resume is fresh however long the computer
-    // slept, and a clock set backwards or forwards changes nothing either.
+    // The overlay gives in\helper.run a new time every few seconds (see TempIpc.WriteHeartbeat). The
+    // helper never opens that file's content (it sits in the one folder a standard user may write) and
+    // never trusts the time on it: it only notices that the time has CHANGED, and keeps its own count,
+    // in awake time, of how long ago that was. So a heartbeat written seconds after a resume is fresh
+    // however long the computer slept, and a clock set backwards or forwards changes nothing either.
     //
     // Modern Standby (S0 low-power idle, as on most current laptops) is different from sleep: the
     // computer counts as awake, so awake time runs on, but Windows freezes desktop programs - the

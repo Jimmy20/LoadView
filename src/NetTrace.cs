@@ -77,6 +77,12 @@ namespace LoadView
 
         private readonly object _lock = new object();
         private Dictionary<int, long[]> _acc = new Dictionary<int, long[]>();   // pid -> {down, up}
+        // Process IDs counted between two Takes (about a second), at most. A computer runs a few hundred
+        // processes; the cap is for events that are not what they claim. An event is known only by the
+        // provider ID it carries, which a user-mode program may be able to write events under too, so
+        // whoever is signed in might send this SYSTEM process a flood of made-up process IDs - each one a
+        // row kept, and sorted for the overlay, until the next Take.
+        internal const int MaxProcesses = 4096;
         private readonly EventRecordCallback _callback;                         // kept alive for native code
         private readonly long _providerLo, _providerHi;
 
@@ -203,14 +209,22 @@ namespace LoadView
                 int pid; uint bytes; bool sent;
                 if (!Parse(id, data, len, out pid, out bytes, out sent)) return;
 
-                lock (_lock)
-                {
-                    long[] a;
-                    if (!_acc.TryGetValue(pid, out a)) { a = new long[2]; _acc[pid] = a; }
-                    a[sent ? 1 : 0] += bytes;
-                }
+                lock (_lock) Count(_acc, pid, bytes, sent);
             }
             catch { }
+        }
+
+        // Adds one event to the counts, unless it would be a process beyond MaxProcesses.
+        internal static void Count(Dictionary<int, long[]> acc, int pid, uint bytes, bool sent)
+        {
+            long[] a;
+            if (!acc.TryGetValue(pid, out a))
+            {
+                if (acc.Count >= MaxProcesses) return;
+                a = new long[2];
+                acc[pid] = a;
+            }
+            a[sent ? 1 : 0] += bytes;
         }
 
         // One send or receive event's payload. Every one of them starts the same way (read from the
