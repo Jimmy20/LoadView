@@ -175,7 +175,10 @@ About shows the version and changelog.
 - *Rest of the PC (W)* on the Power page;
 - the data plan under *Data usage*: *Period starts on day*, *Data limit* and *Count* (a desktop on a home line
   and a laptop on a phone's hotspot are on different plans; what the **DATA** section shows travels);
-- the taskbar meter's *Which display*, and its `PING` (its *Batteries* are above);
+- the taskbar meter's *Which display*, and its *Ping to the internet* (its *Batteries* are above). One
+  consequence: when another PC's settings switch the meter on here while this PC neither pings nor reads
+  batteries, this PC's *Ping to the internet* or *Batteries* tick in the meter is dropped rather than have it
+  start doing so — tick it again here if you want it;
 - the internet connections LoadView may make there: *Show public (WAN) IP* and how often it is asked for
   (*WAN refresh (s)*), *Show country*, *Show flag*, *Check for new versions*, whether the **Connection** section
   is on (it pings), its *Internet target* and *Ping every (s)* — what you allowed at home is no answer for a work
