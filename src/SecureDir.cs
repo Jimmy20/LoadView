@@ -570,14 +570,45 @@ namespace LoadView
                 StringBuilder final = new StringBuilder(1024);
                 int n = GetFinalPathNameByHandle(h, final, final.Capacity, VolumeNameNt);
                 if (n <= 0 || n >= final.Capacity) { why = "its path cannot be read (error " + Marshal.GetLastWin32Error() + ")"; return null; }
-                if (!final.ToString().StartsWith(@"\Device\HarddiskVolume", StringComparison.OrdinalIgnoreCase))
-                { why = "not on a local disk (" + final + ")"; return null; }
+                if (!LocalDiskPath(final.ToString())) { why = "not on a local disk (" + final + ")"; return null; }
                 FileStream fs = new FileStream(h, FileAccess.Read);
                 h = null;   // the stream owns it now
                 return fs;
             }
             catch (Exception ex) { why = ex.Message; return null; }
             finally { if (h != null) h.Dispose(); }
+        }
+
+        // A path as Windows resolved it (VOLUME_NAME_NT) on a disk volume of this computer:
+        // \Device\HarddiskVolume<n>\... - not a share (\Device\Mup), a RAM disk or other device, nor a
+        // volume shadow copy.
+        internal static bool LocalDiskPath(string nt)
+        {
+            const string Prefix = @"\Device\HarddiskVolume";
+            if (string.IsNullOrEmpty(nt) || !nt.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return false;
+            int i = Prefix.Length;
+            if (i >= nt.Length || !char.IsDigit(nt[i])) return false;
+            while (i < nt.Length && char.IsDigit(nt[i])) i++;
+            return i == nt.Length || nt[i] == '\\';
+        }
+
+        // Whether a folder, followed wherever its path leads, is on a disk volume of this computer
+        // (see LocalDiskPath): where the overlay may put what the elevated setup is to take, so that it
+        // will take it.
+        public static bool FolderOnLocalDisk(string dir)
+        {
+            try
+            {
+                using (SafeFileHandle h = CreateFile(dir, FileReadAttributes, ShareAll, IntPtr.Zero, OpenExisting,
+                    FlagBackupSemantics, IntPtr.Zero))
+                {
+                    if (h.IsInvalid) return false;
+                    StringBuilder final = new StringBuilder(1024);
+                    int n = GetFinalPathNameByHandle(h, final, final.Capacity, VolumeNameNt);
+                    return n > 0 && n < final.Capacity && LocalDiskPath(final.ToString());
+                }
+            }
+            catch { return false; }
         }
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "GetFinalPathNameByHandleW")]

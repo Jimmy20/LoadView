@@ -937,6 +937,18 @@ T = {
   "LoadView konnte nicht herunterladen, was die Einrichtung installiert, oder es kam nicht die erwartete Datei an. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.",
   "LoadView n'a pas pu télécharger ce que la configuration installe, ou ce qui est arrivé n'était pas le fichier attendu. Vérifiez la connexion Internet, puis réessayez.",
   "LoadView non è riuscito a scaricare ciò che la configurazione installa, oppure è arrivato un file diverso da quello atteso. Controlla la connessione a Internet, poi riprova."),
+"Downloading what the setup needs…": (
+  "Stahuji, co nastavení potřebuje…",
+  "Descargando lo que necesita la configuración…",
+  "Lade herunter, was die Einrichtung braucht…",
+  "Téléchargement de ce dont la configuration a besoin…",
+  "Download di ciò che serve alla configurazione…"),
+"When it is done, Windows asks for administrator permission.": (
+  "Až to skončí, Windows požádá o oprávnění správce.",
+  "Cuando termine, Windows pedirá permiso de administrador.",
+  "Danach fragt Windows nach Administratorrechten.",
+  "Ensuite, Windows demandera l'autorisation d'administrateur.",
+  "Al termine, Windows chiederà l'autorizzazione di amministratore."),
 "Try again offers the setup once more.": (
   "Zkusit znovu nabídne nastavení ještě jednou.",
   "Reintentar vuelve a ofrecer la configuración.",

@@ -178,6 +178,7 @@ namespace LoadView
             d["Dock to edge"] = "Ukotvit k okraji";
             d["Download series colour."] = "Barva křivky stahování.";
             d["Download speed"] = "Rychlost stahování";
+            d["Downloading what the setup needs…"] = "Stahuji, co nastavení potřebuje…";
             d["Downloading... {0} %"] = "Stahuji... {0} %";
             d["Downloads the new LoadView.exe from GitHub, checks it, puts it in place of this one and restarts LoadView. Your settings stay."] = "Stáhne nový LoadView.exe z GitHubu, zkontroluje ho, nahradí jím tento a LoadView restartuje. Nastavení zůstane.";
             d["Drag across the graph to zoom in, right-click to zoom out. A gap: LoadView was not running or the PC was asleep."] = "Tažením přes graf přiblížíte, pravým tlačítkem oddálíte. Mezera: LoadView neběžel nebo počítač spal.";
@@ -761,6 +762,7 @@ namespace LoadView
             d["What is sent: Windows' own ping (32 bytes, as ping.exe sends) to the internet target every 5 s at the default - about 2 MB a day of your connection - and to the router every 2 s, on your own network. On a metered connection or with battery saver on, at most every 10 s; a target that never answers, once a minute. No administrator rights; nothing at all while the section and the meter's PING are both off."] = "Co se posílá: ping Windows (32 bajtů, stejný jako z ping.exe) na cíl na internetu ve výchozím nastavení po 5 s – zhruba 2 MB dat vašeho připojení denně – a na router po 2 s, jen ve vaší síti. Na měřeném připojení nebo se zapnutým spořičem baterie nejvýš po 10 s; na cíl, který nikdy neodpovídá, jednou za minutu. Bez práv správce; vůbec nic, když je vypnutá sekce i PING v měřiči.";
             d["What POWER counts and what it costs is on the Power page."] = "Co PŘÍKON započítává a kolik to stojí, je na stránce Spotřeba.";
             d["What's new"] = "Co je nového";
+            d["When it is done, Windows asks for administrator permission."] = "Až to skončí, Windows požádá o oprávnění správce.";
             d["When the data used this period reaches 80% of the limit set on the Network & IP page, and when it reaches the limit: each once per period."] = "Když spotřeba dat v tomto období dosáhne 80 % limitu nastaveného na stránce Síť a IP a když dosáhne limitu: každé jednou za období.";
             d["Where"] = "Umístění";
             d["Where fan speeds come from"] = "Odkud se berou otáčky";

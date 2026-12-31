@@ -274,24 +274,34 @@ namespace LoadView
             catch { return false; }
         }
 
-        // Where the overlay puts what it downloads for the setup: a folder the elevated side will
-        // take files from (see OnLocalFixedDrive) - %TEMP%, or where that is not on a fixed drive,
-        // LoadView's own folder in %LOCALAPPDATA%. Null when neither is: then there is no point in
-        // asking for administrator rights at all.
+        // Where the overlay may put what it downloads for the setup, in order: %TEMP%, then
+        // LoadView's own folder in %LOCALAPPDATA%.
+        internal static string[] SetupDownloadDirs()
+        {
+            if (SetupDirsForTest != null) return SetupDirsForTest;
+            return new string[] { Path.GetTempPath(),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LoadView") };
+        }
+        // The test harness's own folders in place of those (LoadView itself never sets it).
+        internal static string[] SetupDirsForTest;
+
+        // The first of those the elevated side will take files from: a drive-letter path on a fixed
+        // drive (see OnLocalFixedDrive) that leads to a disk volume of this computer (see
+        // SecureDir.FolderOnLocalDisk - not a RAM disk, an encrypted container's device or a share
+        // behind a link). Null when none is: then there is no point in asking for administrator
+        // rights at all.
         public static string SetupDownloadDir()
         {
-            try
+            foreach (string d in SetupDownloadDirs())
             {
-                string t = Path.GetTempPath();
-                if (OnLocalFixedDrive(t)) return t;
-                string own = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LoadView");
-                if (OnLocalFixedDrive(own))
+                try
                 {
-                    Directory.CreateDirectory(own);
-                    return own;
+                    if (!OnLocalFixedDrive(d)) continue;
+                    Directory.CreateDirectory(d);
+                    if (SecureDir.FolderOnLocalDisk(d)) return d;
                 }
+                catch { }
             }
-            catch { }
             return null;
         }
 
@@ -302,10 +312,8 @@ namespace LoadView
         // anew). Only LoadView's own names, in either folder SetupDownloadDir may have chosen.
         public static void DeleteSetupDownloads()
         {
-            string[] dirs = { Path.GetTempPath(),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LoadView") };
             string[] names = { LhmDownloadName(), PawnIoSetup.InstallerDownloadName() };
-            foreach (string d in dirs)
+            foreach (string d in SetupDownloadDirs())
                 foreach (string n in names)
                 {
                     try { string p = Path.Combine(d, n); if (File.Exists(p)) File.Delete(p); } catch { }

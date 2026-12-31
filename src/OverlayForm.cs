@@ -1452,51 +1452,43 @@ namespace LoadView
             DialogResult r = MessageBox.Show(this, msg, title, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (r != DialogResult.Yes) return;
 
-            if (!full) { LaunchSetup("--net-setup"); return; }
+            if (!full) { LaunchSetup("--net-setup", title); return; }
 
             // What the setup installs is fetched first, as the logged-on user: this process is the one
             // that has the proxy's credentials, and the elevated setup then downloads nothing itself.
             // The elevated side checks each file's hash (and the installer's signature) itself, so it
-            // isn't trusting us. Only what is not installed yet - and on a worker thread: a slow
-            // download must not freeze the overlay, nor hold up the helper's heartbeat (a running TOP
-            // NET helper would end after 8 s without one).
+            // isn't trusting us. Only what is not installed yet - in a small window of its own (see
+            // SetupFetchForm): the overlay and the helper's heartbeat go on meanwhile, and the prompt
+            // that follows comes from the window in front.
             bool needZip = !TempIpc.LibraryReady(), needDriver = !PawnIoSetup.DriverInstalled();
+            _setupTrouble = HelperTrouble.None;   // a new try: what went wrong last time is not news
+            _setupTroubleDetail = "";
+            if (!needZip && !needDriver) { LaunchSetup("--temp-setup \"\" \"\"", title); return; }
+
+            bool ok;
             _setupFetching = true;
-            System.Threading.Thread t = new System.Threading.Thread(delegate()
+            PublishTrouble();
+            try
             {
-                string zip = "", installer = "";
-                bool ok = true;
-                try
+                using (SetupFetchForm f = new SetupFetchForm(title, needZip, needDriver))
                 {
-                    string dir = TempIpc.SetupDownloadDir();
-                    ok = dir != null;
-                    if (ok && needZip) { zip = TempIpc.DownloadLhmZipAsUser(dir); ok = zip != null; }
-                    if (ok && needDriver) { installer = PawnIoSetup.DownloadInstallerAsUser(dir); ok = installer != null; }
+                    f.Fetched = delegate
+                    {
+                        // Switched off meanwhile, or set up by somebody else: nothing to ask for any more.
+                        if (_closing || IsDisposed || !WantTemp || _tempReady) return;
+                        LaunchSetup("--temp-setup \"" + f.Zip + "\" \"" + f.Installer + "\"", title);
+                    };
+                    if (f.ShowDialog(this) != DialogResult.OK) { ok = true; return; }   // cancelled: as a No
+                    ok = f.Ok;
                 }
-                catch (Exception ex) { Log.Write("setup downloads", ex); ok = false; }
-                try
-                {
-                    if (!IsDisposed)
-                        BeginInvoke(new MethodInvoker(delegate { FetchedForSetup(ok, zip, installer, title); }));
-                }
-                catch { }   // closing: nothing more to do
-            });
-            t.IsBackground = true;
-            t.Name = "LoadView setup downloads";
-            t.Start();
-        }
-
-        // A setup download is under way (see PromptAndSetup): no second prompt meanwhile.
-        private bool _setupFetching;
-
-        // The downloads for the temperature's setup are done (on the UI thread again).
-        private void FetchedForSetup(bool ok, string zip, string installer, string title)
-        {
-            _setupFetching = false;
+            }
+            finally
+            {
+                _setupFetching = false;
+                if (!_closing && !IsDisposed) PublishTrouble();
+            }
             if (_closing || IsDisposed) return;
-            // Switched off meanwhile, or set up by somebody else: nothing to ask for any more.
-            if (!WantTemp || _tempReady) { PublishTrouble(); return; }
-            if (!ok)
+            if (!ok && WantTemp && !_tempReady)
             {
                 // No administrator prompt for a setup that could only fail.
                 SetSetupTrouble(HelperTrouble.Offline, "");
@@ -1504,12 +1496,28 @@ namespace LoadView
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            LaunchSetup("--temp-setup \"" + zip + "\" \"" + installer + "\"");
+            // The temperature switched off meanwhile and TOP NET on: TOP NET's own setup, now.
+            if (!WantTemp && NeedsSetup() && !_inSettings) PromptAndSetup();
         }
 
-        // The one UAC prompt, and the elevated setup behind it.
-        private void LaunchSetup(string args)
+        // A setup download is under way (see PromptAndSetup): no second prompt meanwhile.
+        private bool _setupFetching;
+
+        // The one UAC prompt, and the elevated setup behind it. What was checked before the question is
+        // checked again here: the downloads may have taken minutes, and meanwhile the antivirus may have
+        // refused the helper, or a DLL may have arrived next to LoadView.exe (see Elevation).
+        private void LaunchSetup(string args, string title)
         {
+            if (_starts.Blocked) { PublishTrouble(); return; }
+            string planted = Elevation.PlantedBesideSelf();
+            if (planted != null)
+            {
+                Log.Write("helper setup not started: " + planted + " sits next to the exe");
+                SetSetupTrouble(HelperTrouble.Planted, planted);
+                MessageBox.Show(HelperLink.Text(HelperTrouble.Planted, planted), title,
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             try
             {
                 System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo(
@@ -1751,7 +1759,7 @@ namespace LoadView
             HelperTrouble t = CurrentTrouble(AwakeClock.Now(), out detail);
             if (t != HelperTrouble.None) return HelperLink.Text(t, detail);
             if (!_netReady)
-                return _setupProc != null || (DateTime.UtcNow - _setupLaunchedUtc).TotalMinutes < 3
+                return _setupFetching || _setupProc != null || (DateTime.UtcNow - _setupLaunchedUtc).TotalMinutes < 3
                     ? Lang.T("Setting up…")
                     : Lang.T("Not set up yet: switch TOP NET off and on in Settings to set it up.");
             if (_netError != 0)

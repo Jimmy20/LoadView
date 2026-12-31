@@ -178,6 +178,7 @@ namespace LoadView
             d["Dock to edge"] = "Aggancia al bordo";
             d["Download series colour."] = "Colore della serie di download.";
             d["Download speed"] = "Velocità di download";
+            d["Downloading what the setup needs…"] = "Download di ciò che serve alla configurazione…";
             d["Downloading... {0} %"] = "Download... {0} %";
             d["Downloads the new LoadView.exe from GitHub, checks it, puts it in place of this one and restarts LoadView. Your settings stay."] = "Scarica il nuovo LoadView.exe da GitHub, lo verifica, lo mette al posto di questo e riavvia LoadView. Le impostazioni restano.";
             d["Drag across the graph to zoom in, right-click to zoom out. A gap: LoadView was not running or the PC was asleep."] = "Trascina sul grafico per ingrandire, clic destro per ridurre. Un vuoto: LoadView non era in esecuzione o il PC era in sospensione.";
@@ -761,6 +762,7 @@ namespace LoadView
             d["What is sent: Windows' own ping (32 bytes, as ping.exe sends) to the internet target every 5 s at the default - about 2 MB a day of your connection - and to the router every 2 s, on your own network. On a metered connection or with battery saver on, at most every 10 s; a target that never answers, once a minute. No administrator rights; nothing at all while the section and the meter's PING are both off."] = "Cosa viene inviato: il ping di Windows (32 byte, come quello di ping.exe) alla destinazione su internet ogni 5 s di default – circa 2 MB al giorno della tua connessione – e al router ogni 2 s, sulla tua rete. Con una connessione a consumo o con il risparmio batteria attivo, al massimo ogni 10 s; a una destinazione che non risponde mai, una volta al minuto. Senza diritti di amministratore; niente del tutto finché la sezione e il PING dell'indicatore sono spenti.";
             d["What POWER counts and what it costs is on the Power page."] = "Cosa conta POTENZA e quanto costa si trova nella pagina Consumo.";
             d["What's new"] = "Novità";
+            d["When it is done, Windows asks for administrator permission."] = "Al termine, Windows chiederà l'autorizzazione di amministratore.";
             d["When the data used this period reaches 80% of the limit set on the Network & IP page, and when it reaches the limit: each once per period."] = "Quando i dati usati nel periodo raggiungono l'80% del limite impostato nella pagina Rete e IP, e quando raggiungono il limite: ciascun avviso una volta per periodo.";
             d["Where"] = "Posizione";
             d["Where fan speeds come from"] = "Da dove arrivano le velocità";
