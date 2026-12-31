@@ -704,6 +704,7 @@ namespace LoadView
             _settings.MeterOn = !_settings.MeterOn;
             ApplyMeter();
             ApplyConnection();   // the meter's PING may be all that wants the pings
+            ApplyNetInputs();    // ... and its drives the drives
             UpdateMeter(_lastSnapshot);
             ApplyOverlayVisibility();
             SaveSettings();
@@ -894,23 +895,44 @@ namespace LoadView
             SaveSettings();
         }
 
-        // Load (and cache) the flag PNG for a country code; null until the provider has downloaded it.
+        // Load (and cache) the flag PNG for a country code; null until the provider has a whole one. It is
+        // read into memory and checked - its size from its header - before anything decodes it (see
+        // SystemInfoProvider.FlagBytesOk). A file that cannot be used goes back to the provider, which throws
+        // it away and fetches it again later; neither it nor a file that is not there yet is looked at again
+        // until the provider has saved a new one - not on every tick.
+        private string _flagWaitCc;
+        private int _flagWaitGen;
+
         private Image FlagImage(string cc)
         {
             if (string.IsNullOrEmpty(cc)) return null;
             Image img;
             if (_flagCache.TryGetValue(cc, out img)) return img;
-            string path = SystemInfoProvider.FlagPath(cc);
-            if (path == null || !System.IO.File.Exists(path)) return null;   // retry next tick once it exists
+            int gen = _sysinfo.FlagGeneration;   // before the look: a file saved during it is looked at again
+            if (cc == _flagWaitCc && gen == _flagWaitGen) return null;
+            string path = _sysinfo.FlagPath(cc);
+            bool there = false;
             try
             {
-                using (System.IO.FileStream fs = System.IO.File.OpenRead(path))
-                using (Image tmp = Image.FromStream(fs))
-                    img = new Bitmap(tmp);   // copy so the file isn't locked
-                _flagCache[cc] = img;
-                return img;
+                there = path != null && System.IO.File.Exists(path);
+                if (there) img = LoadFlag(path);
             }
-            catch { return null; }
+            catch (Exception ex) { Log.Write("flag " + cc, ex); img = null; }
+            if (img != null) { _flagCache[cc] = img; return img; }
+            _flagWaitCc = cc;
+            _flagWaitGen = gen;
+            if (there) _sysinfo.FlagUnusable(cc, gen);
+            return null;
+        }
+
+        // A flag file as a bitmap of its own (the file is not kept open); null when it is not a whole flag.
+        internal static Image LoadFlag(string path)
+        {
+            byte[] png = SystemInfoProvider.ReadFlagFile(path);
+            if (!SystemInfoProvider.FlagBytesOk(png)) return null;
+            using (System.IO.MemoryStream ms = new System.IO.MemoryStream(png))
+            using (Image tmp = Image.FromStream(ms))
+                return new Bitmap(tmp);
         }
 
         // ---------- apply settings ----------
@@ -1085,13 +1107,9 @@ namespace LoadView
             }
 
             _ip.ShowWan = _settings.ExternalIpEnabled;
-            _sysinfo.ExternalIpEnabled = _settings.ExternalIpEnabled;
-            _sysinfo.LanRefreshSec = _settings.IpLanRefreshSec;
-            _sysinfo.WanRefreshSec = _settings.IpWanRefreshSec;
             _ip.ShowCountry = _settings.ShowWanCountry;
             _ip.ShowFlag = _settings.ShowWanFlag;
-            _sysinfo.GeoEnabled = _settings.ShowWanCountry || _settings.ShowWanFlag;
-            _sysinfo.FlagEnabled = _settings.ShowWanFlag;
+            ApplyNetInputs();
 
             foreach (string key in Settings.AllSections)
             {
@@ -1996,6 +2014,7 @@ namespace LoadView
                 Visible = false;
                 Opacity = ClampOpacity(_settings.Opacity);
             }
+            NetInputsUp();
         }
 
         // Explorer came back after a crash or restart. It has forgotten every appbar, so a reserved
@@ -2156,6 +2175,44 @@ namespace LoadView
                 _data.Dispose();
             }
             base.Dispose(disposing);
+        }
+
+        // ---------- IP addresses and drives: what is read (see SystemInfoProvider.SetWanted) ----------
+
+        // Up on the screen: after the first Shown (a start with only the meter wanted shows the window once,
+        // fully transparent, and hides it at once - nothing is wanted for that), and not hidden since.
+        private bool _netInputsUp;
+
+        // Nothing is read that nothing shows or watches. The IP and DRIVES sections count while the overlay
+        // is up; the meter's drives and the notification rules whether it is or not: drive almost full wants
+        // the fixed drives, public IP changed the public IP. The country and the flag only while they show.
+        // Called wherever one of these changes: settings applied (OK, Cancel, a live preview, the sync
+        // folder's), the meter switched from the menu, the overlay shown or hidden (any way: the tray, the
+        // meter, "Hide the overlay window" - see NetInputsUp).
+        private void ApplyNetInputs()
+        {
+            if (_sysinfo == null || _settings == null) return;
+            Settings s = _settings;
+            bool up = _netInputsUp && Visible && !_hideOnShown;
+            bool ip = up && s.ShowIp;
+            DriveNeed drives = (up && s.ShowDrives) || (s.MeterOn && s.MeterItems.Contains(TaskbarMeter.Drives))
+                ? DriveNeed.All
+                : s.NotifyOn && s.NotifyDriveFull ? DriveNeed.Fixed : DriveNeed.None;
+            // The refresh times first: whether the last public IP is still fresh enough is judged by them.
+            _sysinfo.LanRefreshSec = s.IpLanRefreshSec;
+            _sysinfo.WanRefreshSec = s.IpWanRefreshSec;
+            _sysinfo.ExternalIpEnabled = s.ExternalIpEnabled;   // this PC's switch: off, no lookups at all
+            _sysinfo.GeoEnabled = s.ShowWanCountry || s.ShowWanFlag;
+            _sysinfo.FlagEnabled = s.ShowWanFlag;
+            _sysinfo.SetWanted(ip, drives, ip || (s.NotifyOn && s.NotifyIpChange), ip);
+        }
+
+        // From the first Shown on, every time the overlay is shown or hidden.
+        private void NetInputsUp()
+        {
+            if (!_netInputsUp) VisibleChanged += delegate { ApplyNetInputs(); };
+            _netInputsUp = true;
+            ApplyNetInputs();
         }
 
         // ---------- drives ----------

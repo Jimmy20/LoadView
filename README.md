@@ -677,8 +677,8 @@ services, always over HTTPS, and to nothing else:
 
 | Service | What for | When | Switch |
 |---|---|---|---|
-| `api.ipify.org` | Your public (WAN) IP | Every 10 minutes (adjustable); **Refresh WAN now** on demand | *Settings → Network & IP → Show public (WAN) IP* |
-| `ipwho.is`, `flagcdn.com` | Country and flag of that IP | Once per address; off by default | *Show country* / *Show flag* on the same page |
+| `api.ipify.org` | Your public (WAN) IP | Every 10 minutes (adjustable) while the IP section is on screen or the *Public IP changed* notification is on; **Refresh WAN now** on demand | *Settings → Network & IP → Show public (WAN) IP* |
+| `ipwho.is`, `flagcdn.com` | Country and flag of that IP | Once per address, while the IP section is on screen; off by default | *Show country* / *Show flag* on the same page |
 | `api.github.com` | Is there a newer LoadView? | A little after start, twice a day, when Settings opens | *Settings → Advanced → Check for new versions* |
 | `github.com` (this project's release) | The new `LoadView.exe` | Only when you click **Update now** | — |
 | `github.com` (LibreHardwareMonitor, PawnIO releases) | Sensor library and driver | Only when you turn on *Accurate CPU temperature*, which asks first | Leave that option off (the default) |
