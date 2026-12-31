@@ -61,11 +61,11 @@ namespace LoadView
         private Font Badge() { if (_badge == null) _badge = new Font(Font.FontFamily, 7f, FontStyle.Bold); return _badge; }
         private Font Row()
         {
-            if (_row == null || _builtRow != TextSize)
+            if (_row == null || _builtRow != SafeFont.Size(TextSize))
             {
                 if (_row != null) _row.Dispose();
-                _row = new Font(Font.FontFamily, TextSize, FontStyle.Regular);
-                _builtRow = TextSize;
+                _row = new Font(Font.FontFamily, SafeFont.Size(TextSize), FontStyle.Regular);
+                _builtRow = SafeFont.Size(TextSize);
                 _widths.Clear();
             }
             return _row;
@@ -75,7 +75,7 @@ namespace LoadView
         // that "Wi-Fi 6 · 5 GHz · −54 dBm · 1201 Mb/s" fits the overlay's usual width.
         private Font Detail()
         {
-            float size = Math.Max(7f, TextSize - 1.5f);
+            float size = SafeFont.Size(Math.Max(7f, TextSize - 1.5f));
             if (_detail == null || _builtDetail != size)
             {
                 if (_detail != null) _detail.Dispose();

@@ -1432,11 +1432,14 @@ namespace LoadView
 
         private void Fonts(int dpi)
         {
-            if (_fontPt != _pt) { DisposeFonts(); _fontPt = _pt; }
+            // On the size the fonts are made at: a NaN would otherwise differ from itself, and every call would
+            // throw away every dpi's fonts.
+            float pt = SafeFont.Size(_pt);
+            if (_fontPt != pt) { DisposeFonts(); _fontPt = pt; }
             Font[] set;
             if (!_fontSets.TryGetValue(dpi, out set))
             {
-                float px = _pt * dpi / 72f;
+                float px = pt * dpi / 72f;
                 set = new Font[]
                 {
                     new Font("Segoe UI", px, FontStyle.Regular, GraphicsUnit.Pixel),

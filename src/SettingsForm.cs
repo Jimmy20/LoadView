@@ -1527,13 +1527,13 @@ namespace LoadView
 
             GroupHeader("Tile appearance");
             Hint("Shared with the Fans and Batteries pages, so the sections match.");
-            _tileH = AddNum("Tile size (px)", 24, 120, _working.TileHeight,
+            _tileH = AddNum("Tile size (px)", Settings.MinTilePx, Settings.MaxTilePx, _working.TileHeight,
                 "Height of each tile; the width follows so they stay roughly square. Shared with Fans and Batteries.");
-            _tileCols = AddNum("Tiles per row", 0, 12, _working.TileColumns,
+            _tileCols = AddNum("Tiles per row", 0, Settings.MaxTileColumns, _working.TileColumns,
                 "0 = fit as many as the window width allows. Shared with Fans.");
-            _tileLabel = AddNum("Label size (pt)", 6, 24, (int)_working.TileLabelSize,
+            _tileLabel = AddNum("Label size (pt)", (int)Settings.MinTileLabelPt, (int)Settings.MaxTileLabelPt, (int)_working.TileLabelSize,
                 "Text size of the tile labels. Shared with Fans and Batteries.");
-            _tileValue = AddNum("Reading size (pt)", 7, 40, (int)_working.TileValueSize,
+            _tileValue = AddNum("Reading size (pt)", (int)Settings.MinTileValuePt, (int)Settings.MaxTileValuePt, (int)_working.TileValueSize,
                 "Text size of the readings. Shared with Fans and Batteries.");
             _tilesFill = AddCheck("Fill the row", _working.TilesFill,
                 "Stretch the tiles across the whole row instead of keeping them square. Shared with Fans.");
@@ -2264,10 +2264,11 @@ namespace LoadView
             // In the options' own words, as the pages name them (see Settings.PerPcKeys).
             Hint("Stays on each PC, either way: where the window sits and its docks (Use on every display setup); which "
                 + "temperature, fan and battery tiles show; Accurate CPU temperature, Read chipset + fan sensors and Wake it to "
-                + "read it; Ask Logitech devices and Ask these devices; AirPods and Beats; Rest of the PC (W); Period starts on "
-                + "day, Data limit and Count under Data usage; the taskbar meter's Which display and PING; Show public (WAN) "
-                + "IP, Show country, Show flag and Check for new versions; whether CONNECTION is on; on the History page Record "
-                + "history, Keep and What is recorded - and the history itself; and the sync folder itself.", 7);
+                + "read it; Show TOP NET; Ask Logitech devices and Ask these devices; AirPods and Beats; Rest of the PC (W); "
+                + "Period starts on day, Data limit and Count under Data usage; the taskbar meter's Which display and PING; Show "
+                + "public (WAN) IP, WAN refresh (s), Show country, Show flag and Check for new versions; whether CONNECTION is "
+                + "on, and its Internet target; on the History page Record history, Keep and What is recorded - and the history "
+                + "itself; and the sync folder itself.", 8);
         }
 
         private void SetSyncTick(bool on)
@@ -2971,8 +2972,8 @@ namespace LoadView
         private NumericUpDown GraphNum(int x, double val)
         {
             NumericUpDown n = new NumericUpDown();
-            n.Minimum = 0; n.Maximum = 100000; n.DecimalPlaces = 0;
-            n.Value = (decimal)Clamp((int)val, 0, 100000);
+            n.Minimum = 0; n.Maximum = (decimal)Settings.MaxGraphScale; n.DecimalPlaces = 0;
+            n.Value = (decimal)Clamp((int)val, 0, (int)Settings.MaxGraphScale);
             n.BackColor = FieldBg; n.ForeColor = Ink; n.BorderStyle = BorderStyle.FixedSingle;
             n.SetBounds(x, _y, 66, 24);
             n.ValueChanged += delegate { OnChanged(); };
