@@ -333,7 +333,8 @@ namespace LoadView
             {
                 if (File.Exists(p) && HashEquals(p, LhmSha256)) return p;
                 if (DownloadAsUser(LhmUrl, p, MaxLhmZipBytes, stop) && HashEquals(p, LhmSha256)) return p;
-                Log.Write("LHM pre-download: not the pinned release");
+                Log.Write(stop != null && stop() ? "LHM pre-download: cancelled"
+                    : "LHM pre-download: too big, too slow, or not the pinned release");
             }
             catch (Exception ex) { Log.Write("LHM pre-download", ex); }
             try { if (File.Exists(p)) File.Delete(p); } catch { }

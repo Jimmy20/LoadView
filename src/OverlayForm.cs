@@ -614,7 +614,7 @@ namespace LoadView
         private bool ApplyUpdate(string staged)
         {
             string error;
-            if (Updater.Swap(staged, out error)) { Close(); return true; }
+            if (Updater.Swap(staged, out error)) { ExitApp(); return true; }   // see ExitApp: the setup's download window
             MessageBox.Show(this, Lang.F("LoadView could not replace its exe ({0}). Nothing was changed; the download "
                 + "page has the new version.", error), "LoadView", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;

@@ -486,7 +486,8 @@ namespace LoadView
                 if (File.Exists(p) && TempIpc.HashEquals(p, InstallerSha256)) return p;
                 if (TempIpc.DownloadAsUser(InstallerUrl, p, MaxInstallerBytes, stop) && TempIpc.HashEquals(p, InstallerSha256))
                     return p;
-                Log.Write("PawnIO pre-download: not the pinned release");
+                Log.Write(stop != null && stop() ? "PawnIO pre-download: cancelled"
+                    : "PawnIO pre-download: too big, too slow, or not the pinned release");
             }
             catch (Exception ex) { Log.Write("PawnIO pre-download", ex); }
             try { if (File.Exists(p)) File.Delete(p); } catch { }   // an exe that is not the one we vouch for
