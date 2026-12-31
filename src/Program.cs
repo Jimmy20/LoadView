@@ -45,9 +45,10 @@ namespace LoadView
             // PawnIO and counts the network, the setup copies files and registers a task - so they are
             // not loaded there: their start-up code would run with those rights for nothing, and a
             // SYSTEM process loading graphics drivers is one more thing for security software to wonder
-            // about. Those modes have a guard of their own against a planted DLL: the setup does not run
-            // at all with one beside the exe (Elevation.PlantedBesideSelf), and the helper runs from
-            // %ProgramFiles%\LoadView, where only administrators may write.
+            // about. Those modes have a guard of their own against a planted DLL: the setup and the
+            // removal do not run at all with one beside the exe (Elevation.PlantedBesideSelf), and the
+            // helper refuses to run from a folder anybody but administrators may write, or with one
+            // beside it - so it runs only from %ProgramFiles%\LoadView, even when started by hand.
             if (!elevated) NativeGuard.Init();
 
             // The modes below run with administrator rights or as SYSTEM: System32 alone for DLLs,
