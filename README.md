@@ -168,17 +168,19 @@ About shows the version and changelog.
   consent — a file never switches them on);
 - *Show TOP NET* (likewise: it has the helper that runs with system rights start a network trace, and where that
   helper is not set up yet, switching it on asks for the setup — another PC's settings never do either);
-- *Ask Logitech devices* and *Ask these devices* (battery requests to devices);
+- whether the **Batteries** section is on, and the taskbar meter's *Batteries* — either has the PC ask its
+  devices for their battery levels, so another PC's settings never switch that on — and *Ask Logitech devices*
+  and *Ask these devices* (battery requests to devices);
 - *AirPods and Beats* (it has this PC's Bluetooth listen for their broadcasts);
 - *Rest of the PC (W)* on the Power page;
 - the data plan under *Data usage*: *Period starts on day*, *Data limit* and *Count* (a desktop on a home line
   and a laptop on a phone's hotspot are on different plans; what the **DATA** section shows travels);
-- the taskbar meter's *Which display*, and its `PING`;
+- the taskbar meter's *Which display*, and its `PING` (its *Batteries* are above);
 - the internet connections LoadView may make there: *Show public (WAN) IP* and how often it is asked for
   (*WAN refresh (s)*), *Show country*, *Show flag*, *Check for new versions*, whether the **Connection** section
-  is on (it pings) and its *Internet target* — what you allowed at home is no answer for a work PC, another PC's
-  settings never make this one start pinging, and whoever can write to the folder cannot choose whom your PCs
-  ping;
+  is on (it pings), its *Internet target* and *Ping every (s)* — what you allowed at home is no answer for a work
+  PC, another PC's settings never make this one start pinging, and whoever can write to the folder cannot choose
+  whom your PCs ping, nor how often;
 - on the History page *Record history*, *Keep* and *What is recorded* — and the history itself, which never
   leaves the PC it was recorded on (whether a PC keeps one, with the busiest apps' names in it, is that PC's
   own choice, and fewer days kept delete older history only after that PC's own OK);

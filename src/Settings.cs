@@ -203,8 +203,8 @@ namespace LoadView
         // are where a call or a game starts to suffer; the router's own ping is never judged by its
         // time (routers answer pings to themselves last). The extras are cheap - the link details are a
         // look at the network every 10 s, the badge comes with it - so they are on; the log writes a
-        // line only when an outage ends. The target is each PC's own, like whether it pings at all (see
-        // PerPcKeys).
+        // line only when an outage ends. The target and how often it is pinged are each PC's own, like
+        // whether it pings at all (see PerPcKeys).
         public string ConnTarget = ConnectionMonitor.DefaultTarget;
         public int ConnIntervalSec = 5;
         public int ConnRedMs = 100;
@@ -421,7 +421,8 @@ namespace LoadView
         // nothing to show simply never displays the section rather than an empty frame.
         public bool ShowTemps = true;
         public bool ShowFans = true;
-        // On by default for the same reason: no battery, no section.
+        // On by default for the same reason: no battery, no section. Each PC's own (see PerPcKeys): shown, it
+        // has the PC ask its devices for their batteries.
         public bool ShowBattery = true;
         // And again: with no energy meter, graphics driver or battery to read, there is no section. Most
         // Intel PCs and every NVIDIA card have one, and a reading that has to be found in Settings first
@@ -1223,12 +1224,17 @@ namespace LoadView
         //    for that setup. Set up and switched on per PC, never by another PC's file;
         //  - listening for AirPods' broadcasts, which has this PC's Bluetooth radio listen - like asking the
         //    devices, for each PC to choose, never started by another PC's file;
+        //  - whether this PC reads batteries at all: the BATTERIES section's switch, and the taskbar meter's
+        //    battery item (see PortableLines). Either has the PC ask its devices - HID, game controllers, and
+        //    the makers' own protocols where those are on (they are by default) - so another PC's file never
+        //    starts that;
         //  - the internet connections asked about on this PC's first start (NetworkPrompt): the public IP,
         //    its country and flag, the update check - an answer given on one PC is no answer for another
         //    (a work PC, say), and a shared folder must not be a way round it - and how often the public IP
         //    is asked for. Likewise whether this PC pings: the CONNECTION section's switch here, and the
-        //    taskbar meter's PING (see PortableLines); and whom it pings, the internet target - whoever can
-        //    write to a shared folder must not choose a host every PC then pings every few seconds;
+        //    taskbar meter's PING (see PortableLines); and whom it pings and how often, the internet target
+        //    and its interval - whoever can write to a shared folder must not choose a host every PC then
+        //    pings, nor how often;
         //  - docking on every display setup, which is about this PC's screens like the per-setup docks;
         //  - the data plan this PC's connections are on (see DataUsage): the day its period starts, its
         //    limit and whether only metered connections count. A desktop on a home line and a laptop on a
@@ -1243,7 +1249,7 @@ namespace LoadView
             "show_" + SecTopNet,
             "readsleepinggpu", "batterylogitech", "batteryvendors", "batteryapple", "powerrestw",
             "externalip", "ipwanrefreshsec", "showwancountry", "showwanflag", "checkupdates", "dockeverywhere", "dockall",
-            "show_" + SecConn, "conntarget",
+            "show_" + SecConn, "conntarget", "conninterval", "show_" + SecBattery,
             "datastartday", "datacapgb", "datameteredonly",
             "history", "historydays", "historyitems"
         };
@@ -1286,15 +1292,21 @@ namespace LoadView
                     l.Add(key + "=" + Hex(def(true)));
                 else if (key == "meteritems")
                 {
-                    // The meter's items travel; its PING does not (whether this PC pings is its own).
+                    // The meter's items travel; its PING and its batteries do not (see OwnMeterItems).
                     List<string> items = new List<string>(MeterItems);
-                    items.Remove(TaskbarMeter.Ping);
+                    foreach (string own in OwnMeterItems) items.Remove(own);
                     l.Add(key + "=" + string.Join(",", items.ToArray()));
                 }
                 else l.Add(line);
             }
             return l;
         }
+
+        // The meter's items that are each PC's own, like the sections they go with: PING has the PC ping, the
+        // batteries have it ask its devices (see PerPcKeys). They never go to another PC, and another PC's
+        // items never add them here, nor take this PC's away - except where another PC's file switches the
+        // meter on, which must not start them either (see the end of Merge).
+        private static readonly string[] OwnMeterItems = { TaskbarMeter.Ping, TaskbarMeter.Battery };
 
         // The text colours that follow the theme while nobody has chosen one (see OverlayForm.ApplyTheme):
         // either theme's default travels as the dark one's, and comes in as whatever default the PC has
@@ -1336,26 +1348,35 @@ namespace LoadView
                     }
                     if (e.Key == "meteritems")
                     {
-                        // The other PC's items, with this PC's own PING (or none), where this PC had it.
+                        // The other PC's items, with this PC's own PING and batteries (or none), each where this
+                        // PC had it - taken in this PC's order, so each goes back to its place.
                         List<string> items = MeterList(e.Value);
-                        items.Remove(TaskbarMeter.Ping);
-                        int at = local.MeterItems.IndexOf(TaskbarMeter.Ping);
-                        if (at >= 0) items.Insert(Math.Min(at, items.Count), TaskbarMeter.Ping);
+                        foreach (string own in OwnMeterItems) items.Remove(own);
+                        for (int i = 0; i < local.MeterItems.Count; i++)
+                            if (Array.IndexOf(OwnMeterItems, local.MeterItems[i]) >= 0)
+                                items.Insert(Math.Min(i, items.Count), local.MeterItems[i]);
                         kv[e.Key] = string.Join(",", items.ToArray());
                         continue;
                     }
                     kv[e.Key] = e.Value;
                 }
             Settings m = FromKv(kv);
-            // Nor through the meter being switched on elsewhere, with this PC's PING among its items: another
-            // PC's settings never make this one start pinging (as OverlayForm.WantConnection has it).
+            // Nor through the meter being switched on elsewhere, with this PC's PING or batteries among its
+            // items: another PC's settings never make this one start pinging, or asking its devices (as
+            // OverlayForm.WantConnection and WantBatteries have it).
             if (incoming != null && !Pings(local) && Pings(m)) m.MeterItems.Remove(TaskbarMeter.Ping);
+            if (incoming != null && !ReadsBatteries(local) && ReadsBatteries(m)) m.MeterItems.Remove(TaskbarMeter.Battery);
             return m;
         }
 
         private static bool Pings(Settings s)
         {
             return s.GetShow(SecConn) || (s.MeterOn && s.MeterItems.Contains(TaskbarMeter.Ping));
+        }
+
+        private static bool ReadsBatteries(Settings s)
+        {
+            return s.GetShow(SecBattery) || (s.MeterOn && s.MeterItems.Contains(TaskbarMeter.Battery));
         }
 
         // A sync stamp as written ("o", UTC), or "" when it is not one.

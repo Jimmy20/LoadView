@@ -2364,10 +2364,10 @@ namespace LoadView
             Hint("Stays on each PC, either way: where the window sits and its docks (Use on every display setup); which "
                 + "temperature, fan and battery tiles show; Accurate CPU temperature, Read chipset + fan sensors and Wake it to "
                 + "read it; Show TOP NET; Ask Logitech devices and Ask these devices; AirPods and Beats; Rest of the PC (W); "
-                + "Period starts on day, Data limit and Count under Data usage; the taskbar meter's Which display and PING; Show "
-                + "public (WAN) IP, WAN refresh (s), Show country, Show flag and Check for new versions; whether CONNECTION is "
-                + "on, and its Internet target; on the History page Record history, Keep and What is recorded - and the history "
-                + "itself; and the sync folder itself.", 8);
+                + "Period starts on day, Data limit and Count under Data usage; whether BATTERIES is on, and the taskbar meter's "
+                + "Which display, PING and Batteries; Show public (WAN) IP, WAN refresh (s), Show country, Show flag and Check "
+                + "for new versions; whether CONNECTION is on, its Internet target and Ping every (s); on the History page "
+                + "Record history, Keep and What is recorded - and the history itself; and the sync folder itself.", 8);
         }
 
         private void SetSyncTick(bool on)
