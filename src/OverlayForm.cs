@@ -276,6 +276,11 @@ namespace LoadView
             // The watch answers on a thread of its own the moment something changes; the screen follows
             // at once rather than at the next tick.
             _micWatch.Changed += OnMicChanged;
+            // The process lists are read only while they can be seen (see ApplySampling), and shown as soon
+            // as they are read again; the open Settings dialog's sensor list fills in the same way.
+            VisibleChanged += delegate { ApplySampling(); };
+            _procs.Fresh += OnListsFresh;
+            _sampler.SensorsFresh += OnSensorsFresh;
         }
 
         protected override CreateParams CreateParams
@@ -573,6 +578,8 @@ namespace LoadView
                 UpdateCheck.CheckIfOlderThan(TimeSpan.FromHours(1));
             }
             _inSettings = true;
+            ApplySampling();   // the dialog lists every temperature there is: read them (see OnSensorsFresh)
+            bool sensorsPending = _sampler.SensorsPending;   // asked before the list is made: on the safe side
             string staged = null;
             try
             {
@@ -580,6 +587,7 @@ namespace LoadView
                     delegate { return _meter.StatusEnglish; }, update, _batteries.Readings, _meter.Notes))
                 {
                     _openSettings = f;
+                    f.SensorsPending = sensorsPending;   // its temperature list fills in when they are read
                     f.TestNotification = _notifier.ShowTest;
                     f.ShowOutages = ShowOutageLog;
                     f.HistoryDelete = _history.Delete;
@@ -598,6 +606,7 @@ namespace LoadView
                 }
             }
             finally { _inSettings = false; _openSettings = null; }
+            ApplySampling();   // what only the dialog wanted is not read any more
             // An antivirus refusal (or its end) that came while the dialog was open: saved now, with
             // whatever the dialog left in place (an OK has just saved it already).
             if (_helperStateUnsaved) { _helperStateUnsaved = false; SaveSettings(); }
@@ -707,6 +716,7 @@ namespace LoadView
             ApplyMeter();
             ApplyConnection();   // the meter's PING may be all that wants the pings
             ApplyNetInputs();    // ... and its drives the drives
+            ApplySampling();     // ... and its temperatures or GPU all that wants those
             UpdateMeter(_lastSnapshot);
             ApplyOverlayVisibility();
             SaveSettings();
@@ -1147,6 +1157,7 @@ namespace LoadView
 
             UpdateHelper();
             RefreshMic();
+            ApplySampling();   // last: it goes by the history's settings, applied above
         }
 
         // ---------- the helper: accurate CPU temperature and TOP NET (opt-in, scheduled task) ----------
@@ -2794,6 +2805,116 @@ namespace LoadView
             return c;
         }
 
+        // ---------- what the background readers read ----------
+
+        // What the temperature thread, the GPU engine counter and the process lists' sampler are needed
+        // for (see SamplingFor).
+        internal struct SamplingWants
+        {
+            public bool CpuTemp, GpuTemp, DiskTemps;   // TempProvider.Want
+            public bool GpuUse;                         // MetricsSampler.WantGpuUse
+            public bool Procs;                          // ProcessSampler.SetWanted
+        }
+
+        // Everything that uses each of them. Something new that shows a temperature, the GPU's use or a
+        // process list has to be added here, or it will find nothing read.
+        //   shown         the overlay is up. Only the process lists go by it: they are read afresh in a
+        //                 pass, while the graphs and the temperature tiles build up their readings over
+        //                 time and are kept while the overlay is hidden, so that they are whole when it is
+        //                 shown - as they always were.
+        //   inSettings    the Settings dialog is open: its temperature list and its rules want every one.
+        //   history...    what the history records (HistoryRecorder.Wants, off while it is off).
+        internal static SamplingWants SamplingFor(Settings s, bool shown, bool inSettings, bool historyTemps,
+            bool historyGpu, bool historyProcs)
+        {
+            SamplingWants w = new SamplingWants();
+            // The tiles show the sensors chosen in Settings (none chosen: all of them), and Too hot watches
+            // the components with a temperature set, among those chosen (see Notifier.Temperatures).
+            bool tiles = s.GetShow(Settings.SecTemps);
+            bool hot = Notifier.WantsSensors(s);
+            List<string> chosen = s.TempTiles;
+            bool cpuChosen = chosen.Count == 0 || chosen.Contains("cpu");
+            bool gpuChosen = chosen.Count == 0 || chosen.Contains("gpu");
+            bool diskChosen = chosen.Count == 0;
+            foreach (string id in chosen) if (id != null && id.StartsWith("disk:", StringComparison.Ordinal)) diskChosen = true;
+            bool meter = s.MeterOn;
+
+            w.CpuTemp = inSettings || historyTemps || (tiles && cpuChosen)
+                || (meter && s.MeterItems.Contains(TaskbarMeter.CpuTemp))
+                || (hot && s.TempHotCpuC > 0 && cpuChosen);
+            w.GpuTemp = inSettings || historyTemps || (tiles && gpuChosen)
+                || (meter && s.MeterItems.Contains(TaskbarMeter.GpuTemp))
+                || (hot && s.TempHotGpuC > 0 && gpuChosen);
+            w.DiskTemps = inSettings || historyTemps || (tiles && diskChosen)
+                || (hot && s.TempHotDiskC > 0 && diskChosen);
+
+            // The GPU graph, TOP GPU (its per-process figures come from the same counter), the meter's GPU,
+            // the history's. The temperature thread keeps the counter for itself too (see MetricsSampler).
+            w.GpuUse = s.GetShow(Settings.SecGpu) || s.GetShow(Settings.SecTopGpu)
+                || (meter && s.MeterItems.Contains(TaskbarMeter.Gpu)) || historyGpu;
+
+            // Every TOP list is the sampler's (TOP GPU and TOP NET name their processes from its map), and the
+            // history's busiest apps are its TOP CPU, RAM and DISK. Nothing on the meter or in the
+            // notification rules names a process from it.
+            bool lists = s.GetShow(Settings.SecTopCpu) || s.GetShow(Settings.SecTopRam) || s.GetShow(Settings.SecTopDisk)
+                || s.GetShow(Settings.SecTopGpu) || s.GetShow(Settings.SecTopVram) || s.GetShow(Settings.SecTopNet);
+            w.Procs = (shown && lists) || historyProcs;
+            return w;
+        }
+
+        private int _gpuRejoinsSeen;
+
+        // Hands SamplingFor's answer to the readers. Called wherever it can change: the settings applied
+        // (start, Settings and its live preview, Cancel, the sync folder), the overlay shown or hidden, the
+        // meter switched from its menu, the Settings dialog opened and closed. Sleep changes none of it: the
+        // readers carry on after a resume by themselves. Nothing here waits for them: what they read when
+        // switched on comes to the screen when it is there (OnListsFresh, OnSensorsFresh).
+        private void ApplySampling()
+        {
+            if (_closing || IsDisposed || _sampler == null || _procs == null || _settings == null || _history == null) return;
+            SamplingWants w = SamplingFor(_settings, Visible, _inSettings, _history.Wants(HistoryCh.ItemTemps),
+                _history.Wants(HistoryCh.ItemGpu), _history.Wants(HistoryCh.ItemProcs));
+            _sampler.WantSampling(w.CpuTemp, w.GpuTemp, w.DiskTemps, w.GpuUse);
+            // Back in the query after a while out of it: the GPU graph starts afresh rather than draw on
+            // from where it stopped.
+            if (_sampler.GpuRejoins != _gpuRejoinsSeen)
+            {
+                _gpuRejoinsSeen = _sampler.GpuRejoins;
+                if (_gpu != null) _gpu.ClearHistory();
+            }
+            _procs.SetWanted(w.Procs, _timer != null ? _timer.Interval : 1000);
+        }
+
+        // On the process sampler's thread: its first passes after a start or a pause are in.
+        private void OnListsFresh(object sender, EventArgs e) { OnUiQuiet(RefreshLists); }
+
+        // On the temperature thread: what was switched on has been read.
+        private void OnSensorsFresh(object sender, EventArgs e) { OnUiQuiet(SensorsRead); }
+
+        private void OnUiQuiet(MethodInvoker m)
+        {
+            try { if (IsHandleCreated && !IsDisposed) BeginInvoke(m); }
+            catch (InvalidOperationException) { }   // the window is going away
+        }
+
+        // The lists the sampler makes, on screen now rather than at the next refresh, which can be ten
+        // seconds off: the overlay has just been shown, and its lists were paused.
+        private void RefreshLists()
+        {
+            if (_closing || IsDisposed || !Visible || _procs == null) return;
+            _topCpu.Rows = _procs.TopCpu(); _topCpu.Invalidate();
+            _topRam.Rows = _procs.TopRam(); _topRam.Invalidate();
+            _topDisk.Rows = _procs.TopDisk(); _topDisk.Invalidate();
+            if (_settings.ShowTopVram) RefreshVram();
+        }
+
+        // The Settings dialog opened with temperatures that were not being read; they are now, and its list
+        // of sensors is made again with them.
+        private void SensorsRead()
+        {
+            if (_openSettings != null && !_openSettings.IsDisposed) _openSettings.SensorsChanged();
+        }
+
         // ---------- drive health ----------
 
         // Read while something uses it: the lines under DRIVES and the disks' tiles, or one of its
@@ -3095,7 +3216,7 @@ namespace LoadView
 
         private void ApplyMemoryOptions()
         {
-            // The sampler groups from its next pass, two seconds at most.
+            // The sampler groups from its next pass: within a refresh interval (two seconds at a faster refresh).
             _procs.ByApp = _settings.GroupByApp;
             _procs.WindowsAsOne = _settings.WindowsAsOne;
             _procs.WantVram = _settings.ShowTopVram;
@@ -3351,9 +3472,10 @@ namespace LoadView
             return _settings.HistoryOn || _history.FileSize() > 0;
         }
 
-        // What this tick has read, for the history: nothing is read for it alone. POWER only while the
-        // section or the meter reads it, and as the graph shows it; the busiest apps from the lists'
-        // sampler, which runs anyway. An open history window follows.
+        // What this tick has read, for the history. POWER only while the section or the meter reads it,
+        // and as the graph shows it; the busiest apps from the lists' sampler, the temperatures and the
+        // GPU's use from readers that it keeps going while nothing else shows them (see SamplingFor). An
+        // open history window follows.
         private void FeedHistory(MetricsSnapshot s, DateTime utc)
         {
             if (_history == null) return;
