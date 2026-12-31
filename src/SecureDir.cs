@@ -545,6 +545,48 @@ namespace LoadView
         private const uint FileWriteAttributes = 0x0100;
         private const int FileBasicInfo = 0, BasicInfoSize = 40;
 
+        // ---- a file handed to the elevated setup ----
+
+        // Opens a file an unprivileged caller named, for the elevated setup to hash and copy from this
+        // one handle (so nothing can be swapped between the check and the copy): a plain file - not a
+        // folder, not a link (opened as itself, then refused) - of at most maxBytes, on a local disk
+        // volume (its path as Windows resolved it, so a link somewhere along the way to a share or a
+        // device is refused too - though the opening itself has followed it by then). Shared with
+        // readers only, so it cannot change while it is read. Null, and why, otherwise.
+        public static FileStream OpenLocalPlainFile(string path, long maxBytes, out string why)
+        {
+            why = null;
+            SafeFileHandle h = null;
+            try
+            {
+                h = CreateFile(path, GenericRead, ShareRead, IntPtr.Zero, OpenExisting, FlagOpenReparsePoint, IntPtr.Zero);
+                if (h.IsInvalid) { why = "cannot open it (error " + Marshal.GetLastWin32Error() + ")"; return null; }
+                ByHandleInfo info;
+                if (!GetFileInformationByHandle(h, out info)) { why = "unreadable (error " + Marshal.GetLastWin32Error() + ")"; return null; }
+                if ((info.Attributes & AttrReparsePoint) != 0) { why = "a reparse point"; return null; }
+                if ((info.Attributes & AttrDirectory) != 0) { why = "a folder"; return null; }
+                long size = ((long)info.SizeHigh << 32) | info.SizeLow;
+                if (size > maxBytes) { why = size + " bytes"; return null; }
+                StringBuilder final = new StringBuilder(1024);
+                int n = GetFinalPathNameByHandle(h, final, final.Capacity, VolumeNameNt);
+                if (n <= 0 || n >= final.Capacity) { why = "its path cannot be read (error " + Marshal.GetLastWin32Error() + ")"; return null; }
+                if (!final.ToString().StartsWith(@"\Device\HarddiskVolume", StringComparison.OrdinalIgnoreCase))
+                { why = "not on a local disk (" + final + ")"; return null; }
+                FileStream fs = new FileStream(h, FileAccess.Read);
+                h = null;   // the stream owns it now
+                return fs;
+            }
+            catch (Exception ex) { why = ex.Message; return null; }
+            finally { if (h != null) h.Dispose(); }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "GetFinalPathNameByHandleW")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int GetFinalPathNameByHandle(SafeFileHandle h, StringBuilder path, int size, int flags);
+
+        private const uint GenericRead = 0x80000000, ShareRead = 1;
+        private const int VolumeNameNt = 0x2;
+
         // Renames whatever goes by this name - a folder, or a link as itself - to newName in the same
         // folder, by a handle opened without following it. The parent must be admin-only, so that what
         // the name stands for cannot be swapped by anybody else. True when nothing is left at the old

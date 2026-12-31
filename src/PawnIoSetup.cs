@@ -2,7 +2,6 @@ using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
@@ -221,7 +220,8 @@ namespace LoadView
         //   "LoadView.exe --net-setup"                                 TOP NET only: exe and task
         // The two paths are what the overlay downloaded as the logged-on user (see
         // OverlayForm.PromptAndSetup); either may be "" when that part is installed already. The
-        // setup itself downloads nothing: an elevated process makes no network connection at all.
+        // setup itself downloads nothing. (Windows' own check of the installer's signature may still
+        // look up online whether its certificate was revoked: see SignatureTrusted.)
         // The exit code is one of the Setup* codes above.
 
         public static int RunSetup(string[] argv)
@@ -470,14 +470,17 @@ namespace LoadView
         // The PawnIO installer, as the overlay downloaded it (see DownloadInstallerAsUser): never bigger.
         internal const long MaxInstallerBytes = 16L * 1024 * 1024;
 
-        // Fetch the pinned PawnIO installer as the logged-on user, for the setup to install (see
-        // EnsureDriver): this process is the one that has the proxy's credentials, and the elevated
-        // setup then makes no network connection at all. The elevated side checks the file's hash and
-        // signature itself, so this is a convenience, not a trust decision. A copy from an earlier try
-        // is used again when it is still the pinned release. Null when it could not be had.
-        public static string DownloadInstallerAsUser()
+        internal static string InstallerDownloadName() { return "LoadView-PawnIO_setup-" + PawnIoVersion + ".exe"; }
+
+        // Fetch the pinned PawnIO installer as the logged-on user, into dir (see
+        // TempIpc.SetupDownloadDir), for the setup to install (see EnsureDriver): this process is the
+        // one that has the proxy's credentials, and the elevated setup then downloads nothing itself.
+        // The elevated side checks the file's hash and signature itself, so this is a convenience, not
+        // a trust decision. A copy from an earlier try is used again when it is still the pinned
+        // release. Null when it could not be had.
+        public static string DownloadInstallerAsUser(string dir)
         {
-            string p = Path.Combine(Path.GetTempPath(), "LoadView-PawnIO_setup-" + PawnIoVersion + ".exe");
+            string p = Path.Combine(dir, InstallerDownloadName());
             try
             {
                 if (File.Exists(p) && TempIpc.HashEquals(p, InstallerSha256)) return p;
@@ -498,19 +501,18 @@ namespace LoadView
                 return true;
             }
 
-            // The installer the overlay downloaded is checked where it is - only the pinned release is
-            // copied anywhere - then copied into the hardened staging folder, and checked and run
-            // *there*, where nobody else can swap it between the check and the launch.
+            // The installer the overlay downloaded is checked and copied from one handle - only the
+            // pinned release is copied anywhere (see TempIpc.TakeSupplied) - into the hardened staging
+            // folder, and checked again and run *there*, where nobody else can swap it between the
+            // check and the launch.
             string dst = Path.Combine(TempIpc.StageDir(), "PawnIO_setup.exe");
             try { if (File.Exists(dst)) File.Delete(dst); } catch { }
-            if (!TempIpc.SuppliedFileAcceptable(suppliedInstaller, InstallerSha256, MaxInstallerBytes, "PawnIO installer"))
+            if (!TempIpc.TakeSupplied(suppliedInstaller, InstallerSha256, MaxInstallerBytes, dst, "PawnIO installer"))
             {
-                TempIpc.HelperLog("setup: no PawnIO installer handed over (the overlay could not download it?)");
+                TempIpc.HelperLog("setup: no usable PawnIO installer handed over (the overlay could not download it?)");
+                try { if (File.Exists(dst)) File.Delete(dst); } catch { }
                 return false;
             }
-            try { File.Copy(suppliedInstaller, dst, true); }
-            catch (Exception ex)
-            { TempIpc.HelperLog("setup: installer copy failed: " + ex.Message); return false; }
 
             // Pin the exact bytes as well as the signer. The URL is version-pinned, so a release
             // asset that no longer hashes to this was replaced after the fact — refuse rather than
@@ -522,12 +524,14 @@ namespace LoadView
             {
                 TempIpc.HelperLog("setup: installer hash does not match the pinned "
                     + InstallerSha256 + " -> not running it");
+                try { File.Delete(dst); } catch { }
                 return false;
             }
 
             if (!SignatureTrusted(dst))
             {
                 TempIpc.HelperLog("setup: installer signature not accepted -> not running it");
+                try { File.Delete(dst); } catch { }
                 return false;
             }
 
@@ -601,6 +605,13 @@ namespace LoadView
         private const int CertERevocationFailure = unchecked((int)0x800B010E);
 
         // Windows must call the signature valid AND the signer must be PawnIO's author.
+        //
+        // The one network access left in the elevated setup is Windows' own, inside WinVerifyTrust:
+        // whether the certificate was revoked (and, on a computer that has never needed it, the root
+        // certificate it chains to) may be looked up online, as for any signed program. Checking from
+        // the cache alone would refuse the installer on a computer that has not looked these up
+        // before - the setup would fail where it works today - for little gain, since the exact bytes
+        // are pinned by their SHA-256 anyway.
         private static bool SignatureTrusted(string file)
         {
             try

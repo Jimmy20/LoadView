@@ -281,7 +281,7 @@ namespace LoadView
                 case HelperTrouble.SetupFailed:
                     return Lang.T("The setup did not finish. What happened is in C:\\ProgramData\\LoadView\\out\\helper.log.");
                 case HelperTrouble.Offline:
-                    return Lang.T("LoadView could not download what the setup installs. Check the internet connection, then try again.");
+                    return Lang.T("LoadView could not download what the setup installs, or what arrived was not the expected file. Check the internet connection, then try again.");
                 case HelperTrouble.Planted:
                     return Lang.F("LoadView cannot set this up from where it is: {0} sits next to LoadView.exe, "
                         + "and Windows could load it with administrator rights. Move LoadView.exe to a folder of "

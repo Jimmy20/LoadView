@@ -1187,7 +1187,7 @@ namespace LoadView
                 bool added = !_helperEngaged || (temp && !_engagedTemp) || (net && !_engagedNet);
                 if (!_helperEngaged) WatchAwake(true);
                 _helperEngaged = true;
-                _beatTimer.Start();
+                if (!_closing) _beatTimer.Start();
                 _engagedTemp = temp;
                 _engagedNet = net;
                 if (added) _starts.Reset(false);
@@ -1418,6 +1418,7 @@ namespace LoadView
             // The antivirus refused this version's helper: no setup either (it would copy the same exe
             // again) until Try again - which says so wherever the helper's state is shown.
             if (_starts.Blocked) return;
+            if (_setupFetching) return;   // the user has just said yes; its downloads are under way
             // Each job is offered once per session. A temperature setup covers TOP NET as well, so
             // after it has been declined, switching TOP NET on still offers TOP NET's own.
             bool askTemp = WantTemp && !_tempReady && !_promptedTemp;
@@ -1451,35 +1452,64 @@ namespace LoadView
             DialogResult r = MessageBox.Show(this, msg, title, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (r != DialogResult.Yes) return;
 
-            string args = "--net-setup";
-            if (full)
+            if (!full) { LaunchSetup("--net-setup"); return; }
+
+            // What the setup installs is fetched first, as the logged-on user: this process is the one
+            // that has the proxy's credentials, and the elevated setup then downloads nothing itself.
+            // The elevated side checks each file's hash (and the installer's signature) itself, so it
+            // isn't trusting us. Only what is not installed yet - and on a worker thread: a slow
+            // download must not freeze the overlay, nor hold up the helper's heartbeat (a running TOP
+            // NET helper would end after 8 s without one).
+            bool needZip = !TempIpc.LibraryReady(), needDriver = !PawnIoSetup.DriverInstalled();
+            _setupFetching = true;
+            System.Threading.Thread t = new System.Threading.Thread(delegate()
             {
-                // What the setup installs is fetched here, as the logged-on user: this process is the
-                // one that has the proxy's credentials, and the elevated setup then makes no network
-                // connection at all. The elevated side checks each file's hash (and the installer's
-                // signature) itself, so it isn't trusting us. Only what is not installed yet.
                 string zip = "", installer = "";
-                bool fetched = true;
-                if (!TempIpc.LibraryReady())
+                bool ok = true;
+                try
                 {
-                    zip = TempIpc.DownloadLhmZipAsUser();
-                    fetched = zip != null;
+                    string dir = TempIpc.SetupDownloadDir();
+                    ok = dir != null;
+                    if (ok && needZip) { zip = TempIpc.DownloadLhmZipAsUser(dir); ok = zip != null; }
+                    if (ok && needDriver) { installer = PawnIoSetup.DownloadInstallerAsUser(dir); ok = installer != null; }
                 }
-                if (fetched && !PawnIoSetup.DriverInstalled())
+                catch (Exception ex) { Log.Write("setup downloads", ex); ok = false; }
+                try
                 {
-                    installer = PawnIoSetup.DownloadInstallerAsUser();
-                    fetched = installer != null;
+                    if (!IsDisposed)
+                        BeginInvoke(new MethodInvoker(delegate { FetchedForSetup(ok, zip, installer, title); }));
                 }
-                if (!fetched)
-                {
-                    // No administrator prompt for a setup that could only fail.
-                    SetSetupTrouble(HelperTrouble.Offline, "");
-                    MessageBox.Show(this, HelperLink.Text(HelperTrouble.Offline, ""), title,
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-                args = "--temp-setup \"" + zip + "\" \"" + installer + "\"";
+                catch { }   // closing: nothing more to do
+            });
+            t.IsBackground = true;
+            t.Name = "LoadView setup downloads";
+            t.Start();
+        }
+
+        // A setup download is under way (see PromptAndSetup): no second prompt meanwhile.
+        private bool _setupFetching;
+
+        // The downloads for the temperature's setup are done (on the UI thread again).
+        private void FetchedForSetup(bool ok, string zip, string installer, string title)
+        {
+            _setupFetching = false;
+            if (_closing || IsDisposed) return;
+            // Switched off meanwhile, or set up by somebody else: nothing to ask for any more.
+            if (!WantTemp || _tempReady) { PublishTrouble(); return; }
+            if (!ok)
+            {
+                // No administrator prompt for a setup that could only fail.
+                SetSetupTrouble(HelperTrouble.Offline, "");
+                MessageBox.Show(this, HelperLink.Text(HelperTrouble.Offline, ""), title,
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
+            LaunchSetup("--temp-setup \"" + zip + "\" \"" + installer + "\"");
+        }
+
+        // The one UAC prompt, and the elevated setup behind it.
+        private void LaunchSetup(string args)
+        {
             try
             {
                 System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo(
@@ -1604,6 +1634,9 @@ namespace LoadView
                         _setupTrouble = HelperTrouble.None;
                         _starts.Reset(true);
                         ForgetBlocked();
+                        // What it installed came from these: not needed again unless it is (and then
+                        // fetched anew).
+                        if (_tempReady) TempIpc.DeleteSetupDownloads();
                     }
                     // Start it now rather than at the next look - within the budget.
                     if (!restarting) StartHelper(now);
