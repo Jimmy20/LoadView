@@ -36,12 +36,23 @@ namespace LoadView
             // see the measurement described there.
             try { SetDefaultDllDirectories(LoadLibrarySearchSystem32 | LoadLibrarySearchUserDirs); }
             catch { }
-            NativeGuard.Init();
 
             string[] argv = Environment.GetCommandLineArgs();
+            bool elevated = argv.Length > 1 && Elevation.IsElevatedSwitch(argv[1]);
+            // NativeGuard also loads the graphics vendors' libraries (NVIDIA, AMD, Intel), the battery
+            // readers' and the performance counters' from System32 at once. The modes that run with
+            // administrator rights or as SYSTEM use none of them - the helper reads the CPU through
+            // PawnIO and counts the network, the setup copies files and registers a task - so they are
+            // not loaded there: their start-up code would run with those rights for nothing, and a
+            // SYSTEM process loading graphics drivers is one more thing for security software to wonder
+            // about. Those modes have a guard of their own against a planted DLL: the setup does not run
+            // at all with one beside the exe (Elevation.PlantedBesideSelf), and the helper runs from
+            // %ProgramFiles%\LoadView, where only administrators may write.
+            if (!elevated) NativeGuard.Init();
+
             // The modes below run with administrator rights or as SYSTEM: System32 alone for DLLs,
             // no per-user log, no culture folders (see Elevation.EnterElevatedMode).
-            if (argv.Length > 1 && Elevation.IsElevatedSwitch(argv[1])) Elevation.EnterElevatedMode();
+            if (elevated) Elevation.EnterElevatedMode();
             // Elevated CPU-temperature driver helper (opt-in). Runs headless, no message loop,
             // and does not take the overlay's single-instance mutex.
             if (argv.Length > 1 && argv[1] == "--temp-helper") { DriverTempHelper.Run(argv); return; }
