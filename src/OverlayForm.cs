@@ -906,6 +906,7 @@ namespace LoadView
         private bool _flagWaitTimed;
         private int _flagWaitTick;
         private const int FlagLookAgainMs = 30000;
+        private string _flagLoggedCc;   // its file could not be read, and the log said so: said once, not every 30 s
 
         private Image FlagImage(string cc)
         {
@@ -927,11 +928,13 @@ namespace LoadView
             }
             catch (Exception ex)
             {
-                Log.Write("flag " + cc + ": not readable just now", ex);
+                if (_flagLoggedCc != cc) Log.Write("flag " + cc + ": not readable just now", ex);
+                _flagLoggedCc = cc;
                 _flagWaitTimed = true;
                 _flagWaitTick = Environment.TickCount;
                 return null;
             }
+            _flagLoggedCc = null;
             img = DecodeFlag(png);
             if (img == null) { _sysinfo.FlagUnusable(cc, gen); return null; }
             _flagCache[cc] = img;

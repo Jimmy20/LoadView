@@ -604,9 +604,10 @@ namespace LoadView
                 File.WriteAllBytes(part, png);
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(part, path);
+                // The failures are kept: one that saves whole but will not draw is handed back by the overlay
+                // and counts as one more, so its wait grows too. (They only hold back a download while there
+                // is no file; a new IP, Refresh WAN now or Show flag switched on starts them afresh.)
                 _flagOkCc = cc;
-                _flagFailCc = "";
-                _flagFails = 0;
                 _flagGen++;
             }
             catch (Exception ex)
@@ -617,8 +618,9 @@ namespace LoadView
             }
         }
 
-        // The file the overlay could not use goes. One cut short is fetched again at once; a whole PNG that
-        // still would not draw would come back the same, so that one waits as a failed download does.
+        // The file the overlay could not use goes. One cut short (damaged on the disk: no download is saved
+        // that way) is fetched again at once; a whole PNG that still would not draw would come back the same,
+        // so that one waits as a failed download does.
         private void TakeUnusableFlag(DateTime now)
         {
             string bad; int gen;
@@ -630,6 +632,7 @@ namespace LoadView
             TryDelete(path);
             if (_flagOkCc == bad) _flagOkCc = null;
             if (whole) FlagFailed(bad, now);
+            else if (bad == _flagFailCc) _flagFailUtc = DateTime.MinValue;   // its failures stay counted
         }
 
         // One more failure for cc's flag: the wait before the next try grows with each in a row.
