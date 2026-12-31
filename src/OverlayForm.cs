@@ -897,11 +897,15 @@ namespace LoadView
 
         // Load (and cache) the flag PNG for a country code; null until the provider has a whole one. It is
         // read into memory and checked - its size from its header - before anything decodes it (see
-        // SystemInfoProvider.FlagBytesOk). A file that cannot be used goes back to the provider, which throws
-        // it away and fetches it again later; neither it nor a file that is not there yet is looked at again
-        // until the provider has saved a new one - not on every tick.
+        // SystemInfoProvider.FlagBytesOk). A file read whole that is no flag, or that GDI+ will not take, goes
+        // back to the provider, which throws it away and fetches it again later; it, and a file not there yet,
+        // are not looked at again until the provider has saved a new one - not on every tick. A file that could
+        // not be read at all (held open by something else, say) is no verdict on it: looked at again in 30 s.
         private string _flagWaitCc;
         private int _flagWaitGen;
+        private bool _flagWaitTimed;
+        private int _flagWaitTick;
+        private const int FlagLookAgainMs = 30000;
 
         private Image FlagImage(string cc)
         {
@@ -909,31 +913,47 @@ namespace LoadView
             Image img;
             if (_flagCache.TryGetValue(cc, out img)) return img;
             int gen = _sysinfo.FlagGeneration;   // before the look: a file saved during it is looked at again
-            if (cc == _flagWaitCc && gen == _flagWaitGen) return null;
-            string path = _sysinfo.FlagPath(cc);
-            bool there = false;
-            try
-            {
-                there = path != null && System.IO.File.Exists(path);
-                if (there) img = LoadFlag(path);
-            }
-            catch (Exception ex) { Log.Write("flag " + cc, ex); img = null; }
-            if (img != null) { _flagCache[cc] = img; return img; }
+            if (cc == _flagWaitCc && gen == _flagWaitGen
+                && (!_flagWaitTimed || unchecked(Environment.TickCount - _flagWaitTick) < FlagLookAgainMs)) return null;
             _flagWaitCc = cc;
             _flagWaitGen = gen;
-            if (there) _sysinfo.FlagUnusable(cc, gen);
-            return null;
+            _flagWaitTimed = false;
+            string path = _sysinfo.FlagPath(cc);
+            byte[] png;
+            try
+            {
+                if (path == null || !System.IO.File.Exists(path)) return null;
+                png = SystemInfoProvider.ReadFlagFile(path);
+            }
+            catch (Exception ex)
+            {
+                Log.Write("flag " + cc + ": not readable just now", ex);
+                _flagWaitTimed = true;
+                _flagWaitTick = Environment.TickCount;
+                return null;
+            }
+            img = DecodeFlag(png);
+            if (img == null) { _sysinfo.FlagUnusable(cc, gen); return null; }
+            _flagCache[cc] = img;
+            return img;
         }
 
-        // A flag file as a bitmap of its own (the file is not kept open); null when it is not a whole flag.
-        internal static Image LoadFlag(string path)
+        // A flag file's bytes as a bitmap of its own; null when they are not a whole flag, or GDI+ will not
+        // take them.
+        internal static Image DecodeFlag(byte[] png)
         {
-            byte[] png = SystemInfoProvider.ReadFlagFile(path);
             if (!SystemInfoProvider.FlagBytesOk(png)) return null;
-            using (System.IO.MemoryStream ms = new System.IO.MemoryStream(png))
-            using (Image tmp = Image.FromStream(ms))
-                return new Bitmap(tmp);
+            try
+            {
+                using (System.IO.MemoryStream ms = new System.IO.MemoryStream(png))
+                using (Image tmp = Image.FromStream(ms))
+                    return new Bitmap(tmp);
+            }
+            catch (Exception) { return null; }
         }
+
+        // The same from a file (the file is not kept open).
+        internal static Image LoadFlag(string path) { return DecodeFlag(SystemInfoProvider.ReadFlagFile(path)); }
 
         // ---------- apply settings ----------
 
@@ -2205,6 +2225,15 @@ namespace LoadView
             _sysinfo.GeoEnabled = s.ShowWanCountry || s.ShowWanFlag;
             _sysinfo.FlagEnabled = s.ShowWanFlag;
             _sysinfo.SetWanted(ip, drives, ip || (s.NotifyOn && s.NotifyIpChange), ip);
+            // Painted at once as the provider has it now: shown again after a while, an old public IP (and the
+            // country and flag beside it) is not shown while the new one comes. The drives wait for the tick,
+            // which lays the overlay out again if their number changed.
+            if (_ip == null) return;
+            _ip.Lan = _sysinfo.InternalIp();
+            _ip.Wan = _sysinfo.ExternalIp();
+            _ip.Country = _sysinfo.WanCountry();
+            _ip.Flag = s.ShowWanFlag && _flagCache != null ? FlagImage(_sysinfo.WanCc()) : null;
+            _ip.Invalidate();
         }
 
         // From the first Shown on, every time the overlay is shown or hidden.

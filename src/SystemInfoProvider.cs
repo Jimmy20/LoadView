@@ -33,13 +33,14 @@ namespace LoadView
     {
         private const double GiB = 1024.0 * 1024.0 * 1024.0;
 
-        // How often each thing is read while it is wanted. The LAN IP is read again at once when an
-        // address changes, so its timer only catches what that misses (a new gateway, say): the LAN refresh
-        // setting, but not more often than once a minute. A network drive is asked at most once a minute:
-        // each question goes to its server, which can keep a NAS awake, or hang on a share that is gone.
+        // How often each thing is read while it is wanted. The LAN IP every LanRefreshSec (the setting),
+        // and sooner when an address changes - but not more often than every 2 s, which a VPN that keeps
+        // dropping would otherwise set the pace of (one that comes meanwhile is read once the 2 s are up). A
+        // network drive is asked at most every 15 s: each question goes to its server, which can keep a NAS
+        // awake, or hang on a share that is gone.
         private const double DrivesEverySec = 3;
-        private const double NetDriveEverySec = 60;
-        private const int LanBackstopSec = 60;
+        private const double NetDriveEverySec = 15;
+        private const double LanEventGapSec = 2;
 
         private readonly object _lock = new object();
         private DriveLine[] _drives = new DriveLine[0];
@@ -72,14 +73,25 @@ namespace LoadView
             }
         }
         public bool GeoEnabled { get { return _geoOn; } set { if (_geoOn != value) { _geoOn = value; Kick(); } } }
-        public bool FlagEnabled { get { return _flagOn; } set { if (_flagOn != value) { _flagOn = value; Kick(); } } }
+        public bool FlagEnabled
+        {
+            get { return _flagOn; }
+            set
+            {
+                if (_flagOn == value) return;
+                if (value) _flagRetry = true;   // switched on again: a flag that failed is asked for at once
+                _flagOn = value;
+                Kick();
+            }
+        }
 
         // What the overlay shows or watches (under _lock). Until it first says, the LAN IP and every drive
         // are read once, so the first layout has them as it always did; the public IP is not.
         private bool _wantLan = true, _wantWan, _wanShown;
         private DriveNeed _wantDrives = DriveNeed.All;
-        // Read on the next pass whatever the timers say: just wanted again, or an address changed.
-        private volatile bool _lanDue, _drivesDue;
+        // Read on the next pass whatever the timers say: just wanted again. _lanChanged: an address changed
+        // (read once LanEventGapSec has passed since the last read).
+        private volatile bool _lanDue, _drivesDue, _lanChanged;
 
         private readonly Thread _thread;
         private readonly AutoResetEvent _wake = new AutoResetEvent(false);
@@ -87,15 +99,20 @@ namespace LoadView
         private readonly object _hookLock = new object();
         private bool _hooked;   // subscribed to address changes (while the LAN IP is wanted)
         private DateTime _lastExtAttempt = DateTime.MinValue;
+        // The country and its code are those of _lastGeoIp, and are handed out only while that is the IP
+        // shown: never beside another one. _geoForce: looked up again even for the same IP (Refresh WAN now).
         private string _lastGeoIp = "";
+        private bool _geoForce;
 
-        // The flag files (worker thread only, except _flagBad*, under _lock): the one found whole this
-        // session; a download that failed, not tried again for an hour (or before the IP changes); one the
+        // The flag files (worker thread only, except _flagBad*, under _lock, and _flagRetry): the one found
+        // whole this session; a download that failed, not tried again for a while - 2 min, then 10, then an
+        // hour - unless the IP changes, Refresh WAN now or Show flag is switched on again (_flagRetry); one the
         // overlay could not use. _flagGen counts the files saved, so the overlay knows when to look again.
-        private const double FlagRetrySec = 3600;
         private string _flagOkCc;
         private string _flagFailCc = "";
+        private int _flagFails;
         private DateTime _flagFailUtc = DateTime.MinValue;
+        private volatile bool _flagRetry;
         private string _flagBadCc;
         private int _flagBadGen;
         private volatile int _flagGen;
@@ -131,8 +148,8 @@ namespace LoadView
         public DriveLine[] Drives() { lock (_lock) { return _drives; } }
         public string InternalIp() { lock (_lock) { return _internalIp; } }
         public string ExternalIp() { lock (_lock) { return _externalIp; } }
-        public string WanCountry() { lock (_lock) { return _wanCountry; } }
-        public string WanCc() { lock (_lock) { return _wanCc; } }
+        public string WanCountry() { lock (_lock) { return _externalIp == _lastGeoIp ? _wanCountry : ""; } }
+        public string WanCc() { lock (_lock) { return _externalIp == _lastGeoIp ? _wanCc : ""; } }
 
         // A new flag file has been saved since the overlay last looked when this has moved.
         public int FlagGeneration { get { return _flagGen; } }
@@ -165,7 +182,7 @@ namespace LoadView
         // Force an immediate WAN IP + geo refresh (a failed flag is fetched again with it).
         public void RefreshWanNow()
         {
-            lock (_lock) { _lastExtAttempt = DateTime.MinValue; _lastGeoIp = ""; }
+            lock (_lock) { _lastExtAttempt = DateTime.MinValue; _geoForce = true; }
             Kick();
         }
 
@@ -204,9 +221,11 @@ namespace LoadView
                     lastDrives = now;
                     try { RefreshDrives(drives, now); } catch (Exception ex) { Log.Write("drives", ex); }
                 }
-                if (lan && (_lanDue || Since(lastLan, now) >= Math.Max(LanBackstopSec, LanRefreshSec)))
+                double sinceLan = Since(lastLan, now);
+                if (lan && (_lanDue || sinceLan >= Math.Max(2, LanRefreshSec) || (_lanChanged && sinceLan >= LanEventGapSec)))
                 {
                     _lanDue = false;
+                    _lanChanged = false;
                     lastLan = now;
                     try { RefreshInternalIp(); } catch (Exception ex) { Log.Write("LAN IP", ex); }
                 }
@@ -214,17 +233,24 @@ namespace LoadView
                 try { RefreshWanGeo(now); } catch { }
 
                 // Woken at once by a change of what is wanted, an address change or Dispose. Otherwise a look
-                // every second while anything is wanted (the timers above), and none at all while nothing is.
+                // every second while anything is wanted (the timers above), and none at all while nothing is;
+                // an address change that has to wait for its 2 s is looked at as soon as they are up.
                 if (_stop) break;
                 bool any = lan || drives != DriveNeed.None || (wan && _extOn);
-                _wake.WaitOne(any ? 1000 : Timeout.Infinite);
+                int wait = any ? 1000 : Timeout.Infinite;
+                if (lan && _lanChanged)
+                {
+                    double left = LanEventGapSec - Since(lastLan, DateTime.UtcNow);
+                    wait = Math.Min(wait, left > 0 ? (int)(left * 1000) + 1 : 1);
+                }
+                _wake.WaitOne(wait);
             }
         }
 
-        // An address came or went (a thread-pool thread): the LAN IP is read again on the next pass.
+        // An address came or went (a thread-pool thread): the LAN IP is read again (see LanEventGapSec).
         private void OnAddressChanged(object sender, EventArgs e)
         {
-            try { _lanDue = true; _wake.Set(); } catch { }
+            try { _lanChanged = true; _wake.Set(); } catch { }
         }
 
         private void HookAddressChanges(bool on)
@@ -458,14 +484,15 @@ namespace LoadView
             }
 
             string ip, lastGeo, cc;
-            bool shown;
-            lock (_lock) { ip = _externalIp; lastGeo = _lastGeoIp; cc = _wanCc; shown = _wanShown; }
+            bool shown, force;
+            lock (_lock) { ip = _externalIp; lastGeo = _lastGeoIp; cc = _wanCc; shown = _wanShown; force = _geoForce; }
             // Not on screen: nothing looked up. What was found stays, and is brought up to date once it shows.
             if (!shown || !HaveIp(ip)) return;
 
             // Resolve the country only when the IP changed (it rarely changes).
-            if (ip != lastGeo)
+            if (ip != lastGeo || force)
             {
+                lock (_lock) { _geoForce = false; }
                 string country = "";
                 cc = "";
                 try
@@ -487,6 +514,7 @@ namespace LoadView
                 catch { }
                 lock (_lock) { _wanCountry = country; _wanCc = cc; _lastGeoIp = ip; }
                 _flagFailCc = "";   // a new IP (or Refresh WAN now): a flag that failed is tried again
+                _flagFails = 0;
             }
 
             // Ensure the flag image exists whenever it's enabled — independent of the geo gate above, so
@@ -542,6 +570,7 @@ namespace LoadView
 
         private void EnsureFlag(string cc, DateTime now)
         {
+            if (_flagRetry) { _flagRetry = false; _flagFailCc = ""; _flagFails = 0; }
             TakeUnusableFlag(now);
             string path = FlagPath(cc);
             if (path == null) return;
@@ -555,7 +584,7 @@ namespace LoadView
                 Log.Write("flag " + cc + ": the saved file was not a whole flag, fetched again");
                 TryDelete(path);
             }
-            if (cc == _flagFailCc && Since(_flagFailUtc, now) < FlagRetrySec) return;
+            if (cc == _flagFailCc && Since(_flagFailUtc, now) < FlagWaitSec(_flagFails)) return;
 
             byte[] png = null;
             try { png = Fetch("https://flagcdn.com/w40/" + cc + ".png", MaxFlagBytes); }
@@ -563,8 +592,7 @@ namespace LoadView
             if (!FlagBytesOk(png))
             {
                 if (png != null) Log.Write("flag " + cc + ": the download was not a whole flag");
-                _flagFailCc = cc;
-                _flagFailUtc = now;
+                FlagFailed(cc, now);
                 return;
             }
             // Written beside it and moved into place only once whole: a write cut short (a crash, a full
@@ -578,14 +606,14 @@ namespace LoadView
                 File.Move(part, path);
                 _flagOkCc = cc;
                 _flagFailCc = "";
+                _flagFails = 0;
                 _flagGen++;
             }
             catch (Exception ex)
             {
                 Log.Write("flag " + cc + ": not saved", ex);
                 TryDelete(part);
-                _flagFailCc = cc;
-                _flagFailUtc = now;
+                FlagFailed(cc, now);
             }
         }
 
@@ -601,7 +629,22 @@ namespace LoadView
             bool whole = FlagFileOk(path);
             TryDelete(path);
             if (_flagOkCc == bad) _flagOkCc = null;
-            if (whole) { _flagFailCc = bad; _flagFailUtc = now; }
+            if (whole) FlagFailed(bad, now);
+        }
+
+        // One more failure for cc's flag: the wait before the next try grows with each in a row.
+        private void FlagFailed(string cc, DateTime now)
+        {
+            if (cc != _flagFailCc) _flagFails = 0;
+            _flagFailCc = cc;
+            _flagFails++;
+            _flagFailUtc = now;
+        }
+
+        // 2 min after a first failure - most are a moment's trouble - then 10 min, then an hour.
+        internal static double FlagWaitSec(int fails)
+        {
+            return fails <= 1 ? 120 : fails == 2 ? 600 : 3600;
         }
 
         private static void TryDelete(string path)

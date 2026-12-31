@@ -281,7 +281,7 @@ and `SIGN_PFX_PASSWORD`; otherwise that step is skipped.
 | Top disk    | top apps by disk read + write (MB/s) — what each program reads and writes, cache hits included, so it can exceed the DISK graph |
 | Top network | top apps by network traffic, received + sent, `↓`/`↑` for the main direction — **off by default**, needs a one-time setup ([TOP NET](#top-net-optional-helper)) |
 | Batteries   | a tile per battery: name, charge (red when low), a bar; the laptop's charge rate, time left and wear underneath ([Batteries](#batteries)) |
-| Drives      | per drive: usage bar (red ≥90%), used/total, **free space** on the right; includes mapped network drives; a **health** line for a drive that reports a problem (wear, data written and hours on hover) |
+| Drives      | per drive: usage bar (red ≥90%), used/total, **free space** on the right; includes mapped network drives (read every 15 s, the others every 3 s); a **health** line for a drive that reports a problem (wear, data written and hours on hover) |
 | IP          | `LAN:` internal + `WAN:` public address, optionally with the WAN country + flag |
 | Connection  | ping, jitter and loss to the router and the internet, a small graph each, and whose outage it is — **off by default** |
 | Date        | `29.06.2026` then the weekday below                                   |
