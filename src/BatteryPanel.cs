@@ -34,22 +34,22 @@ namespace LoadView
 
         private Font LabelFont()
         {
-            if (_labelFont == null || _builtLabel != LabelSize)
+            if (_labelFont == null || _builtLabel != SafeFont.Size(LabelSize))
             {
                 if (_labelFont != null) _labelFont.Dispose();
                 _labelFont = new Font(Font.FontFamily, SafeFont.Size(LabelSize));
-                _builtLabel = LabelSize;
+                _builtLabel = SafeFont.Size(LabelSize);
             }
             return _labelFont;
         }
 
         private Font ValueFont()
         {
-            if (_valueFont == null || _builtValue != ValueSize)
+            if (_valueFont == null || _builtValue != SafeFont.Size(ValueSize))
             {
                 if (_valueFont != null) _valueFont.Dispose();
                 _valueFont = new Font(Font.FontFamily, SafeFont.Size(ValueSize), FontStyle.Bold);
-                _builtValue = ValueSize;
+                _builtValue = SafeFont.Size(ValueSize);
             }
             return _valueFont;
         }

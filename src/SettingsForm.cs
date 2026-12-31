@@ -2972,8 +2972,8 @@ namespace LoadView
         private NumericUpDown GraphNum(int x, double val)
         {
             NumericUpDown n = new NumericUpDown();
-            n.Minimum = 0; n.Maximum = 100000; n.DecimalPlaces = 0;
-            n.Value = (decimal)Clamp((int)val, 0, 100000);
+            n.Minimum = 0; n.Maximum = (decimal)Settings.MaxGraphScale; n.DecimalPlaces = 0;
+            n.Value = (decimal)Clamp((int)val, 0, (int)Settings.MaxGraphScale);
             n.BackColor = FieldBg; n.ForeColor = Ink; n.BorderStyle = BorderStyle.FixedSingle;
             n.SetBounds(x, _y, 66, 24);
             n.ValueChanged += delegate { OnChanged(); };
