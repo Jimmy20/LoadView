@@ -108,10 +108,15 @@ namespace LoadView
         // whole this session; a download that failed, not tried again for a while - 2 min, then 10, then an
         // hour - unless the IP changes, Refresh WAN now or Show flag is switched on again (_flagRetry); one the
         // overlay could not use. _flagGen counts the files saved, so the overlay knows when to look again.
+        // _flagSaved*: the last flag saved, and when - one that has to be fetched again within FlagLostSec
+        // of that (something deletes or damages it) counts as a failure, so it never sets the pace of downloads.
+        private const double FlagLostSec = 300;
         private string _flagOkCc;
         private string _flagFailCc = "";
         private int _flagFails;
         private DateTime _flagFailUtc = DateTime.MinValue;
+        private string _flagSavedCc;
+        private DateTime _flagSavedUtc = DateTime.MinValue;
         private volatile bool _flagRetry;
         private string _flagBadCc;
         private int _flagBadGen;
@@ -130,6 +135,10 @@ namespace LoadView
 
         // Where the flags are kept; tests point it at a folder of their own.
         internal string FlagDir = DefaultFlagDir();
+
+        // The worker's passes begun and finished: a test waits until every pass begun before a change it made
+        // has finished, after which the change has surely been seen.
+        internal int PassesBegun, PassesDone;
 
         public SystemInfoProvider() : this(false) { }
 
@@ -210,6 +219,7 @@ namespace LoadView
             DateTime lastDrives = DateTime.MinValue, lastLan = DateTime.MinValue;
             while (!_stop)
             {
+                Interlocked.Increment(ref PassesBegun);
                 DateTime now = DateTime.UtcNow;
                 bool lan, wan;
                 DriveNeed drives;
@@ -231,6 +241,7 @@ namespace LoadView
                 }
                 try { RefreshExternalIp(now); } catch { }
                 try { RefreshWanGeo(now); } catch { }
+                Interlocked.Increment(ref PassesDone);
 
                 // Woken at once by a change of what is wanted, an address change or Dispose. Otherwise a look
                 // every second while anything is wanted (the timers above), and none at all while nothing is;
@@ -515,6 +526,7 @@ namespace LoadView
                 lock (_lock) { _wanCountry = country; _wanCc = cc; _lastGeoIp = ip; }
                 _flagFailCc = "";   // a new IP (or Refresh WAN now): a flag that failed is tried again
                 _flagFails = 0;
+                _flagSavedCc = null;
             }
 
             // Ensure the flag image exists whenever it's enabled — independent of the geo gate above, so
@@ -570,7 +582,7 @@ namespace LoadView
 
         private void EnsureFlag(string cc, DateTime now)
         {
-            if (_flagRetry) { _flagRetry = false; _flagFailCc = ""; _flagFails = 0; }
+            if (_flagRetry) { _flagRetry = false; _flagFailCc = ""; _flagFails = 0; _flagSavedCc = null; }
             TakeUnusableFlag(now);
             string path = FlagPath(cc);
             if (path == null) return;
@@ -583,6 +595,12 @@ namespace LoadView
                 if (FlagFileOk(path)) { _flagOkCc = cc; return; }
                 Log.Write("flag " + cc + ": the saved file was not a whole flag, fetched again");
                 TryDelete(path);
+            }
+            // Saved only a moment ago, and gone or broken again: one more failure (once per save).
+            if (cc == _flagSavedCc && Since(_flagSavedUtc, now) < FlagLostSec)
+            {
+                _flagSavedCc = null;
+                FlagFailed(cc, now);
             }
             if (cc == _flagFailCc && Since(_flagFailUtc, now) < FlagWaitSec(_flagFails)) return;
 
@@ -608,6 +626,8 @@ namespace LoadView
                 // and counts as one more, so its wait grows too. (They only hold back a download while there
                 // is no file; a new IP, Refresh WAN now or Show flag switched on starts them afresh.)
                 _flagOkCc = cc;
+                _flagSavedCc = cc;
+                _flagSavedUtc = now;
                 _flagGen++;
             }
             catch (Exception ex)
@@ -619,8 +639,9 @@ namespace LoadView
         }
 
         // The file the overlay could not use goes. One cut short (damaged on the disk: no download is saved
-        // that way) is fetched again at once; a whole PNG that still would not draw would come back the same,
-        // so that one waits as a failed download does.
+        // that way) is fetched again at once - unless it was saved only minutes ago (see FlagLostSec); a whole
+        // PNG that still would not draw would come back the same, so that one waits as a failed download does
+        // (counted here, so not once more as lost).
         private void TakeUnusableFlag(DateTime now)
         {
             string bad; int gen;
@@ -631,7 +652,11 @@ namespace LoadView
             bool whole = FlagFileOk(path);
             TryDelete(path);
             if (_flagOkCc == bad) _flagOkCc = null;
-            if (whole) FlagFailed(bad, now);
+            if (whole)
+            {
+                FlagFailed(bad, now);
+                if (_flagSavedCc == bad) _flagSavedCc = null;
+            }
             else if (bad == _flagFailCc) _flagFailUtc = DateTime.MinValue;   // its failures stay counted
         }
 
@@ -640,8 +665,8 @@ namespace LoadView
         {
             if (cc != _flagFailCc) _flagFails = 0;
             _flagFailCc = cc;
-            _flagFails++;
             _flagFailUtc = now;
+            _flagFails++;
         }
 
         // 2 min after a first failure - most are a moment's trouble - then 10 min, then an hour.
@@ -679,10 +704,12 @@ namespace LoadView
             return false;
         }
 
-        // A flag file read whole into memory; null when it is bigger than any flag.
+        // A flag file read whole into memory; null when it is bigger than any flag. Open only for that read, and
+        // shared all ways: a look at it (the overlay's, on the UI thread, or this worker's) never makes the
+        // worker's delete or move-into-place fail - which would count as a failed flag.
         internal static byte[] ReadFlagFile(string path)
         {
-            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
             {
                 if (fs.Length > MaxFlagBytes) return null;
                 byte[] b = new byte[(int)fs.Length];
