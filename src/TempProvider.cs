@@ -269,6 +269,10 @@ namespace LoadView
         // OverlayForm.OnSensorsFresh) - rather than the dialog waiting for it on the UI thread.
         public event EventHandler Fresh;
 
+        // Something has been switched on and the pass that reads it has not finished: a sensor list made now may
+        // not have every sensor in it yet (Fresh comes when it has).
+        public bool FreshPending { get { lock (_lock) return _thread != null && _passDone < _ticket; } }
+
         // For the checks: waits (at most timeoutMs) for that pass. False on a timeout, or with no thread.
         internal bool WaitFresh(int timeoutMs)
         {

@@ -58,6 +58,13 @@ namespace LoadView
         // ticks are then the user's own, not a change.
         private Label _tilesEmptyHint;
         private bool _listQuiet;
+        // The choice the temperature list was made from, whether that was "everything" (empty), and whether
+        // the user has changed the list since (see TileChoice).
+        private List<string> _tilesChosen = new List<string>();
+        private bool _tilesShowAll, _tilesEdited;
+        // Set by the overlay as the dialog opens: some temperatures were not being read, and the list fills
+        // in when they are (SensorsChanged). Until then it may not list every sensor there is.
+        internal bool SensorsPending;
         // Rows that take room only while they say something (see Reflow), and where everything on
         // their pages was put at build time.
         private readonly List<FlexRow> _flexRows = new List<FlexRow>();
@@ -1559,13 +1566,31 @@ namespace LoadView
         // drive does not quietly discard the choice.
         private void BuildTileList()
         {
+            _tilesChosen = new List<string>(_working.TempTiles);
+            _tilesShowAll = _tilesChosen.Count == 0;
+            _tilesEdited = false;
             _tiles = BuildSensorList(_working.TempTiles, SensorKind.Temperature, out _tilesEmptyHint);
+        }
+
+        // The temperature tiles the list says, as ListFrom reads it - all ticked is "everything" - with two
+        // exceptions, both for a list that may have been made before every sensor could be listed (see
+        // SensorsChanged). One nobody has changed gives back the choice it was made from, exactly. And while it
+        // still waits for sensors (SensorsPending), all ticked means "everything" only if the choice was that
+        // already: a sensor not listed yet was never ticked, and must not become chosen by it.
+        private List<string> TileChoice()
+        {
+            if (_tiles == null || _tiles.IsDisposed || !_tilesEdited) return new List<string>(_tilesChosen);
+            List<string> ids = ListFrom(_tiles);
+            if (ids.Count == 0 && !_tilesShowAll && SensorsPending)
+                for (int i = 0; i < _tiles.Items.Count; i++) ids.Add(((TileItem)_tiles.Items[i]).Id);
+            return ids;
         }
 
         // The overlay was not reading some of the temperatures when the dialog opened, and now has them (see
         // OverlayForm.SensorsRead): the list is made again as it would have been, keeping the order and the
-        // ticks it has. A sensor found only now goes at the end, ticked when every other one is - which is
-        // what an empty choice, "show whatever is there", means - so what the list stands for is unchanged.
+        // ticks it has. A sensor found only now goes at the end - ticked only when the choice the list was made
+        // from is "everything" (empty), as BuildSensorList ticks it, and never because the others happen to be
+        // - so the list says what it would have said had every sensor been there when the dialog opened.
         internal void SensorsChanged()
         {
             CheckedListBox box = _tiles;
@@ -1573,18 +1598,16 @@ namespace LoadView
             SensorReading[] found = _sensors();
             List<string> ids = new List<string>();
             List<bool> ticks = new List<bool>();
-            bool all = true;
             for (int i = 0; i < box.Items.Count; i++)
             {
                 ids.Add(((TileItem)box.Items[i]).Id);
                 ticks.Add(box.GetItemChecked(i));
-                if (!box.GetItemChecked(i)) all = false;
             }
             for (int i = 0; i < found.Length; i++)
                 if (found[i].Kind == SensorKind.Temperature && !ids.Contains(found[i].Id))
                 {
                     ids.Add(found[i].Id);
-                    ticks.Add(all);
+                    ticks.Add(_tilesShowAll);
                 }
             int sel = box.SelectedIndex, top = box.TopIndex;
             _listQuiet = true;
@@ -1606,7 +1629,13 @@ namespace LoadView
                 box.EndUpdate();
                 _listQuiet = false;
             }
-            if (_tilesEmptyHint != null && !_tilesEmptyHint.IsDisposed) _tilesEmptyHint.Visible = box.Items.Count == 0;
+            SensorsPending = false;
+            // "Nothing readable" goes once something is, and takes its room with it (see Reflow).
+            if (_tilesEmptyHint != null && !_tilesEmptyHint.IsDisposed)
+            {
+                ShowRow(_tilesEmptyHint, box.Items.Count == 0);
+                Reflow();
+            }
         }
 
         private CheckedListBox BuildSensorList(List<string> chosen, SensorKind kind, out Label emptyHint)
@@ -1635,7 +1664,12 @@ namespace LoadView
                 int idx = box.Items.Add(new TileItem(id, match));
                 box.SetItemChecked(idx, showAll || chosen.Contains(id));
             }
-            box.ItemCheck += delegate { if (!_listQuiet) BeginInvoke(new MethodInvoker(OnChanged)); };
+            box.ItemCheck += delegate
+            {
+                if (_listQuiet) return;
+                if (box == _tiles) _tilesEdited = true;
+                BeginInvoke(new MethodInvoker(OnChanged));
+            };
             _panel.Controls.Add(box);
 
             Button up = SmallButton("▲", box.Right + 10, _y);
@@ -1651,9 +1685,15 @@ namespace LoadView
             // Say why the list is empty instead of showing a blank box.
             emptyHint = null;
             if (box.Items.Count == 0)
+            {
+                int top = _y;
                 emptyHint = Hint(kind == SensorKind.Fan
                     ? "No fan speeds are readable right now."
                     : "No temperature sensors are readable right now.");
+                // The temperature list can fill in while the dialog is open (see SensorsChanged), and then
+                // this line folds away rather than leave a gap.
+                if (kind == SensorKind.Temperature) { Foldable(emptyHint, top); ShowRow(emptyHint, true); }
+            }
             _y += 4;
             return box;
         }
@@ -1664,6 +1704,7 @@ namespace LoadView
             if (i < 0) return;
             int j = i + delta;
             if (j < 0 || j >= box.Items.Count) return;
+            if (box == _tiles) _tilesEdited = true;
             object item = box.Items[i];
             bool chk = box.GetItemChecked(i);
             box.Items.RemoveAt(i);
@@ -2820,7 +2861,7 @@ namespace LoadView
             _working.ShowRamVerdict = _ramVerdict.Checked;
             _working.IpSize = (float)_ipSize.Value;
 
-            _working.TempTiles = ListFrom(_tiles);
+            _working.TempTiles = TileChoice();
             _working.FanTiles = ListFrom(_fans);
             _working.BatteryTiles = ListFrom(_batteryList);
             _working.BatteryLowPct = (int)_batteryLow.Value;

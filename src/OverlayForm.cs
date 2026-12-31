@@ -577,6 +577,7 @@ namespace LoadView
             }
             _inSettings = true;
             ApplySampling();   // the dialog lists every temperature there is: read them (see OnSensorsFresh)
+            bool sensorsPending = _sampler.SensorsPending;   // asked before the list is made: on the safe side
             string staged = null;
             try
             {
@@ -584,6 +585,7 @@ namespace LoadView
                     delegate { return _meter.StatusEnglish; }, update, _batteries.Readings, _meter.Notes))
                 {
                     _openSettings = f;
+                    f.SensorsPending = sensorsPending;   // its temperature list fills in when they are read
                     f.TestNotification = _notifier.ShowTest;
                     f.ShowOutages = ShowOutageLog;
                     f.HistoryDelete = _history.Delete;

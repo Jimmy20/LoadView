@@ -242,6 +242,9 @@ namespace LoadView
             remove { if (_temps != null) _temps.Fresh -= value; }
         }
 
+        // ... and until then, the temperatures are not all read (see TempProvider.FreshPending).
+        public bool SensorsPending { get { return _temps != null && _temps.FreshPending; } }
+
         // How many times the GPU engine counter has joined the query again after it was out of it. The GPU
         // graph had no readings meanwhile, so the overlay starts it afresh rather than draw on from where
         // it stopped.
