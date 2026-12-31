@@ -112,6 +112,7 @@ namespace LoadView
             d["Chipset & others"] = "Chipset y otros";
             d["Choose folder..."] = "Elegir carpeta...";
             d["Choose the device..."] = "Elige el dispositivo...";
+            d["Click Continue: Windows then asks for administrator permission."] = "Haga clic en Continuar: Windows pedirá entonces permiso de administrador.";
             d["Click the microphone's line to mute or unmute it"] = "Un clic en la línea del micrófono lo silencia o lo reactiva";
             d["Click to mute or unmute it."] = "Haz clic para silenciarlo o reactivarlo.";
             d["CLK"] = "FREC";
@@ -129,6 +130,7 @@ namespace LoadView
             d["Connection quality"] = "Calidad de la conexión";
             d["Connection restored"] = "Conexión restablecida";
             d["Contact me"] = "Contactar";
+            d["Continue"] = "Continuar";
             d["Controller {0}"] = "Mando {0}";
             d["Copied {0} rows."] = "Copiadas {0} filas.";
             d["Copied."] = "Copiado.";
@@ -199,6 +201,7 @@ namespace LoadView
             d["enough"] = "suficiente";
             d["Ethernet"] = "Ethernet";
             d["Every display"] = "Todos los monitores";
+            d["Everything is downloaded."] = "Todo está descargado.";
             d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Nombres de exe separados por comas, como los muestra la pestaña Detalles del Administrador de tareas: discord, obs64.";
             d["Exit"] = "Salir";
             d["Experimental. Apple's earbuds tell their battery only to iPhones nearby, in a Bluetooth broadcast. LoadView listens for it passively - nothing is sent, nothing connects - a few seconds a minute, only while yours are connected to this PC and their tile is shown."] = "Experimental. Los auriculares de Apple solo comunican su batería a los iPhone cercanos, en una emisión Bluetooth. LoadView la escucha de forma pasiva (no envía nada ni se conecta a nada) unos segundos por minuto, solo mientras los tuyos están conectados a este PC y se muestra su mosaico.";

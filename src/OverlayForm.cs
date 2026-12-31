@@ -400,7 +400,7 @@ namespace LoadView
             MenuItem(_menu.Items, "Contact me", delegate { OpenContact(); });
             MenuItem(_menu.Items, "About", delegate { OpenAbout(); });
             _menu.Items.Add(new ToolStripSeparator());
-            MenuItem(_menu.Items, "Exit", delegate { Close(); });
+            MenuItem(_menu.Items, "Exit", delegate { ExitApp(); });
             return _menu;
         }
 
@@ -433,7 +433,7 @@ namespace LoadView
             MenuItem(tm.Items, "Contact me", delegate { OpenContact(); });
             MenuItem(tm.Items, "About", delegate { OpenAbout(); });
             tm.Items.Add(new ToolStripSeparator());
-            MenuItem(tm.Items, "Exit", delegate { Close(); });
+            MenuItem(tm.Items, "Exit", delegate { ExitApp(); });
             _tray.ContextMenuStrip = tm;
         }
 
@@ -1472,6 +1472,7 @@ namespace LoadView
             {
                 using (SetupFetchForm f = new SetupFetchForm(title, needZip, needDriver))
                 {
+                    _setupWindow = f;
                     f.Fetched = delegate
                     {
                         // Switched off meanwhile, or set up by somebody else: nothing to ask for any more.
@@ -1485,6 +1486,7 @@ namespace LoadView
             finally
             {
                 _setupFetching = false;
+                _setupWindow = null;
                 if (!_closing && !IsDisposed) PublishTrouble();
             }
             if (_closing || IsDisposed) return;
@@ -1502,6 +1504,22 @@ namespace LoadView
 
         // A setup download is under way (see PromptAndSetup): no second prompt meanwhile.
         private bool _setupFetching;
+        private SetupFetchForm _setupWindow;
+
+        // Exit, from the overlay's menu or the tray's. The tray and the meter still work while the
+        // setup's download window is open, so Exit can come from inside its loop: that window goes
+        // first (as a Cancel), and the overlay closes once the loop has ended - not from within it,
+        // under whatever called the setup.
+        private void ExitApp()
+        {
+            if (_setupWindow != null && !_setupWindow.IsDisposed)
+            {
+                _setupWindow.Close();
+                try { BeginInvoke(new MethodInvoker(Close)); } catch { }
+                return;
+            }
+            Close();
+        }
 
         // The one UAC prompt, and the elevated setup behind it. What was checked before the question is
         // checked again here: the downloads may have taken minutes, and meanwhile the antivirus may have

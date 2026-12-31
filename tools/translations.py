@@ -949,6 +949,19 @@ T = {
   "Danach fragt Windows nach Administratorrechten.",
   "Ensuite, Windows demandera l'autorisation d'administrateur.",
   "Al termine, Windows chiederà l'autorizzazione di amministratore."),
+"Everything is downloaded.": (
+  "Vše je staženo.",
+  "Todo está descargado.",
+  "Alles ist heruntergeladen.",
+  "Tout est téléchargé.",
+  "Tutto è stato scaricato."),
+"Click Continue: Windows then asks for administrator permission.": (
+  "Klikněte na Pokračovat: Windows pak požádá o oprávnění správce.",
+  "Haga clic en Continuar: Windows pedirá entonces permiso de administrador.",
+  "Klicken Sie auf Weiter: Danach fragt Windows nach Administratorrechten.",
+  "Cliquez sur Continuer : Windows demandera alors l'autorisation d'administrateur.",
+  "Fai clic su Continua: Windows chiederà poi l'autorizzazione di amministratore."),
+"Continue": ("Pokračovat", "Continuar", "Weiter", "Continuer", "Continua"),
 "Try again offers the setup once more.": (
   "Zkusit znovu nabídne nastavení ještě jednou.",
   "Reintentar vuelve a ofrecer la configuración.",

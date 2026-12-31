@@ -112,6 +112,7 @@ namespace LoadView
             d["Chipset & others"] = "Chipsatz & andere";
             d["Choose folder..."] = "Ordner wählen...";
             d["Choose the device..."] = "Gerät wählen...";
+            d["Click Continue: Windows then asks for administrator permission."] = "Klicken Sie auf Weiter: Danach fragt Windows nach Administratorrechten.";
             d["Click the microphone's line to mute or unmute it"] = "Klick auf die Zeile des Mikrofons schaltet es stumm oder wieder ein";
             d["Click to mute or unmute it."] = "Ein Klick schaltet es stumm oder wieder ein.";
             d["CLK"] = "TAKT";
@@ -129,6 +130,7 @@ namespace LoadView
             d["Connection quality"] = "Verbindungsqualität";
             d["Connection restored"] = "Verbindung wiederhergestellt";
             d["Contact me"] = "Kontakt";
+            d["Continue"] = "Weiter";
             d["Controller {0}"] = "Controller {0}";
             d["Copied {0} rows."] = "{0} Zeilen kopiert.";
             d["Copied."] = "Kopiert.";
@@ -199,6 +201,7 @@ namespace LoadView
             d["enough"] = "reicht";
             d["Ethernet"] = "Ethernet";
             d["Every display"] = "Alle Monitore";
+            d["Everything is downloaded."] = "Alles ist heruntergeladen.";
             d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Exe-Namen, durch Kommas getrennt, wie sie der Task-Manager auf der Registerkarte Details zeigt: discord, obs64.";
             d["Exit"] = "Beenden";
             d["Experimental. Apple's earbuds tell their battery only to iPhones nearby, in a Bluetooth broadcast. LoadView listens for it passively - nothing is sent, nothing connects - a few seconds a minute, only while yours are connected to this PC and their tile is shown."] = "Experimentell. Apples Ohrhörer verraten ihren Akkustand nur iPhones in der Nähe, per Bluetooth-Rundsendung. LoadView hört passiv zu – sendet nichts, verbindet sich mit nichts –, ein paar Sekunden pro Minute und nur, solange Ihre mit diesem PC verbunden sind und ihre Kachel angezeigt wird.";

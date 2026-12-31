@@ -326,13 +326,13 @@ namespace LoadView
         // does, and the elevated setup downloads nothing itself. The elevated side re-hashes whatever
         // it is handed, so this is a convenience, not a trust decision. A copy from an earlier try is
         // used again when it is still the pinned release. Null when it could not be had.
-        public static string DownloadLhmZipAsUser(string dir)
+        public static string DownloadLhmZipAsUser(string dir, Func<bool> stop)
         {
             string p = Path.Combine(dir, LhmDownloadName());
             try
             {
                 if (File.Exists(p) && HashEquals(p, LhmSha256)) return p;
-                if (DownloadAsUser(LhmUrl, p, MaxLhmZipBytes) && HashEquals(p, LhmSha256)) return p;
+                if (DownloadAsUser(LhmUrl, p, MaxLhmZipBytes, stop) && HashEquals(p, LhmSha256)) return p;
                 Log.Write("LHM pre-download: not the pinned release");
             }
             catch (Exception ex) { Log.Write("LHM pre-download", ex); }
@@ -350,7 +350,8 @@ namespace LoadView
         // client they would also answer a sign-in challenge from the server itself, handing a Net-NTLM
         // hash to whatever answers for that host. (They are sent only when the proxy asks for them.)
         // True when the whole file arrived; whether it is the right file is the caller's question.
-        internal static bool DownloadAsUser(string url, string path, long maxBytes)
+        // stop (may be null): asked between reads - the user cancelled - and the download given up.
+        internal static bool DownloadAsUser(string url, string path, long maxBytes, Func<bool> stop)
         {
             // OR it in: this property is process-global, so assigning would drop TLS 1.3 and whatever
             // else the system default enables.
@@ -388,7 +389,7 @@ namespace LoadView
                         {
                             total += n;
                             if (total > maxBytes) return false;
-                            if (took.Elapsed.TotalSeconds > DownloadLimitSec) { req.Abort(); return false; }
+                            if (took.Elapsed.TotalSeconds > DownloadLimitSec || (stop != null && stop())) { req.Abort(); return false; }
                             dst.Write(buf, 0, n);
                         }
                     }

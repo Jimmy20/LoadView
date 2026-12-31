@@ -112,6 +112,7 @@ namespace LoadView
             d["Chipset & others"] = "Chipset et autres";
             d["Choose folder..."] = "Choisir le dossier...";
             d["Choose the device..."] = "Choisissez l'appareil...";
+            d["Click Continue: Windows then asks for administrator permission."] = "Cliquez sur Continuer : Windows demandera alors l'autorisation d'administrateur.";
             d["Click the microphone's line to mute or unmute it"] = "Un clic sur la ligne du micro le coupe ou le rétablit";
             d["Click to mute or unmute it."] = "Cliquez pour le couper ou le rétablir.";
             d["CLK"] = "FRÉQ";
@@ -129,6 +130,7 @@ namespace LoadView
             d["Connection quality"] = "Qualité de la connexion";
             d["Connection restored"] = "Connexion rétablie";
             d["Contact me"] = "Me contacter";
+            d["Continue"] = "Continuer";
             d["Controller {0}"] = "Manette {0}";
             d["Copied {0} rows."] = "{0} lignes copiées.";
             d["Copied."] = "Copié.";
@@ -199,6 +201,7 @@ namespace LoadView
             d["enough"] = "suffit";
             d["Ethernet"] = "Ethernet";
             d["Every display"] = "Tous les écrans";
+            d["Everything is downloaded."] = "Tout est téléchargé.";
             d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Noms d'exe séparés par des virgules, tels que les montre l'onglet Détails du Gestionnaire des tâches : discord, obs64.";
             d["Exit"] = "Quitter";
             d["Experimental. Apple's earbuds tell their battery only to iPhones nearby, in a Bluetooth broadcast. LoadView listens for it passively - nothing is sent, nothing connects - a few seconds a minute, only while yours are connected to this PC and their tile is shown."] = "Expérimental. Les écouteurs d'Apple n'indiquent leur batterie qu'aux iPhone à proximité, dans une diffusion Bluetooth. LoadView l'écoute passivement – il n'envoie rien et ne se connecte à rien – quelques secondes par minute, seulement quand les vôtres sont connectés à ce PC et que leur tuile est affichée.";

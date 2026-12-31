@@ -478,13 +478,13 @@ namespace LoadView
         // The elevated side checks the file's hash and signature itself, so this is a convenience, not
         // a trust decision. A copy from an earlier try is used again when it is still the pinned
         // release. Null when it could not be had.
-        public static string DownloadInstallerAsUser(string dir)
+        public static string DownloadInstallerAsUser(string dir, Func<bool> stop)
         {
             string p = Path.Combine(dir, InstallerDownloadName());
             try
             {
                 if (File.Exists(p) && TempIpc.HashEquals(p, InstallerSha256)) return p;
-                if (TempIpc.DownloadAsUser(InstallerUrl, p, MaxInstallerBytes) && TempIpc.HashEquals(p, InstallerSha256))
+                if (TempIpc.DownloadAsUser(InstallerUrl, p, MaxInstallerBytes, stop) && TempIpc.HashEquals(p, InstallerSha256))
                     return p;
                 Log.Write("PawnIO pre-download: not the pinned release");
             }

@@ -112,6 +112,7 @@ namespace LoadView
             d["Chipset & others"] = "Čipset a ostatní";
             d["Choose folder..."] = "Vybrat složku...";
             d["Choose the device..."] = "Vyberte zařízení...";
+            d["Click Continue: Windows then asks for administrator permission."] = "Klikněte na Pokračovat: Windows pak požádá o oprávnění správce.";
             d["Click the microphone's line to mute or unmute it"] = "Kliknutím na řádek mikrofonu ho ztlumit nebo ztlumení zrušit";
             d["Click to mute or unmute it."] = "Kliknutím mikrofon ztlumíte nebo ztlumení zrušíte.";
             d["CLK"] = "TAKT";
@@ -129,6 +130,7 @@ namespace LoadView
             d["Connection quality"] = "Kvalita připojení";
             d["Connection restored"] = "Připojení obnoveno";
             d["Contact me"] = "Napsat autorovi";
+            d["Continue"] = "Pokračovat";
             d["Controller {0}"] = "Ovladač {0}";
             d["Copied {0} rows."] = "Zkopírováno řádků: {0}.";
             d["Copied."] = "Zkopírováno.";
@@ -199,6 +201,7 @@ namespace LoadView
             d["enough"] = "stačí";
             d["Ethernet"] = "Ethernet";
             d["Every display"] = "Všechny monitory";
+            d["Everything is downloaded."] = "Vše je staženo.";
             d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Názvy exe oddělené čárkami, jak je ukazuje Správce úloh na kartě Podrobnosti: discord, obs64.";
             d["Exit"] = "Ukončit";
             d["Experimental. Apple's earbuds tell their battery only to iPhones nearby, in a Bluetooth broadcast. LoadView listens for it passively - nothing is sent, nothing connects - a few seconds a minute, only while yours are connected to this PC and their tile is shown."] = "Experimentální. Sluchátka od Applu sdělují stav baterie jen iPhonům v okolí, a to vysíláním přes Bluetooth. LoadView ho pasivně poslouchá – nic neodesílá a k ničemu se nepřipojuje – pár sekund za minutu, a jen když jsou ta vaše připojená k tomuto počítači a jejich dlaždice se zobrazuje.";

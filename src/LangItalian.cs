@@ -112,6 +112,7 @@ namespace LoadView
             d["Chipset & others"] = "Chipset e altri";
             d["Choose folder..."] = "Scegli cartella...";
             d["Choose the device..."] = "Scegli il dispositivo...";
+            d["Click Continue: Windows then asks for administrator permission."] = "Fai clic su Continua: Windows chiederà poi l'autorizzazione di amministratore.";
             d["Click the microphone's line to mute or unmute it"] = "Un clic sulla riga del microfono lo silenzia o lo riattiva";
             d["Click to mute or unmute it."] = "Fai clic per silenziarlo o riattivarlo.";
             d["CLK"] = "FREQ";
@@ -129,6 +130,7 @@ namespace LoadView
             d["Connection quality"] = "Qualità della connessione";
             d["Connection restored"] = "Connessione ripristinata";
             d["Contact me"] = "Contattami";
+            d["Continue"] = "Continua";
             d["Controller {0}"] = "Controller {0}";
             d["Copied {0} rows."] = "Copiate {0} righe.";
             d["Copied."] = "Copiato.";
@@ -199,6 +201,7 @@ namespace LoadView
             d["enough"] = "basta";
             d["Ethernet"] = "Ethernet";
             d["Every display"] = "Tutti i monitor";
+            d["Everything is downloaded."] = "Tutto è stato scaricato.";
             d["Exe names, separated by commas, as Task Manager's Details tab shows them: discord, obs64."] = "Nomi degli exe separati da virgole, come li mostra la scheda Dettagli di Gestione attività: discord, obs64.";
             d["Exit"] = "Esci";
             d["Experimental. Apple's earbuds tell their battery only to iPhones nearby, in a Bluetooth broadcast. LoadView listens for it passively - nothing is sent, nothing connects - a few seconds a minute, only while yours are connected to this PC and their tile is shown."] = "Sperimentale. Gli auricolari Apple comunicano la batteria solo agli iPhone vicini, con una trasmissione Bluetooth. LoadView la ascolta in modo passivo – non invia nulla e non si collega a nulla – pochi secondi al minuto, solo mentre i tuoi sono connessi a questo PC e il loro riquadro è mostrato.";
