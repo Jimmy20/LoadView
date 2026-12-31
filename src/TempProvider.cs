@@ -839,12 +839,15 @@ namespace LoadView
             try { if (_thread != null) stopped = _thread.Join(700); } catch { }
             // The thread's event too, once nothing waits on it: a thread still stuck in a pass keeps it.
             if (stopped) { try { _wake.Dispose(); } catch { } }
+            // The vendor libraries and the device list only once the thread that uses them has finished.
+            // A pass still running (a slow WMI query or a driver call at exit, or LoadView closed within a
+            // second of starting) may be inside NVML, ADL or IGCL right now: shutting one down under it
+            // could take the process down as it exits. The process exit frees them instead.
+            if (!stopped) return;
             if (_nvmlReady) { try { NvmlShutdown(); } catch { } }
             try { _amd.Dispose(); } catch { }
             try { _intel.Dispose(); } catch { }
-            // The device list only once the thread that reads it has finished; a pass still running
-            // (a slow WMI query at exit) keeps it, and the process exit frees it.
-            if (stopped) { try { _gpus.Dispose(); } catch { } }
+            try { _gpus.Dispose(); } catch { }
         }
     }
 

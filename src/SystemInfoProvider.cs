@@ -281,9 +281,9 @@ namespace LoadView
 
         // ---------- drives ----------
 
-        // need All: every drive, a network drive asked at most once a minute (its last answer stands in
-        // between). need Fixed: only the fixed drives are read; the others keep their last reading, for when
-        // something shows them again (it reads them all at once then).
+        // need All: every drive, a network drive asked at most every NetDriveEverySec (its last answer
+        // stands in between). need Fixed: only the fixed drives are read; the others keep their last
+        // reading, for when something shows them again (it reads them all at once then).
         internal void RefreshDrives(DriveNeed need, DateTime now)
         {
             DriveSlot[] slots = ListDrives();
