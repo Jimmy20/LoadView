@@ -115,6 +115,20 @@ namespace LoadView
 
         private readonly Thread _thread;
         private volatile bool _stop;
+        // Set by SetWanted on a change and by Dispose: the thread acts on it at once.
+        private readonly AutoResetEvent _wake = new AutoResetEvent(false);
+
+        // Whether anything uses the lists (see SetWanted), and how far apart the passes are. A new
+        // sampler works as it always did: every 2 s.
+        private volatile bool _active = true;
+        private volatile int _periodMs = 2000;
+        // The shortest period; and the gap after a pass that had nothing to measure CPU and disk against
+        // (the first, or the first after a pause), so that those two lists come a second later rather than
+        // a whole period. Tests make both shorter.
+        internal int MinPeriodMs = 2000;
+        internal int FirstGapMs = 1000;
+        // Passes made, for the checks.
+        internal int Passes;
 
         // The sampler thread's own state.
         private IntPtr _buf;
@@ -133,13 +147,18 @@ namespace LoadView
         // listed by dedicated memory from then on, the others by shared.
         private readonly HashSet<string> _dedicatedAdapters = new HashSet<string>(StringComparer.Ordinal);
 
-        public ProcessSampler()
+        public ProcessSampler() : this(true) { }
+
+        // Tests make one that waits for Start, to set its timing first.
+        internal ProcessSampler(bool start)
         {
             _thread = new Thread(Loop);
             _thread.IsBackground = true;
             _thread.Name = "LoadView.Procs";
-            _thread.Start();
+            if (start) _thread.Start();
         }
+
+        internal void Start() { _thread.Start(); }
 
         public ProcEntry[] TopCpu() { lock (_lock) { return _topCpu; } }
         public ProcEntry[] TopRam() { lock (_lock) { return _topRam; } }
@@ -149,7 +168,8 @@ namespace LoadView
 
         // Per-process values gathered elsewhere (GPU use, from the GPU counters the graph already
         // reads), turned into a top list the same way as the others. Processes started since the
-        // last pass are not known yet and wait for the next one, two seconds at most.
+        // last pass are not known yet and wait for the next one - a refresh interval, two seconds at
+        // the least.
         public ProcEntry[] TopByPid(Dictionary<int, double> byPid, double cap)
         {
             Dictionary<int, Who> who;
@@ -192,16 +212,67 @@ namespace LoadView
                 if (!namer.Known(l.Key)) lock (_lock) _wanted.Add(l.Key);
         }
 
+        // From the overlay, whenever what it shows changes (see OverlayForm.SamplingFor): whether anything
+        // uses the lists - a TOP list on the overlay while it is up, or the history's busiest apps - and the
+        // refresh interval. A pass costs ~10 ms of CPU and ~150 KB of garbage, so it runs as often as the
+        // lists are refreshed (every 2 s at the most) and not at all while nothing uses them; the next one
+        // comes at once when something does again.
+        public void SetWanted(bool wanted, int refreshMs)
+        {
+            int period = Math.Max(MinPeriodMs, Math.Min(refreshMs, 60000));
+            bool changed = wanted != _active || period != _periodMs;
+            _periodMs = period;
+            _active = wanted;
+            // TOP VRAM switched off: its list goes now, as a pass would take it away, so that a pause does not
+            // keep it to be shown stale when it is switched on again.
+            if (!WantVram) lock (_lock) { _topVram = new ProcEntry[0]; _vramKind = VramKind.Unknown; }
+            if (changed) _wake.Set();
+        }
+
+        public bool Wanted { get { return _active; } }
+        public int PeriodMs { get { return _periodMs; } }
+
         private void Loop()
         {
+            bool paused = false;
             while (!_stop)
             {
+                if (!_active)
+                {
+                    if (!paused) { paused = true; Pause(); }
+                    _wake.WaitOne();
+                    continue;
+                }
+                paused = false;
+                bool first = _prevTime == DateTime.MinValue;
                 try { Sample(); } catch { }
-                for (int i = 0; i < 20 && !_stop; i++) Thread.Sleep(100); // ~2 s
+                Passes++;
+                _wake.WaitOne(first ? Math.Min(FirstGapMs, _periodMs) : _periodMs);
             }
             // The query and the buffer belong to this thread.
             CloseVram();
             if (_buf != IntPtr.Zero) { Marshal.FreeHGlobal(_buf); _buf = IntPtr.Zero; }
+        }
+
+        // Nothing uses the lists. What TOP CPU, RAM and DISK showed goes - by the time anything shows them
+        // again it would only be stale - and so does what CPU and disk were measured against: the pass after
+        // a pause starts afresh, like the first one. TOP VRAM keeps its list and kind until the next pass
+        // reads them again (a kind not known yet would take its section off the overlay and put it back), and
+        // the process map stays for TOP GPU and TOP NET, which the next pass refreshes the same way; the GPU
+        // memory query is closed meanwhile.
+        private void Pause()
+        {
+            _prevCpu = new Dictionary<int, long>();
+            _prevIo = new Dictionary<int, ulong>();
+            _prevTime = DateTime.MinValue;
+            CloseVram();
+            ProcEntry[] none = new ProcEntry[0];
+            lock (_lock)
+            {
+                _topCpu = none;
+                _topRam = none;
+                _topDisk = none;
+            }
         }
 
         private void Sample()
@@ -633,6 +704,7 @@ namespace LoadView
         public void Dispose()
         {
             _stop = true;
+            _wake.Set();
             try { if (_thread != null) _thread.Join(700); } catch { }
         }
     }

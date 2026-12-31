@@ -18,6 +18,10 @@ namespace LoadView
     //          asleep has no figure (not 0 W).
     // Every reader is lazy-inited, wrapped in try/catch and tolerant of a missing DLL, so a
     // machine that doesn't expose a sensor simply reports "no value".
+    //
+    // Each of the three - the CPU's thermal zone, the GPUs, the disks - is read only while something uses
+    // it (see Want, which the overlay sets from what it shows: OverlayForm.SamplingFor). With nothing
+    // wanted at all the thread waits, and asks nothing, until something is.
     internal sealed class TempProvider : IDisposable
     {
         // ================= NVIDIA NVML (nvml.dll ships with the NVIDIA driver) =================
@@ -57,8 +61,21 @@ namespace LoadView
         private bool _pdhValid;
         private DateTime _pdhUtc = DateTime.MinValue;
 
-        private readonly Thread _thread;
+        private Thread _thread;
         private volatile bool _stop;
+        // Set when something is switched on (a pass now, not in up to 3 s) and by Dispose.
+        private readonly AutoResetEvent _wake = new AutoResetEvent(false);
+        // How far apart the passes are; tests make it shorter.
+        internal int PassMs = 3000;
+
+        // What is wanted (see Want). All of it until the overlay says otherwise, as it always was.
+        private volatile bool _wantCpu = true, _wantGpu = true, _wantDisks = true;
+        // Passes begun and finished, and the first one that will see what was last switched on (see
+        // WaitFresh). Under _lock.
+        private int _passStarted, _passDone, _ticket;
+
+        // The CPU's ACPI thermal zone through WMI; used on this thread only.
+        private readonly AcpiZoneWmi _zone = new AcpiZoneWmi();
 
         private bool _nvmlTried, _nvmlReady;
         // NVML handles by device instance ID, looked up once by PCI location while the GPU is awake.
@@ -186,15 +203,76 @@ namespace LoadView
 
         public TempProvider() : this(new GpuDevices(), true) { }
 
-        // Tests build one without the thread and drive the GPU part with GpuPassForTest.
+        // Tests build one without the thread and drive the GPU part with GpuPassForTest - or put their
+        // stand-ins in place (see GpuForTest) and then Start it.
         internal TempProvider(GpuDevices gpus, bool start)
         {
             _gpus = gpus;
-            if (!start) return;
+            if (start) Start();
+        }
+
+        internal void Start()
+        {
+            if (_thread != null) return;
+            lock (_lock) _ticket = 1;   // the first pass is what WaitFresh waits for until then
             _thread = new Thread(Loop);
             _thread.IsBackground = true;
             _thread.Name = "LoadView.Temps";
             _thread.Start();
+        }
+
+        // Which readings something uses: the CPU's own (the WMI thermal zone; the driver helper's and the
+        // performance counter's come in from outside and are not this thread's), the GPUs' and the disks'.
+        // A part that is not wanted is not read, and what it read last is dropped at the next pass, so it
+        // is never shown stale when it is wanted again. Switching one on wakes the thread at once.
+        //
+        // The GPU pass runs for the graphics cards' power as well (WantCardPower), and the disks' list is
+        // kept up for their health too (DiskHealthWanted); both of those keep their own switches.
+        public void Want(bool cpu, bool gpu, bool disks)
+        {
+            bool added = (cpu && !_wantCpu) || (gpu && !_wantGpu) || (disks && !_wantDisks);
+            _wantCpu = cpu;
+            _wantGpu = gpu;
+            _wantDisks = disks;
+            if (added) Wake();
+        }
+
+        // Whether the GPU pass runs: for the temperature, or for the cards' power. MetricsSampler keeps the
+        // GPU engine counters in its query for as long as it does - they tell the pass which GPU may be
+        // left to sleep (see GpuDevices).
+        public bool GpuPassWanted { get { return _wantGpu || _wantCardPower; } }
+
+        // More than one graphics device on the PCI bus - or not known yet (no GPU pass has listed them, or
+        // they cannot be listed): MetricsSampler then keeps the engine counters whatever is wanted (see
+        // MetricsSampler.WantGpuEngines). Set by the GPU passes.
+        private volatile bool _severalGpus = true;
+        public bool SeveralGpus { get { return _severalGpus; } }
+
+        // A pass now, which sees everything wanted so far (see WaitFresh).
+        private void Wake()
+        {
+            lock (_lock) _ticket = _passStarted + 1;
+            _wake.Set();
+        }
+
+        // Waits (at most timeoutMs) until a pass that began after the last switch-on has finished - so that
+        // what was just switched on has been read, or found not there. For the Settings dialog, whose
+        // temperature list is made from what is readable when it opens. False on a timeout, or with no
+        // thread.
+        public bool WaitFresh(int timeoutMs)
+        {
+            if (_thread == null) return false;
+            DateTime until = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+            lock (_lock)
+            {
+                while (_passDone < _ticket)
+                {
+                    int left = (int)(until - DateTime.UtcNow).TotalMilliseconds;
+                    if (left <= 0 || _stop || !_thread.IsAlive) return false;
+                    Monitor.Wait(_lock, left);
+                }
+                return true;
+            }
         }
 
         // Settings -> Temperatures -> "Wake it to read it". Off (the default) leaves a sleeping GPU
@@ -252,7 +330,13 @@ namespace LoadView
         public bool WantCardPower
         {
             get { return _wantCardPower; }
-            set { _wantCardPower = value; _amd.WantPower = value; }
+            set
+            {
+                bool added = value && !_wantCardPower;
+                _wantCardPower = value;
+                _amd.WantPower = value;
+                if (added) Wake();   // the thread may be waiting with nothing to do
+            }
         }
 
         public bool TryGetCardPower(out double watts)
@@ -283,14 +367,41 @@ namespace LoadView
                 && _extCpuC > -50 && _extCpuC < 150;
         }
 
+        // Tests stand in for the hardware here: the GPU pass, and the disks' rescan and read. Null: the real
+        // thing.
+        internal delegate bool GpuReader(out double celsius, out bool asleep);
+        internal GpuReader GpuForTest { get; set; }
+        internal Action RescanForTest { get; set; }
+        internal Func<SensorReading[]> DisksForTest { get; set; }
+        // ... and WMI's answer, through the thermal zone's own seam.
+        internal AcpiZoneWmi Zone { get { return _zone; } }
+
         private void Loop()
         {
-            int pass = 0;
+            // The disks' passes: a count of the passes that touched them, started again from 0 (a rescan and a
+            // read at once) whenever they are wanted again after a pause.
+            int diskPass = 0;
+            bool hadDisks = false, hadDiskList = false;
             while (!_stop)
             {
-                double cpu; bool cpuOk = TryReadAcpiCpu(out cpu);
-                double gpu; bool asleep;
-                bool gpuOk = GpuPass(out gpu, out asleep);
+                int gen;
+                lock (_lock) gen = ++_passStarted;
+                // What this pass does, decided once: a switch flipped meanwhile is for the next pass.
+                bool cpuW = _wantCpu, gpuW = _wantGpu || _wantCardPower, diskW = _wantDisks, healthW = _healthWanted;
+                bool listW = diskW || healthW;   // the drive list is kept up for the temperatures and the health
+                DateTime now = DateTime.UtcNow;
+
+                double cpu = 0; bool cpuOk = false;
+                if (cpuW) cpuOk = _zone.TryRead(now, out cpu);
+
+                double gpu = 0; bool asleep = false, gpuOk = false;
+                if (gpuW && GpuForTest != null) gpuOk = GpuForTest(out gpu, out asleep);
+                else if (gpuW)
+                {
+                    gpuOk = GpuPass(out gpu, out asleep);
+                    _severalGpus = !_gpus.Known || _gpus.All.Count > 1;
+                }
+                else { _nvmlWatts = 0; _nvmlWattsOk = false; _amd.Watts = 0; _amd.WattsOk = false; }
                 double cardW;
                 bool cardOk = CardWatts(out cardW);
 
@@ -298,28 +409,48 @@ namespace LoadView
                 // ~12 s is plenty; the drive list itself is re-enumerated every ~5 minutes so a
                 // newly attached drive still shows up without paying for it on every pass.
                 SensorReading[] disks = null, disksAsleep = null;
-                try
+                if ((diskW && !hadDisks) || (listW && !hadDiskList)) diskPass = 0;
+                hadDisks = diskW;
+                hadDiskList = listW;
+                if (listW)
                 {
-                    if (pass % 100 == 0) _disk.Rescan();
-                    if (pass % 4 == 0) { disks = _disk.Read(); disksAsleep = _disk.AsleepNow(); }
+                    try
+                    {
+                        if (diskPass % 100 == 0) { if (RescanForTest != null) RescanForTest(); else _disk.Rescan(); }
+                        if (diskW && diskPass % 4 == 0)
+                        {
+                            if (DisksForTest != null) { disks = DisksForTest(); disksAsleep = new SensorReading[0]; }
+                            else { disks = _disk.Read(); disksAsleep = _disk.AsleepNow(); }
+                        }
+                    }
+                    catch (Exception ex) { Log.Write("disk temperature", ex); }
+                    diskPass++;
                 }
-                catch (Exception ex) { Log.Write("disk temperature", ex); }
 
-                try { HealthPass(DateTime.UtcNow); }
+                try { HealthPass(now); }
                 catch (Exception ex) { Log.Write("drive health", ex); }
 
                 lock (_lock)
                 {
+                    // A part not read this pass has no reading: what it had goes, rather than standing there
+                    // to be shown stale when it is wanted again.
                     _cpuValid = cpuOk; _cpuC = cpu;
                     _gpuValid = gpuOk; _gpuC = gpu;
                     _gpuAsleep = asleep;
                     StoreCard(cardOk, cardW);
+                    if (!diskW) { _diskHold.Clear(); _disksAsleep = new SensorReading[0]; }
                     if (disks != null) _diskHold.Merge(disks);
                     if (disksAsleep != null) _disksAsleep = disksAsleep;
+                    _passDone = gen;
+                    Monitor.PulseAll(_lock);
                 }
-                pass++;
-                for (int i = 0; i < 30 && !_stop; i++) Thread.Sleep(100); // ~3 s
+
+                // ~3 s, or at once when something is switched on; with nothing wanted, until something is.
+                if (cpuW || gpuW || listW) _wake.WaitOne(PassMs);
+                else _wake.WaitOne();
             }
+            // The WMI connection was made on this thread, and goes with it.
+            _zone.Dispose();
         }
 
         // Settings -> Drives -> Drive health, or one of its notification rules (see OverlayForm.WantDiskHealth).
@@ -327,7 +458,12 @@ namespace LoadView
         public bool DiskHealthWanted
         {
             get { return _healthWanted; }
-            set { _healthWanted = value; }
+            set
+            {
+                bool added = value && !_healthWanted;
+                _healthWanted = value;
+                if (added) Wake();   // the thread may be waiting with nothing to do
+            }
         }
 
         public DiskHealthReading[] DiskHealth() { lock (_lock) return _health; }
@@ -429,31 +565,6 @@ namespace LoadView
             r.Id = id; r.Label = label; r.Detail = detail;
             r.Kind = SensorKind.Temperature; r.Value = value;
             return r;
-        }
-
-        // ---------- CPU (ACPI thermal zone via WMI) ----------
-        private static bool TryReadAcpiCpu(out double celsius)
-        {
-            celsius = 0;
-            try
-            {
-                using (ManagementObjectSearcher s = new ManagementObjectSearcher(
-                    @"root\WMI", "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature"))
-                {
-                    double max = double.MinValue;
-                    foreach (ManagementBaseObject mo in s.Get())
-                    {
-                        object v = mo["CurrentTemperature"];
-                        if (v == null) continue;
-                        double tenthsK = Convert.ToDouble(v, CultureInfo.InvariantCulture);
-                        double c = tenthsK / 10.0 - 273.15;
-                        if (c > max) max = c;
-                    }
-                    if (max > -50 && max < 150) { celsius = max; return true; }
-                }
-            }
-            catch { /* "Not supported" on many firmwares */ }
-            return false;
         }
 
         // ---------- GPU (max across vendor libraries) ----------
@@ -697,6 +808,7 @@ namespace LoadView
         public void Dispose()
         {
             _stop = true;
+            _wake.Set();
             bool stopped = true;
             try { if (_thread != null) stopped = _thread.Join(700); } catch { }
             if (_nvmlReady) { try { NvmlShutdown(); } catch { } }
@@ -706,5 +818,98 @@ namespace LoadView
             // (a slow WMI query at exit) keeps it, and the process exit frees it.
             if (stopped) { try { _gpus.Dispose(); } catch { } }
         }
+    }
+
+    // The ACPI thermal zone through WMI (MSAcpi_ThermalZoneTemperature): the CPU temperature's second
+    // source, after the driver helper's (see TempProvider.TryGetCpu). On many machines a standard user gets
+    // no answer from it - "Not supported", or access denied - and asking anyway cost 17-18 ms of this
+    // process's CPU each time, plus WMI's own work, every 3 s for as long as LoadView ran. So after
+    // FailLimit failures in a row it is asked only every RetrySec, and at the first look after a gap - the
+    // computer slept, the clock moved, or nothing wanted the reading for a while - when a firmware that
+    // refused may answer. One that answers is asked every pass, as it always was, through a connection
+    // kept from pass to pass rather than made anew each time.
+    //
+    // It is not skipped while the performance counter's thermal zone has a reading: where both answer, the
+    // WMI one is what TryGetCpu shows (in tenths of a kelvin, against the counter's whole kelvins), and
+    // that has to stay so.
+    //
+    // Used on the temperature thread only, which also disposes it: the WMI objects belong to that thread.
+    internal sealed class AcpiZoneWmi : IDisposable
+    {
+        public const int FailLimit = 3;
+        public const double RetrySec = 30 * 60;
+        // Passes are ~3 s apart: a longer gap between two looks is a sleep, a clock change or a pause.
+        public const double GapSec = 60;
+
+        private int _fails;                                 // in a row, up to FailLimit
+        private DateTime _retryUtc = DateTime.MinValue;     // backed off: not asked again before this
+        private DateTime _lastUtc = DateTime.MinValue;      // the last look, asked or not
+        private ManagementObjectSearcher _searcher;         // kept while WMI answers
+
+        // Tests answer in WMI's place (true with a reading in °C) and count the questions.
+        internal delegate bool Reader(out double celsius);
+        internal Reader ReadForTest { get; set; }
+        internal int Asked { get; private set; }
+
+        public bool BackedOff { get { return _fails >= FailLimit; } }
+
+        // The hottest zone in °C, or false: no answer, or nothing in range - or not asked, backed off.
+        public bool TryRead(DateTime now, out double celsius)
+        {
+            celsius = 0;
+            bool gap = _lastUtc != DateTime.MinValue && (now < _lastUtc || (now - _lastUtc).TotalSeconds > GapSec);
+            _lastUtc = now;
+            if (_fails >= FailLimit && !gap && now < _retryUtc) return false;
+            Asked++;
+            bool ok = ReadForTest != null ? ReadForTest(out celsius) : Query(out celsius);
+            if (ok) { _fails = 0; return true; }
+            celsius = 0;
+            if (_fails < FailLimit) _fails++;
+            if (_fails >= FailLimit) _retryUtc = now.AddSeconds(RetrySec);
+            return false;
+        }
+
+        private bool Query(out double celsius)
+        {
+            celsius = 0;
+            try
+            {
+                if (_searcher == null)
+                {
+                    ManagementScope scope = new ManagementScope(@"root\WMI");
+                    scope.Connect();
+                    _searcher = new ManagementObjectSearcher(scope,
+                        new ObjectQuery("SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature"));
+                }
+                double max = double.MinValue;
+                using (ManagementObjectCollection all = _searcher.Get())
+                    foreach (ManagementBaseObject mo in all)
+                        using (mo)
+                        {
+                            object v = mo["CurrentTemperature"];
+                            if (v == null) continue;
+                            double tenthsK = Convert.ToDouble(v, CultureInfo.InvariantCulture);
+                            double c = tenthsK / 10.0 - 273.15;
+                            if (c > max) max = c;
+                        }
+                if (max > -50 && max < 150) { celsius = max; return true; }
+            }
+            catch
+            {
+                // "Not supported" on many firmwares; and a connection that broke (WMI restarted) is made
+                // again at the next question.
+                Drop();
+            }
+            return false;
+        }
+
+        private void Drop()
+        {
+            if (_searcher == null) return;
+            try { _searcher.Dispose(); } catch { }
+            _searcher = null;
+        }
+
+        public void Dispose() { Drop(); }
     }
 }
